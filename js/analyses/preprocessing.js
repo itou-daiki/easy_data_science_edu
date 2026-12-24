@@ -1,6 +1,7 @@
 // ==========================================
 // データ前処理 Module
 // ==========================================
+import { isNumericCell, quantile } from '../data_input.js';
 import { bindAccessibleTabs, createSelect, createBeginnerGuide, escapeHtml, formatNumber, renderPlot } from '../utils.js';
 import { buildAnalysisContext, renderAIAssistPanel } from '../ai_assistant.js';
 
@@ -34,7 +35,7 @@ export function render(container, data, characteristics) {
         </div>
 
         <div id="tab-missing" class="tab-content active" role="tabpanel" aria-labelledby="pre-tab-missing">
-            ${renderMissingTab(data, allCols)}
+            ${renderMissingTab(data, allCols, numCols)}
         </div>
         <div id="tab-scaling" class="tab-content" role="tabpanel" aria-labelledby="pre-tab-scaling" hidden>
             ${renderScalingTab(data, numCols)}
@@ -84,7 +85,7 @@ function createPreprocessingResultSummary(data, chars) {
     });
     const totalMissing = missingInfo.reduce((sum, item) => sum + item.missing, 0);
     const numericRanges = chars.numericColumns.map(col => {
-        const values = data.map(row => row[col]).filter(value => value != null && Number.isFinite(Number(value))).map(Number);
+        const values = data.map(row => row[col]).filter(isNumericCell).map(Number);
         if (values.length === 0) return null;
         return {
             column: col,
@@ -106,7 +107,7 @@ function createPreprocessingResultSummary(data, chars) {
     };
 }
 
-function renderMissingTab(data, allCols) {
+function renderMissingTab(data, allCols, numCols) {
     const n = data.length;
     const missingInfo = allCols.map(col => {
         const missing = data.filter(r => r[col] == null || r[col] === '').length;
@@ -163,7 +164,7 @@ function renderMissingTab(data, allCols) {
                 <thead><tr><th>変数</th><th>欠損数</th><th>欠損率</th><th>推奨補完方法</th><th>理由</th></tr></thead>
                 <tbody>
                     ${missingCols.map(m => {
-                        const isNumeric = !isNaN(Number(data.find(r => r[m.col] != null)?.[m.col]));
+                        const isNumeric = numCols.includes(m.col);
                         let method, reason;
                         if (m.rate > 50) {
                             method = '変数の除外';
@@ -198,7 +199,7 @@ function renderScalingTab(data, numCols) {
     }
 
     const stats = numCols.map(col => {
-        const values = data.map(r => r[col]).filter(v => v != null && !isNaN(Number(v))).map(Number);
+        const values = data.map(r => r[col]).filter(isNumericCell).map(Number);
         if (values.length === 0) return { col, min: 0, max: 0, mean: 0, std: 0, range: 0 };
         const min = Math.min(...values);
         const max = Math.max(...values);
@@ -331,13 +332,13 @@ function renderEncodingTab(data, catCols, numCols) {
 }
 
 function renderOutlierDetection(data, colName) {
-    const values = data.map(r => r[colName]).filter(v => v != null && !isNaN(Number(v))).map(Number);
+    const values = data.map(r => r[colName]).filter(isNumericCell).map(Number);
     if (values.length === 0) return;
 
     const sorted = [...values].sort((a, b) => a - b);
     const n = sorted.length;
-    const q1 = sorted[Math.floor(n * 0.25)];
-    const q3 = sorted[Math.floor(n * 0.75)];
+    const q1 = quantile(sorted, 0.25);
+    const q3 = quantile(sorted, 0.75);
     const iqr = q3 - q1;
     const lowerBound = q1 - 1.5 * iqr;
     const upperBound = q3 + 1.5 * iqr;
@@ -345,7 +346,11 @@ function renderOutlierDetection(data, colName) {
     const outliers = values.filter(v => v < lowerBound || v > upperBound);
 
     const plotData = [{
-        y: values,
+        // Plotly's default sample quartiles differ from the interpolation used above.
+        y: [values],
+        q1: [q1],
+        median: [quantile(sorted, 0.5)],
+        q3: [q3],
         type: 'box',
         name: colName,
         marker: { color: '#1e90ff' },

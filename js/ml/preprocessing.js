@@ -7,6 +7,7 @@
  *
  * @module preprocessing
  */
+import { isIntegerCode, isPaddedCode } from '../data_input.js';
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -140,7 +141,31 @@ function _isMissing(v) {
 }
 
 function _isFiniteNumeric(v) {
-  return !_isMissing(v) && Number.isFinite(Number(v));
+  return !_isMissing(v) && !isIntegerCode(v) && Number.isFinite(Number(v));
+}
+
+/**
+ * Use the same target eligibility before constructing a split and fitting a fold.
+ * @param {*} value
+ * @param {'regression'|'classification'} task
+ * @returns {boolean}
+ */
+export function isUsableTarget(value, task) {
+  return task === 'regression' ? _isFiniteNumeric(value) : !_isMissing(value);
+}
+
+// A code first seen after fitting must not collapse to a known numeric value.
+function _asTrainedNumber(value, column) {
+  if (isPaddedCode(value)) {
+    throw new Error(`訓練時に数値と判定した列「${column}」に、先頭に0が付いたコードがあります。列の表記と分割方法を確認してください。`);
+  }
+  if (isIntegerCode(value)) {
+    throw new Error(`訓練時に数値と判定した列「${column}」に正確に変換できない桁数の整数があります。コード列の表記を確認してください。`);
+  }
+  if (!_isMissing(value) && !Number.isFinite(Number(value))) {
+    throw new Error(`訓練時に数値と判定した列「${column}」に数値に変換できない値があります。列の型と表記を確認してください。`);
+  }
+  return Number(value);
 }
 
 /**
@@ -244,16 +269,17 @@ function _splitRows(rows, targetCol, {
 
   if (splitStrategy === 'time') {
     if (!splitColumn) throw new Error('時系列分割には時刻列を指定してください。');
-    const withOrder = rows.map((row, index) => ({ index, order: _parseOrderValue(row[splitColumn]) }));
-    if (withOrder.some(item => !Number.isFinite(item.order))) {
-      throw new Error(`時刻列「${splitColumn}」に解釈できない値または欠損があります。`);
+    const { indices: ordered, starts } = timeBlocks(rows.map(row => row[splitColumn]), splitColumn);
+    if (starts.length < 2) throw new Error('時系列分割には異なる時刻が2つ以上必要です。');
+    const gap = Number(splitGap);
+    if (!Number.isInteger(gap) || gap < 0) {
+      throw new Error('時系列分割のgapには0以上の整数を指定してください。');
     }
-    withOrder.sort((a, b) => a.order - b.order || a.index - b.index);
-    const ordered = withOrder.map(item => item.index);
-    const nTest = Math.max(1, Math.round(rows.length * testSize));
-    const gap = Math.max(0, Math.floor(Number(splitGap) || 0));
-    const testStart = rows.length - nTest;
-    const trainEnd = testStart - gap;
+    // Choose the nearest whole-time boundary; on a tie keep more rows for testing.
+    const target = rows.length - rows.length * testSize;
+    const testStart = starts.slice(1).reduce((best, start) =>
+      Math.abs(start - target) < Math.abs(best - target) ? start : best);
+    const trainEnd = timeBlockStart(starts, testStart - gap);
     if (trainEnd < 2) throw new Error('時系列分割後の訓練データが少なすぎます。テスト割合またはgapを小さくしてください。');
     const trainIdx = ordered.slice(0, trainEnd);
     const gapIdx = ordered.slice(trainEnd, testStart);
@@ -301,10 +327,43 @@ function _splitRows(rows, targetCol, {
 }
 
 function _parseOrderValue(value) {
-  if (_isFiniteNumeric(value)) return Number(value);
   if (_isMissing(value)) return NaN;
+  // A numeric time coordinate such as "01" still sorts with 1.
+  if (Number.isFinite(Number(value))) return Number(value);
   const parsed = Date.parse(String(value));
   return Number.isFinite(parsed) ? parsed : NaN;
+}
+
+/**
+ * Stable time order and first row of each distinct instant in that order.
+ * @param {Array} times
+ * @param {string} column
+ * @returns {{ indices: number[], starts: number[] }}
+ */
+export function timeBlocks(times, column = 'time') {
+  const sorted = times.map((value, index) => ({ index, order: _parseOrderValue(value) }));
+  if (sorted.some(item => !Number.isFinite(item.order))) {
+    throw new Error(`時刻列「${column}」に解釈できない値または欠損があります。`);
+  }
+  sorted.sort((a, b) => a.order - b.order || a.index - b.index);
+  const starts = [];
+  sorted.forEach(({ order }, i) => {
+    if (i === 0 || order !== sorted[i - 1].order) starts.push(i);
+  });
+  return { indices: sorted.map(item => item.index), starts };
+}
+
+/**
+ * Round a row cutoff down to the start of its time block.
+ * @param {number[]} starts
+ * @param {number} cutoff
+ * @returns {number}
+ */
+export function timeBlockStart(starts, cutoff) {
+  for (let i = starts.length - 1; i >= 0; i--) {
+    if (starts[i] <= cutoff) return starts[i];
+  }
+  return 0;
 }
 
 function _validateSplitClassCoverage(rows, targetCol, trainIdx, testIdx, stratify, label) {
@@ -798,11 +857,8 @@ export function prepareTrainTestFeatures(rawData, targetCol, options = {}) {
     throw new Error(`prepareTrainTestFeatures: target column "${targetCol}" not found`);
   }
 
-  let rows = allRows.filter(row => !_isMissing(row[targetCol]));
+  const rows = allRows.filter(row => isUsableTarget(row[targetCol], task));
   const targetRowsDropped = allRows.length - rows.length;
-  if (task === 'regression') {
-    rows = rows.filter(row => _isFiniteNumeric(row[targetCol]));
-  }
   if (rows.length < 3) {
     throw new Error('prepareTrainTestFeatures: 有効な目的変数を持つ行が少なすぎます。');
   }
@@ -838,6 +894,7 @@ export function prepareTrainTestFeatures(rawData, targetCol, options = {}) {
 
   const preprocessInfo = {
     outlierRows: 0,
+    outlierKeptClasses: [],
     removedMulticollinear: [],
     transformedFeatures: [],
     droppedFeatures: [],
@@ -869,7 +926,7 @@ export function prepareTrainTestFeatures(rawData, targetCol, options = {}) {
     const targetNumeric = yRawTrain.every(_isFiniteNumeric);
     if (targetNumeric) {
       yTrain = yRawTrain.map(Number);
-      yTest = yRawTest.map(Number);
+      yTest = yRawTest.map(value => _asTrainedNumber(value, targetCol));
     } else {
       labelEncoder = new LabelEncoder();
       labelEncoder.fit(yRawTrain);
@@ -894,7 +951,7 @@ export function prepareTrainTestFeatures(rawData, targetCol, options = {}) {
     fittedFeatureNames.map((name, j) => {
       const val = row[name];
       if (_isMissing(val)) return null;
-      return numericCols.includes(j) ? Number(val) : val;
+      return numericCols.includes(j) ? _asTrainedNumber(val, name) : val;
     })
   );
 
@@ -928,22 +985,12 @@ export function prepareTrainTestFeatures(rawData, targetCol, options = {}) {
   }
 
   if (removeOutliers && numericCols.length > 0) {
-    const keepMask = Array(XTrain.length).fill(true);
-    for (const j of numericCols) {
-      const vals = XTrain.map(row => row[j]).filter(v => !_isMissing(v));
-      if (vals.length < 10) continue;
-      const sorted = [...vals].sort((a, b) => a - b);
-      const q1 = _quantile(sorted, 0.25);
-      const q3 = _quantile(sorted, 0.75);
-      const iqr = q3 - q1;
-      if (iqr === 0) continue;
-      const lower = q1 - 1.5 * iqr;
-      const upper = q3 + 1.5 * iqr;
-      for (let i = 0; i < XTrain.length; i++) {
-        const v = XTrain[i][j];
-        if (v < lower || v > upper) keepMask[i] = false;
-      }
-    }
+    const { keepMask, keptClasses } = _outlierKeepMask(
+      XTrain, numericCols, task === 'classification' ? yTrain : null
+    );
+    preprocessInfo.outlierKeptClasses = labelEncoder
+      ? labelEncoder.inverseTransform(keptClasses)
+      : keptClasses;
     const before = XTrain.length;
     XTrain = XTrain.filter((_, i) => keepMask[i]);
     yTrain = yTrain.filter((_, i) => keepMask[i]);
@@ -1078,7 +1125,7 @@ export function prepareTrainTestFeatures(rawData, targetCol, options = {}) {
   const transformTarget = (targetValues) => {
     if (task === 'classification') {
       if (labelEncoder) return labelEncoder.transform(targetValues);
-      return targetValues.map(Number);
+      return targetValues.map(value => _asTrainedNumber(value, targetCol));
     }
     return targetValues.map(Number);
   };
@@ -1101,7 +1148,7 @@ export function prepareTrainTestFeatures(rawData, targetCol, options = {}) {
 
       if (numericCols.includes(oldIdx)) {
         const fillIdx = numericCols.indexOf(oldIdx);
-        let numericValue = Number(value);
+        let numericValue = _asTrainedNumber(value, name);
         if (!_isFiniteNumeric(value)) {
           numericValue = numericFillValues[fillIdx] ?? 0;
         }
@@ -1195,12 +1242,9 @@ export function prepareTrainValidationFeatures(trainRowsInput, validationRowsInp
     splitColumn = null,
   } = options;
 
-  const trainRows = (trainRowsInput || []).filter(row =>
-    !_isMissing(row?.[targetCol]) && (task !== 'regression' || _isFiniteNumeric(row[targetCol]))
-  );
-  const validationRows = (validationRowsInput || []).filter(row =>
-    !_isMissing(row?.[targetCol]) && (task !== 'regression' || _isFiniteNumeric(row[targetCol]))
-  );
+  const keep = row => isUsableTarget(row?.[targetCol], task);
+  const trainRows = (trainRowsInput || []).filter(keep);
+  const validationRows = (validationRowsInput || []).filter(keep);
   if (trainRows.length < 2 || validationRows.length === 0) {
     throw new Error('prepareTrainValidationFeatures: fold has too few valid rows');
   }
@@ -1219,6 +1263,7 @@ export function prepareTrainValidationFeatures(trainRowsInput, validationRowsInp
 
   const preprocessInfo = {
     outlierRows: 0,
+    outlierKeptClasses: [],
     removedMulticollinear: [],
     transformedFeatures: [],
     droppedFeatures: [],
@@ -1245,7 +1290,7 @@ export function prepareTrainValidationFeatures(trainRowsInput, validationRowsInp
     const targetNumeric = yRawTrain.every(_isFiniteNumeric);
     if (targetNumeric) {
       yTrain = yRawTrain.map(Number);
-      yTest = yRawTest.map(Number);
+      yTest = yRawTest.map(value => _asTrainedNumber(value, targetCol));
     } else {
       labelEncoder = new LabelEncoder();
       labelEncoder.fit(yRawTrain);
@@ -1270,7 +1315,7 @@ export function prepareTrainValidationFeatures(trainRowsInput, validationRowsInp
     fittedFeatureNames.map((name, j) => {
       const val = row[name];
       if (_isMissing(val)) return null;
-      return numericCols.includes(j) ? Number(val) : val;
+      return numericCols.includes(j) ? _asTrainedNumber(val, name) : val;
     })
   );
 
@@ -1304,22 +1349,12 @@ export function prepareTrainValidationFeatures(trainRowsInput, validationRowsInp
   }
 
   if (removeOutliers && numericCols.length > 0) {
-    const keepMask = Array(XTrain.length).fill(true);
-    for (const j of numericCols) {
-      const vals = XTrain.map(row => row[j]).filter(v => !_isMissing(v));
-      if (vals.length < 10) continue;
-      const sorted = [...vals].sort((a, b) => a - b);
-      const q1 = _quantile(sorted, 0.25);
-      const q3 = _quantile(sorted, 0.75);
-      const iqr = q3 - q1;
-      if (iqr === 0) continue;
-      const lower = q1 - 1.5 * iqr;
-      const upper = q3 + 1.5 * iqr;
-      for (let i = 0; i < XTrain.length; i++) {
-        const v = XTrain[i][j];
-        if (v < lower || v > upper) keepMask[i] = false;
-      }
-    }
+    const { keepMask, keptClasses } = _outlierKeepMask(
+      XTrain, numericCols, task === 'classification' ? yTrain : null
+    );
+    preprocessInfo.outlierKeptClasses = labelEncoder
+      ? labelEncoder.inverseTransform(keptClasses)
+      : keptClasses;
     const before = XTrain.length;
     XTrain = XTrain.filter((_, i) => keepMask[i]);
     yTrain = yTrain.filter((_, i) => keepMask[i]);
@@ -1440,6 +1475,43 @@ export function prepareTrainValidationFeatures(trainRowsInput, validationRowsInp
   if (scaler) XTest = scaler.transform(XTest);
 
   return { XTrain, XTest, yTrain, yTest, featureNames, labelEncoder, preprocessInfo };
+}
+
+/**
+ * Mark training rows inside the IQR fences. Removal must not make a class
+ * impossible to learn, so a class left with fewer than two rows keeps all of its rows.
+ * @param {number[][]} X
+ * @param {number[]} numericCols
+ * @param {Array|null} labels - Class labels, or null for regression
+ * @returns {{ keepMask: boolean[], keptClasses: Array }}
+ */
+function _outlierKeepMask(X, numericCols, labels = null) {
+  const keepMask = Array(X.length).fill(true);
+  for (const j of numericCols) {
+    const vals = X.map(row => row[j]).filter(v => !_isMissing(v));
+    if (vals.length < 10) continue;
+    const sorted = [...vals].sort((a, b) => a - b);
+    const q1 = _quantile(sorted, 0.25);
+    const q3 = _quantile(sorted, 0.75);
+    const iqr = q3 - q1;
+    if (iqr === 0) continue;
+    const lower = q1 - 1.5 * iqr;
+    const upper = q3 + 1.5 * iqr;
+    X.forEach((row, i) => {
+      if (row[j] < lower || row[j] > upper) keepMask[i] = false;
+    });
+  }
+  if (!labels) return { keepMask, keptClasses: [] };
+
+  const keptClasses = [...new Set(labels)].filter(label => {
+    const mask = keepMask.filter((_, i) => labels[i] === label);
+    const remaining = mask.filter(Boolean).length;
+    return remaining < 2 && remaining < mask.length;
+  });
+  return {
+    keepMask: keepMask.map((keep, i) => keep || keptClasses.includes(labels[i])),
+    keptClasses,
+  };
 }
 
 /**

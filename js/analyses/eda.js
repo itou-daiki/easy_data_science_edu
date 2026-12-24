@@ -1,6 +1,7 @@
 // ==========================================
 // 探索的データ分析 (EDA) Module
 // ==========================================
+import { isNumericCell, pairedCorrelation, quantile } from '../data_input.js';
 import { bindAccessibleTabs, renderPlot, createSelect, createBeginnerGuide, escapeHtml, formatNumber } from '../utils.js';
 import { buildAnalysisContext, renderAIAssistPanel } from '../ai_assistant.js';
 
@@ -71,8 +72,9 @@ export function render(container, data, characteristics) {
 
     renderOverview(data, characteristics);
     renderMissing(data, allCols);
+    let strongestCorrelation = null;
     if (numCols.length >= 2) {
-        renderCorrelation(data, numCols);
+        strongestCorrelation = renderCorrelation(data, numCols);
     } else {
         document.getElementById('correlation-plot').style.minHeight = '0';
         document.getElementById('correlation-table').innerHTML = createBeginnerGuide({
@@ -97,12 +99,12 @@ export function render(container, data, characteristics) {
             data,
             characteristics,
             method: '探索的データ分析 (EDA)',
-            resultSummary: createEDAResultSummary(data, characteristics)
+            resultSummary: createEDAResultSummary(data, characteristics, strongestCorrelation)
         })
     });
 }
 
-function createEDAResultSummary(data, chars) {
+function createEDAResultSummary(data, chars, strongestCorrelation) {
     const cols = chars.allColumns || Object.keys(data[0] || {});
     const totalCells = data.length * cols.length;
     const missingCount = cols.reduce((sum, col) => {
@@ -110,6 +112,7 @@ function createEDAResultSummary(data, chars) {
     }, 0);
 
     return {
+        ...(strongestCorrelation ? { strongestCorrelation } : {}),
         sampleCount: data.length,
         variableCount: cols.length,
         numericVariableCount: chars.numericColumns.length,
@@ -124,7 +127,7 @@ function createEDAResultSummary(data, chars) {
 function renderOverview(data, chars) {
     const container = document.getElementById('overview-content');
     const n = data.length;
-    const cols = Object.keys(data[0]);
+    const cols = chars.allColumns || Object.keys(data[0]);
 
     let missingCount = 0;
     cols.forEach(col => {
@@ -194,7 +197,7 @@ function renderOverview(data, chars) {
 
 function renderDistribution(data, colName) {
     const values = data.map(r => r[colName])
-        .filter(v => v != null && v !== '' && !isNaN(Number(v)))
+        .filter(isNumericCell)
         .map(Number);
     if (values.length === 0) return;
 
@@ -255,23 +258,18 @@ function renderDistribution(data, colName) {
 }
 
 function renderCorrelation(data, numCols) {
-    const matrix = [];
-    let strongest = { first: '', second: '', value: 0 };
-
+    const matrix = numCols.map(() => []);
+    const counts = numCols.map(() => []);
+    let strongest = null;
     for (let i = 0; i < numCols.length; i++) {
-        const row = [];
-        for (let j = 0; j < numCols.length; j++) {
-            const paired = data
-                .map(r => [Number(r[numCols[i]]), Number(r[numCols[j]])])
-                .filter(([a, b]) => Number.isFinite(a) && Number.isFinite(b));
-            row.push(paired.length >= 2
-                ? pearsonCorrelation(paired.map(p => p[0]), paired.map(p => p[1]))
-                : 0);
-            if (i < j && (!strongest.first || Math.abs(row[j]) > Math.abs(strongest.value))) {
-                strongest = { first: numCols[i], second: numCols[j], value: row[j] };
+        for (let j = i; j < numCols.length; j++) {
+            const { n, r } = pairedCorrelation(data, numCols[i], numCols[j]);
+            matrix[i][j] = matrix[j][i] = i === j && r != null ? 1 : r;
+            counts[i][j] = counts[j][i] = n;
+            if (i < j && n >= 3 && r != null && (!strongest || Math.abs(r) > Math.abs(strongest.value))) {
+                strongest = { first: numCols[i], second: numCols[j], value: r, n };
             }
         }
-        matrix.push(row);
     }
 
     const plotData = [{
@@ -283,10 +281,12 @@ function renderCorrelation(data, numCols) {
         reversescale: true,
         zmin: -1,
         zmax: 1,
-        text: matrix.map(row => row.map(v => v.toFixed(2))),
+        text: matrix.map(row => row.map(v => v == null ? '—' : v.toFixed(2))),
+        customdata: counts,
+        hovertemplate: '%{x} × %{y}<br>r = %{text}<br>n = %{customdata}<extra></extra>',
         texttemplate: '%{text}',
         textfont: { size: 10 },
-        hoverongaps: false,
+        hoverongaps: true,
         showscale: true
     }];
 
@@ -300,17 +300,24 @@ function renderCorrelation(data, numCols) {
     document.getElementById('correlation-table').innerHTML = createBeginnerGuide({
         title: { ja: '相関行列の読み方', en: 'How to read the correlation matrix' },
         purpose: { ja: '2つの数値列が一緒に増減する傾向を、-1から1の値と色で比べます。', en: 'Compare how pairs of numeric columns move together using values and colors from -1 to 1.' },
-        lookFor: {
-            ja: `対角線以外で絶対値が最も大きい組は「${strongest.first}」と「${strongest.second}」で、r = ${formatNumber(strongest.value)}です。`,
-            en: `The largest absolute off-diagonal correlation is between "${strongest.first}" and "${strongest.second}", with r = ${formatNumber(strongest.value)}.`
+        lookFor: strongest ? {
+            ja: `対角線以外で絶対値が最も大きい組は「${strongest.first}」と「${strongest.second}」で、r = ${formatNumber(strongest.value)}（有効な組は${strongest.n}件）です。`,
+            en: `The largest absolute off-diagonal correlation is between "${strongest.first}" and "${strongest.second}", with r = ${formatNumber(strongest.value)} (n = ${strongest.n} complete pairs).`
+        } : {
+            ja: '3件以上の有効なデータで相関を計算できる組はありません。',
+            en: 'No pair of columns has a defined correlation with at least three complete observations.'
         },
-        nextAction: { ja: '強い組み合わせは両方の分布と欠損を確認し、予測に使う意味があるかを考えます。', en: 'For a strong pair, inspect both distributions and missing values, then consider whether the relationship is meaningful for prediction.' },
+        nextAction: {
+            ja: '両方に値がある行数（n）を確認します。2件だけなら必ず直線に乗るため比較から除外します。2件未満や片方が一定の場合は「—」です。',
+            en: 'Check the number of complete pairs (n). Two points always lie on a line, so pairs with n = 2 are left out of the comparison. A dash indicates fewer than two pairs or a constant variable.'
+        },
         caution: { ja: '相関は因果関係を示しません。外れ値、別の変数、同じ内容を表す重複列でも大きくなります。', en: 'Correlation does not show causation. It can be inflated by outliers, another variable, or duplicate measures of the same concept.' },
         terms: [{
             term: { ja: '相関係数 r', en: 'Correlation coefficient r' },
             meaning: { ja: '1に近いと同方向、-1に近いと反対方向、0に近いと直線的な関係が弱いことを表します。', en: 'Values near 1 indicate movement in the same direction, near -1 the opposite direction, and near 0 a weak linear relationship.' }
         }]
     });
+    return strongest && { ...strongest, value: Number(strongest.value.toFixed(4)), method: 'Pearson' };
 }
 
 function renderMissing(data, allCols) {
@@ -384,33 +391,6 @@ function renderMissing(data, allCols) {
         xaxis: { title: '変数', tickangle: -45 },
         yaxis: { title: '欠損率 (%)', range: [0, 100] }
     });
-}
-
-function pearsonCorrelation(x, y) {
-    const n = x.length;
-    const meanX = x.reduce((a, b) => a + b, 0) / n;
-    const meanY = y.reduce((a, b) => a + b, 0) / n;
-    let num = 0, denX = 0, denY = 0;
-    for (let i = 0; i < n; i++) {
-        const dx = x[i] - meanX;
-        const dy = y[i] - meanY;
-        num += dx * dy;
-        denX += dx * dx;
-        denY += dy * dy;
-    }
-    const den = Math.sqrt(denX * denY);
-    return den === 0 ? 0 : num / den;
-}
-
-function quantile(sorted, q) {
-    if (sorted.length === 0) return NaN;
-    if (sorted.length === 1) return sorted[0];
-    const pos = (sorted.length - 1) * q;
-    const base = Math.floor(pos);
-    const rest = pos - base;
-    return sorted[base + 1] !== undefined
-        ? sorted[base] + rest * (sorted[base + 1] - sorted[base])
-        : sorted[base];
 }
 
 function countDuplicates(data) {

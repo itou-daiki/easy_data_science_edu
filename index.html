@@ -7,19 +7,20 @@
     <title>easyDataScience - ブラウザ機械学習アプリ</title>
 
     <!-- Favicon -->
-    <link rel="icon" href="favicon.ico" sizes="48x48">
-    <link rel="icon" href="favicon.svg" type="image/svg+xml">
-    <link rel="apple-touch-icon" href="apple-touch-icon.png">
+    <link rel="icon" href="favicon.ico?v=ds1" sizes="16x16 32x32 48x48">
+    <link rel="icon" href="favicon.svg?v=ds1" sizes="any" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="apple-touch-icon.png?v=ds1" sizes="180x180">
 
     <!-- Font Awesome -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"
         integrity="sha384-iw3OoTErCYJJB9mCa8LNS2hbsQ7M3C0EpIsO/H5+EGAkPGc6rk+V8i04oW/K5xq0" crossorigin="anonymous">
 
     <!-- Google Fonts -->
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&family=Noto+Serif+JP:wght@400;700&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
 
     <!-- Custom CSS -->
-    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/style.css?v=20261225-ai2">
+    <link rel="stylesheet" href="css/easy-suite.css?v=20261225-classroom">
 </head>
 
 <body>
@@ -27,7 +28,7 @@
     <!-- Loading Screen -->
     <div id="loading-screen" class="loading-screen">
         <div class="loading-content">
-            <i class="fas fa-brain fa-3x"></i>
+            <img src="favicon.svg?v=ds1" alt="" width="56" height="56">
             <h2>easyDataScience を読み込み中...</h2>
             <p>機械学習エンジンの初期化をしています</p>
             <p style="font-size: 0.875rem; color: #64748b; margin-top: 0.5rem;">
@@ -102,112 +103,6 @@
         </div>
     </div>
 
-    <!-- Gemini AI Settings Modal -->
-    <div id="ai-settings-modal" class="modal ai-settings-modal" role="dialog" aria-modal="true"
-         aria-labelledby="ai-settings-modal-title" aria-describedby="ai-settings-modal-description" aria-hidden="true">
-        <div class="modal-content ai-settings-modal-content">
-            <div class="modal-header ai-settings-modal-header">
-                <div class="ai-settings-heading">
-                    <span class="ai-settings-heading-icon" aria-hidden="true"><i class="fas fa-magic"></i></span>
-                    <div>
-                        <span class="ai-settings-kicker">Gemini API 接続</span>
-                        <h3 id="ai-settings-modal-title">生成AI支援の設定</h3>
-                    </div>
-                </div>
-                <button type="button" class="close-modal" id="close-ai-settings-modal"
-                        aria-label="閉じる" title="閉じる"><i class="fas fa-times" aria-hidden="true"></i></button>
-            </div>
-
-            <div class="ai-settings-scroll">
-                <div id="ai-settings-modal-description" class="ai-settings-description">
-                    <p class="ai-settings-lead">
-                        分析結果の解釈をGeminiに依頼するための接続設定です。APIキーなしでも、分析結果ページの「AI用テキストをコピー」は使えます。
-                    </p>
-                    <div class="ai-settings-role-note">
-                        <strong data-i18n-en="What AI does">AIがすること</strong>
-                        <span data-i18n-en="It explains the results already shown in beginner-friendly language and suggests checks to do next.">表示済みの結果を初学者向けに言い換え、次に確認することを提案します。</span>
-                        <strong data-i18n-en="What AI does not do">AIがしないこと</strong>
-                        <span data-i18n-en="It does not rerun the model or guarantee that an interpretation is correct.">モデルを再計算したり、解釈の正しさを保証したりはしません。</span>
-                    </div>
-                    <div class="ai-settings-routes" aria-label="生成AI支援の使い分け">
-                        <div>
-                            <i class="fas fa-copy" aria-hidden="true"></i>
-                            <p><strong data-i18n-en="Without an API key">APIキーなし</strong><span data-i18n-en="Copy the prepared text on a result page and paste it into another AI.">結果ページでAI用テキストをコピーし、別のAIへ貼り付けます。</span></p>
-                        </div>
-                        <div>
-                            <i class="fas fa-key" aria-hidden="true"></i>
-                            <p><strong data-i18n-en="With a Gemini API key">Gemini APIキーあり</strong><span data-i18n-en="Generate an interpretation and ask follow-up questions directly in the result panel.">結果パネル内で解釈を生成し、続けて質問できます。</span></p>
-                        </div>
-                    </div>
-                    <ul class="ai-settings-summary">
-                        <li><i class="fas fa-key" aria-hidden="true"></i><span>APIキーはページのメモリ内だけに保持され、再読み込みすると消えます。</span></li>
-                        <li><i class="fas fa-paper-plane" aria-hidden="true"></i><span>送信は「解釈を生成」または追加質問を押したときだけです。</span></li>
-                        <li><i class="fas fa-database" aria-hidden="true"></i><span>履歴保存を要求せず（store=false）、先頭10件の値は既定では送りません。</span></li>
-                    </ul>
-                    <p class="ai-settings-warning">
-                        <i class="fas fa-shield-alt" aria-hidden="true"></i>
-                        <span>ブラウザではキーを完全に秘匿できません。利用制限を設定した専用キーを使用してください。</span>
-                    </p>
-                </div>
-
-                <form class="ai-settings-form" onsubmit="return false;">
-                    <section class="ai-settings-section" aria-labelledby="ai-settings-connection-title">
-                        <div class="ai-settings-section-heading">
-                            <h4 id="ai-settings-connection-title" data-i18n-en="1. Connection details">1. 接続情報</h4>
-                            <span class="ai-settings-required">必須</span>
-                        </div>
-                        <div class="ai-settings-field-grid">
-                            <div class="ai-settings-field ai-settings-key-field">
-                                <label for="gemini-api-key-input">Gemini APIキー</label>
-                                <input type="password" id="gemini-api-key-input" placeholder="Google AI StudioのAuth key"
-                                       autocomplete="new-password" autocapitalize="off" spellcheck="false"
-                                       aria-describedby="gemini-api-key-hint">
-                                <p class="input-hint" id="gemini-api-key-hint">
-                                    Googleは2026年9月からStandard keyを拒否します。Google AI Studioで作成したAuth keyを使用してください。
-                                    <a href="https://ai.google.dev/gemini-api/docs/api-key" target="_blank" rel="noopener noreferrer">公式のキー移行案内</a>
-                                </p>
-                            </div>
-
-                            <div class="ai-settings-field">
-                                <label for="gemini-model-input">使用モデル</label>
-                                <input type="text" id="gemini-model-input" value="gemini-3.7-flash"
-                                       autocomplete="off" autocapitalize="off" spellcheck="false"
-                                       aria-describedby="gemini-model-hint">
-                                <p class="input-hint" id="gemini-model-hint">既定は安定版 gemini-3.7-flash です。指定モデルが利用できない場合は安定版 gemini-3.6-flash へ自動で切り替えます。</p>
-                            </div>
-                        </div>
-                    </section>
-
-                    <fieldset class="ai-settings-section ai-settings-preview-section">
-                        <legend data-i18n-en="2. Data to send">2. 送信するデータ</legend>
-                        <label class="ai-preview-option" for="gemini-include-preview-input">
-                            <input type="checkbox" id="gemini-include-preview-input" aria-describedby="gemini-preview-hint">
-                            <span class="ai-preview-copy">
-                                <strong>データ先頭10件の値も送信する</strong>
-                                <span id="gemini-preview-hint">既定では送信しません。個人情報や機密情報がないことを確認した場合だけ有効にしてください。</span>
-                            </span>
-                        </label>
-                    </fieldset>
-
-                    <p class="ai-settings-after-save" data-i18n-en="3. After enabling, open an analysis result, review the exact payload, confirm that it contains no personal or confidential information, and only then send it.">
-                        3. 有効化後は分析結果を開き、実際の送信内容を確認し、個人情報・機密情報がないことを確かめてから送信します。
-                    </p>
-
-                    <div id="ai-settings-status" class="ai-settings-status" role="status" aria-live="polite" aria-atomic="true"></div>
-
-                    <div class="ai-settings-actions">
-                        <button type="button" id="save-ai-settings-btn" class="btn-analysis">
-                            <i class="fas fa-check"></i> 有効化
-                        </button>
-                        <button type="button" id="clear-ai-settings-btn" class="btn-demo">
-                            <i class="fas fa-ban"></i> 無効化
-                        </button>
-                    </div>
-                </form>
-            </div>
-        </div>
-    </div>
-
     <script>
         window.addEventListener('error', function (event) {
             const loadingScreen = document.getElementById('loading-screen');
@@ -223,35 +118,76 @@
     </script>
 
     <!-- Main Container -->
-    <main id="main-app" style="display: none;">
-        <!-- Hero Section -->
-        <div class="hero-section">
-            <div class="hero-action-left">
-                <button type="button" id="ai-settings-btn" class="btn-demo ai-settings-button">
-                    <i class="fas fa-magic"></i>
-                    生成AI支援
-                    <span id="ai-status-badge" class="ai-status-badge">未設定</span>
-                </button>
-            </div>
-            <div class="hero-action-right">
-                <div class="language-switch language-switch-on-dark" role="group"
+    <main id="main-app" data-suite="ml" style="display: none;">
+        <header class="hero-section">
+            <div class="app-bar">
+                <div class="app-brand">
+                    <h1 class="hero-title">easyDataScience</h1>
+                    <p class="hero-subtitle" data-i18n-en="Machine learning in your browser">ブラウザで使える機械学習ツール</p>
+                </div>
+                <div class="hero-actions">
+                    <div class="language-switch" role="group"
                     data-language-switch data-i18n-ignore aria-label="表示言語">
                     <i class="fas fa-language" aria-hidden="true"></i>
                     <button type="button" class="language-option active" data-language-option="ja"
                         aria-pressed="true">JP</button>
                     <button type="button" class="language-option" data-language-option="en"
-                        aria-pressed="false">EN</button>
+                        aria-pressed="false">English</button>
                 </div>
-                <a href="manual.html" target="_blank" class="btn-demo manual-link-button">
+                <a href="manual.html" target="_blank" class="app-bar-link">
                     <i class="fas fa-book-open"></i> 使い方マニュアル
                 </a>
+                </div>
             </div>
-            <h1 class="hero-title">easyDataScience</h1>
-            <p class="hero-caption">Created by Dit-Lab. (Daiki ITO)</p>
-            <p class="hero-subtitle">ブラウザ上で簡単に機械学習　- PyCaret ライクな自動 ML を手軽に -</p>
+        </header>
+        <div class="app-utilities">
+            <div id="ai-config-section" class="ai-config-section collapsed" hidden>
+                <button id="ai-config-toggle" type="button" aria-expanded="false" aria-controls="ai-config-content">
+                    <span class="ai-config-title-row">
+                        <span data-i18n-en="Generative AI interpretation support">生成AIによる解釈支援</span>
+                        <span class="ai-optional" data-i18n-en="Optional">任意</span>
+                        <span id="ai-status-badge" class="ai-status-badge inactive" data-i18n-ignore>未設定</span>
+                    </span>
+                    <i class="fas fa-chevron-down" aria-hidden="true"></i>
+                </button>
+                <div id="ai-config-content" hidden>
+                    <div id="ai-direct-help">
+                        <h3 data-i18n-en="Connecting to Gemini locally (educators and researchers aged 18 or older)">Geminiへの直接接続（18歳以上の教員・研究者向け）</h3>
+                        <p data-i18n-en="You can copy an AI prompt, open ChatGPT or save a masked CSV from an analysis without a key.">分析画面での「ChatGPTで解釈」「AI用テキストをコピー」「マスク済みCSVを保存」にはキーは不要です。</p>
+                        <p data-i18n-en="Use an API key from Google AI Studio only for direct interpretation and follow-up questions. Review the context before sending. Do not send personal or confidential information.">直接解釈を生成したり追加質問をしたりする場合だけ、Google AI Studioで作成したキーを設定します。送信前に内容を確認し、個人情報や機密情報は送らないでください。</p>
+                        <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener noreferrer" data-i18n-en="Get a key in Google AI Studio">Google AI StudioでAPIキーを取得</a>
+                        <a href="https://ai.google.dev/gemini-api/terms" target="_blank" rel="noopener noreferrer" data-i18n-en="Terms and data use">利用条件とデータの扱い</a>
+                    </div>
+                    <div id="ai-direct-controls">
+                        <label class="ai-eligibility-confirm">
+                            <input type="checkbox" id="gemini-eligibility-confirm" autocomplete="off">
+                            <span data-i18n-en="I am 18 or older and have reviewed the terms and data use.">18歳以上で、APIの利用条件と送信データの扱いを確認しました</span>
+                        </label>
+                        <div class="ai-key-row">
+                            <label>Gemini API <span data-i18n-en="key">キー</span>
+                                <input type="password" id="gemini-api-key-input" spellcheck="false" autocomplete="off" disabled>
+                            </label>
+                            <label><span data-i18n-en="Model">使用モデル</span>
+                                <input id="gemini-model-input" type="text" autocomplete="off" spellcheck="false" value="gemini-3.7-flash" disabled>
+                            </label>
+                            <button type="button" id="save-gemini-key-btn" class="btn-ai-primary" disabled><i class="fas fa-key"></i> <span data-i18n-en="Set">設定</span></button>
+                            <button type="button" id="clear-gemini-key-btn" class="btn-ai-secondary" disabled><i class="fas fa-trash-alt"></i> <span data-i18n-en="Remove">削除</span></button>
+                        </div>
+                        <p class="ai-key-storage" data-i18n-en="The key is kept in page memory, never in browser storage. Reloading clears it. Gemini requests use store=false.">APIキーは保存領域へ書き込まず、このページのメモリ内だけで保持します。再読み込みすると消えます。Geminiへのリクエストでは store=false を指定します。</p>
+                        <p id="ai-settings-status" role="status" data-i18n-ignore></p>
+                    </div>
+                </div>
+            </div>
+            <p class="hero-caption">Created by Dit-Lab.（Daiki ITO）</p>
         </div>
 
-        <section class="beginner-start" aria-labelledby="beginner-start-title">
+        <!-- Data Upload Section -->
+        <div class="upload-section-main" id="upload-section-main">
+            <div class="suite-step-row">
+                <h2 class="workflow-step"><span aria-hidden="true">1</span><b data-i18n-en="Prepare your data">データを用意する</b></h2>
+                <details class="suite-guide">
+                    <summary><i class="fas fa-book-open" aria-hidden="true"></i> <b data-i18n-en="First analysis">はじめての分析</b></summary>
+                    <section class="beginner-start" aria-labelledby="beginner-start-title">
             <div class="beginner-start-header">
                 <p class="beginner-start-kicker" data-i18n-en="FIRST ANALYSIS">はじめての分析</p>
                 <h2 id="beginner-start-title" data-i18n-en="Start in this order">この順番なら迷いません</h2>
@@ -292,9 +228,8 @@
                 <span data-i18n-en="numeric target = regression / category target = classification / no prediction yet = EDA">予測したいものが数値 = 回帰 / 種類 = 分類 / まだ予測しない = EDA</span>
             </p>
         </section>
-
-        <!-- Data Upload Section -->
-        <div class="upload-section-main" id="upload-section-main">
+                </details>
+            </div>
             <div class="upload-area" id="main-upload-area">
                 <div class="upload-info">
                     <div class="upload-icon">
@@ -314,11 +249,16 @@
                     <button class="btn-demo" id="load-demo-btn">デモデータを試す</button>
                 </div>
             </div>
-            <div id="main-file-info" class="file-info" style="display: none;"></div>
+            <div class="data-ready">
+                <div id="main-file-info" class="file-info" style="display: none;"></div>
+                <button type="button" id="go-to-analysis" hidden>
+                    <span data-i18n-en="Choose an analysis">分析を選ぶ</span><i class="fas fa-arrow-down" aria-hidden="true"></i>
+                </button>
+            </div>
 
             <!-- Data Preview Section -->
             <div id="data-preview-section" class="info-sections"
-                style="display: none; margin-top: -1rem; margin-bottom: 2rem;">
+                style="display: none;">
                 <div class="collapsible-section">
                     <div class="collapsible-header collapsed">
                         <h3><i class="fas fa-table"></i> データプレビュー</h3>
@@ -342,7 +282,7 @@
 
         <!-- Navigation Section -->
         <div class="navigation-section" id="navigation-section">
-            <h2>分析機能を選択</h2>
+            <h2 class="workflow-step" tabindex="-1"><span aria-hidden="true">2</span>分析機能を選択</h2>
             <p class="navigation-subtitle">目的に合ったカテゴリから分析手法を選んでください</p>
             <div class="feature-grid">
 
@@ -548,7 +488,7 @@
                     <p>
                         <strong>easyDataScience</strong>は、ブラウザ上で動作する無料の機械学習Webアプリケーションです。
                         PyCaret のように複数のモデルを自動比較し、最適なモデルを見つけることができます。
-                        通常のデータ処理と学習はブラウザ内で完結します。生成AI支援を実行した場合だけ、選択した分析文脈が Google Gemini API へ送信されます。
+                        <span data-i18n-en="Data processing and training run in the browser. Interpret in ChatGPT opens a URL containing your request. Direct Gemini requests in the local version send analysis results and questions.">通常のデータ処理と学習はブラウザ内で行います。「ChatGPTで解釈」は依頼文をURLに含めて開きます。ローカル版でGeminiに直接依頼すると、分析結果や質問が送信されます。</span>
                     </p>
 
                     <h4>主な特徴</h4>
@@ -674,7 +614,16 @@
     </main>
 
     <!-- Custom JavaScript -->
-    <script type="module" src="js/main.js"></script>
+    <script type="importmap">
+        {"imports": {
+            "./js/ai_assistant.js": "./js/ai_assistant.js?v=20261225-ai2",
+            "./js/analyses/eda.js": "./js/analyses/eda.js?v=20261225-ai2",
+            "./js/analyses/model_workflow.js": "./js/analyses/model_workflow.js?v=20261225-ai2",
+            "./js/analyses/regression.js": "./js/analyses/regression.js?v=20261225-ai2",
+            "./js/analyses/classification.js": "./js/analyses/classification.js?v=20261225-ai2"
+        }}
+    </script>
+    <script type="module" src="js/main.js?v=20261225-ai2"></script>
 </body>
 
 </html>

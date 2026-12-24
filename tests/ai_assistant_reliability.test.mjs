@@ -171,13 +171,12 @@ const [indexHtml, styleCss, assistantSource] = await Promise.all([
     readFile(new URL('../css/style.css', import.meta.url), 'utf8'),
     readFile(new URL('../js/ai_assistant.js', import.meta.url), 'utf8')
 ]);
-assert.match(indexHtml, /id="ai-settings-modal" class="modal ai-settings-modal"/);
-assert.match(indexHtml, /class="ai-settings-scroll"/);
-const modalContentRule = styleCss.match(/\.ai-settings-modal-content\s*\{([^}]+)\}/s)?.[1] || '';
-assert.match(modalContentRule, /background:\s*var\(--surface\)/);
-assert.match(modalContentRule, /max-height:/);
-assert.match(modalContentRule, /overflow:\s*hidden/);
-assert.match(styleCss, /\.ai-settings-scroll\s*\{[^}]*overflow-y:\s*auto/s);
-assert.match(assistantSource, /modal\.style\.display\s*=\s*'flex'/);
+// 接続設定は easyStat と同じ開閉式。公開ページでは初期化前も入力欄を表示しない。
+assert.match(indexHtml, /id="ai-config-section"[^>]*hidden/);
+assert.match(indexHtml, /id="ai-config-toggle"[^>]*aria-expanded="false"[^>]*aria-controls="ai-config-content"/);
+assert.match(indexHtml, /id="gemini-api-key-input"[^>]*disabled/);
+assert.match(assistantSource, /if \(!directAllowed \|\| !requestSettings.apiKey/);
+assert.match(styleCss, /\.ai-assist-body\s*\{[^}]*overflow-y:\s*auto/s);
+assert.doesNotMatch(assistantSource, /(?:localStorage|sessionStorage)\.setItem/);
 
 console.log('ai_assistant_reliability.test.mjs: all assertions passed');

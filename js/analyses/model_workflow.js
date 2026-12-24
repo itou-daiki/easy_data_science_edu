@@ -1,0 +1,208 @@
+import { escapeHtml } from '../utils.js';
+import { createRawRowFolds } from '../ml/model_selection.js';
+
+/**
+ * Derive all CV fields from the same run, including after grid search.
+ * @param {number[]} scores - validation scores in fold order
+ * @returns {{cvScores: number[], cvMean: number, cvStd: number}}
+ */
+export function summarizeCv(scores) {
+    const cvScores = [...scores];
+    const cvMean = cvScores.reduce((sum, score) => sum + score, 0) / cvScores.length;
+    const variance = cvScores.reduce((sum, score) => sum + (score - cvMean) ** 2, 0) / cvScores.length;
+    return { cvScores, cvMean, cvStd: Math.sqrt(variance) };
+}
+
+/** Only the displayed CV fields may be shared across candidates, including after a reveal. */
+export function comparisonForAI(state, metric) {
+    return {
+        splitStrategy: state.splitStrategy,
+        ...(state.splitColumn ? { splitColumn: state.splitColumn } : {}),
+        ...(state.splitStrategy === 'time' ? { minimumGap: state.splitGap } : {}),
+        comparisonMetric: metric,
+        comparison: state.results.filter(row => row.model && Number.isFinite(row.cvMean)).map(row => ({
+            model: row.name,
+            mean: Number(row.cvMean.toFixed(4)),
+            sd: Number(row.cvStd.toFixed(4))
+        }))
+    };
+}
+
+/** Return to the current inputs so an invalid split can be corrected in place. */
+export function showSetupError(container, message) {
+    const setup = container.querySelector('#setup-section');
+    setup.style.display = 'block';
+    container.querySelector('#compare-section').style.display = 'none';
+    const alert = setup.querySelector('[data-setup-error]');
+    alert.textContent = message;
+    alert.scrollIntoView({ block: 'nearest' });
+}
+
+/** Check the actual folds before fitting any of the seven models. */
+export function validateFolds(rows, targetCol, options) {
+    const folds = createRawRowFolds(rows, targetCol, options);
+    if (options.task === 'regression' && folds.some(([, validation]) => validation.length < 2)) {
+        throw new Error(`${options.splitStrategy === 'time' ? '時系列の各検証区間' : '各検証fold'}にはR²の計算に２件以上必要です。分割数を減らしてください。`);
+    }
+}
+
+/** Return to setup when nothing can be compared, instead of showing an empty ranking. */
+export function requireSuccessfulModel(results) {
+    if (results.some(result => result.model)) return;
+    throw new Error(`すべてのモデルを評価できませんでした。理由: ${results[0]?.error ?? '不明'}`);
+}
+
+/** Explain a failed row in the comparison table. */
+export function renderModelError(result) {
+    return result.error
+        ? `<div style="color: #b91c1c; font-size: 0.85rem; white-space: normal;">評価できません: ${escapeHtml(result.error)}</div>`
+        : '';
+}
+
+/** Preprocessing that belongs to the model currently used for prediction. */
+export function activePipeline(state) {
+    return state.predictor?.preprocessor ? state.predictor : state;
+}
+
+/** Input columns of the active preprocessing pipeline. */
+export function predictFeatureNames(state) {
+    return activePipeline(state).preprocessor?.inputFeatureNames ?? state.featureNames;
+}
+
+function renderPredictInput(name, index, spec) {
+    const label = `<label for="pred-${index}" data-i18n-ignore style="font-weight: 600; font-size: 0.85rem; display: block; margin-bottom: 0.25rem;">${escapeHtml(name)}</label>`;
+    if (spec?.type === 'categorical' && spec.categories?.length) {
+        return `<div>${label}
+            <select id="pred-${index}" class="form-select" style="width: 100%;">
+                <option value="">選択してください</option>
+                ${spec.categories.map(value => `<option value="${escapeHtml(String(value))}" data-i18n-ignore>${escapeHtml(String(value))}</option>`).join('')}
+            </select>
+        </div>`;
+    }
+    return `<div>${label}
+        <input type="number" id="pred-${index}" class="form-select" step="any" placeholder="値を入力" style="width: 100%;">
+    </div>`;
+}
+
+/**
+ * Switch the prediction model together with its input form. Finalizing refits the
+ * preprocessing, which can add columns or categories. Values already typed are kept.
+ */
+export function setPredictor(container, state, predictor) {
+    const form = container.querySelector('#predict-inputs');
+    const typed = new Map([...form.querySelectorAll('[id^="pred-"]')]
+        .map(input => [input.labels[0]?.textContent, input.value]));
+    state.predictor = predictor;
+    const specs = activePipeline(state).preprocessor?.featureSpecs;
+    const names = predictFeatureNames(state);
+    form.innerHTML = names.map((name, i) =>
+        renderPredictInput(name, i, specs?.find(spec => spec.name === name))).join('');
+    names.forEach((name, i) => {
+        if (typed.has(name)) form.querySelector(`#pred-${i}`).value = typed.get(name);
+    });
+    container.querySelector('#predict-result').replaceChildren();
+}
+
+/** Read the active form. Categorical values stay strings. */
+export function collectPredictInputs(container, state) {
+    const specs = activePipeline(state).preprocessor?.featureSpecs;
+    const inputs = predictFeatureNames(state).map((name, i) => ({
+        raw: container.querySelector(`#pred-${i}`)?.value ?? '',
+        categorical: specs?.find(spec => spec.name === name)?.type === 'categorical',
+    }));
+    const values = inputs.map(({ raw, categorical }) => categorical ? raw : parseFloat(raw));
+    return {
+        values,
+        hasEmpty: inputs.some(({ raw }) => raw === ''),
+        hasInvalidNumber: values.some(value => Number.isNaN(value)),
+    };
+}
+
+/** Evaluate the holdout and record the reveal only when evaluation succeeds. */
+export function revealHoldout(state, result, container, evaluate) {
+    try {
+        evaluate(result);
+    } catch (error) {
+        console.error('Holdout evaluation error:', error);
+        container.querySelector('[data-reveal-error]').textContent = `最終テストを評価できませんでした: ${error.message}`;
+        return false;
+    }
+    markRevealed(state, result, container);
+    return true;
+}
+
+// Keep a memory fallback for browsers that block session storage or Web Crypto.
+const firstReveal = new WeakMap();
+
+/** Recognize the same parsed data and target after a reload in this tab.
+ * The history contains only a digest and the name of the first algorithm.
+ */
+export async function readRevealHistory(data, target) {
+    const previousReveal = firstReveal.get(data)?.get(target);
+    if (!globalThis.crypto?.subtle) return { previousReveal };
+    try {
+        const bytes = new TextEncoder().encode(JSON.stringify([target, data]));
+        const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes));
+        const revealKey = 'easyDS.reveal.' + Array.from(digest, b => b.toString(16).padStart(2, '0')).join('');
+        return { revealKey, previousReveal: previousReveal ?? sessionStorage.getItem(revealKey) };
+    } catch {
+        return { previousReveal };
+    }
+}
+
+/** Bind the independent evaluation to just the selected candidate. */
+export function markRevealed(state, result, container) {
+    state.holdoutResult = result;
+    if (!firstReveal.has(state.rawData)) firstReveal.set(state.rawData, new Map());
+    const history = firstReveal.get(state.rawData);
+    const firstModel = state.previousReveal || result.name;
+    history.set(state.targetCol, firstModel);
+    if (state.revealKey && !state.previousReveal) {
+        try {
+            sessionStorage.setItem(state.revealKey, firstModel);
+        } catch {
+            // Storage unavailable or full. Keep the in-memory record.
+        }
+    }
+    container.querySelector('[data-test-status]').textContent = testStatus(state);
+}
+
+/** Keep the comparison heading consistent with the detail panel. */
+export function testStatus(state) {
+    const model = state.holdoutResult?.name ?? state.previousReveal;
+    if (model) return `最終テストは${model}で開示済みです`;
+    return `最終テスト ${state.yTest.length} 件はモデル選択が終わるまで未開封です。`;
+}
+
+/** Provide the same disclosure rules in regression and classification. */
+export function renderHoldoutPanel(state, result, renderIntervals, accent) {
+    const previous = state.previousReveal;
+    const opened = state.holdoutResult;
+    if (opened && opened !== result) {
+        return `<div class="model-config" style="margin-top: 1.5rem;">
+            <h4>${escapeHtml(testStatus(state))}</h4>
+            <p>この候補は交差検証の結果だけを表示しています。最終テストの結果は、開示したモデルの「詳細」で確認できます。</p>
+        </div>`;
+    }
+    const warning = '開示済みのデータを含む可能性があります。結果は参考値です。独立した評価には新しいデータを使ってください。';
+    if (opened) {
+        return `<div class="model-config" style="margin-top: 1.5rem;">
+            <h4><i class="fas fa-lock-open"></i> 最終テスト評価 (${state.yTest.length}件)</h4>
+            <p style="color: var(--text-secondary); font-size: 0.9rem;">
+                ${previous ? warning : 'このモデルを選んで開示したときの評価です。別の候補の独立評価には新しいデータが必要です。'}
+                ${result.badge === 'SVM' ? ' SVMの確率は未校正なのでLog Lossは表示していません。' : ''}
+            </p>
+            ${renderIntervals(result)}
+        </div>`;
+    }
+    return `<div class="model-config" style="margin-top: 1.5rem; border-left: 4px solid ${accent};">
+        <h4><i class="fas fa-lock"></i> ${previous ? escapeHtml(testStatus(state)) : '最終テストは未開封です'}</h4>
+        <p style="color: var(--text-secondary); font-size: 0.9rem;">
+            ${previous ? warning : 'まずCVだけでアルゴリズムとパラメータを決めてください。開示すると、このセッションでは同じテストデータを独立評価として再利用できません。'}
+        </p>
+        <button id="btn-reveal-holdout" class="btn-analysis" style="background: ${accent};">
+            <i class="fas fa-lock-open"></i> ${previous ? '参考値として開示' : 'このモデルで最終テストを開示'}
+        </button>
+        <p role="alert" data-reveal-error class="error-message"></p>
+    </div>`;
+}

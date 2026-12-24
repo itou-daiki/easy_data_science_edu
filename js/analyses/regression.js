@@ -3,6 +3,8 @@
 // PyCaret-style: setup → compare_models (CV) → tune_model → predict_model
 // ==========================================
 import { createSelect, createStepIndicator, createBeginnerGuide, formatNumber, renderPlot, renderActualVsPredicted, renderResidualPlot, renderFeatureImportance, createMetricCard, renderPermutationImportance, renderPDP, renderLearningCurve, renderSHAPSummary, renderSHAPBeeswarm, renderSHAPWaterfall, toCSV, downloadCSV, createDownloadButton, makeExportFileName, renderDataPreview, renderSummaryStatistics, downloadJSON, serializeModel, makeModelFileName } from '../utils.js';
+import { comparisonForAI, summarizeCv, showSetupError, validateFolds, requireSuccessfulModel, renderModelError, readRevealHistory, revealHoldout, testStatus, renderHoldoutPanel, activePipeline, predictFeatureNames, setPredictor, collectPredictInputs } from './model_workflow.js';
+import { tr } from '../i18n.js';
 import { buildAnalysisContext, renderAIAssistPanel } from '../ai_assistant.js';
 import { buildAnalysisQualityReport, getAnalysisQualityNotes, renderAnalysisQualityPanel } from '../analysis_quality.js';
 import { linearSHAP, kernelSHAP, shapSummary } from '../ml/shap.js';
@@ -51,7 +53,7 @@ function getSplitOptions() {
 
 function getCvMethodLabel() {
     if (_state.splitStrategy === 'group') return 'Group K-Fold（グループ非重複）';
-    if (_state.splitStrategy === 'time') return `時系列 expanding-window CV（gap=${_state.splitGap || 0}行）`;
+    if (_state.splitStrategy === 'time') return `時系列 expanding-window CV（gap 最低${_state.splitGap || 0}行）`;
     return 'K-Fold交差検証';
 }
 
@@ -117,7 +119,7 @@ export function render(container, data, characteristics) {
                     <select id="split-column-select" class="form-select"></select>
                 </div>
                 <div id="split-gap-wrapper" style="display: none;">
-                    <label style="font-weight: 600; display: block; margin-bottom: 0.5rem;">時系列gap（行数）:</label>
+                    <label style="font-weight: 600; display: block; margin-bottom: 0.5rem;">時系列gap（最低行数）:</label>
                     <input id="split-gap-input" type="number" class="form-select" min="0" max="1000" value="0" step="1">
                 </div>
                 <div>
@@ -138,6 +140,7 @@ export function render(container, data, characteristics) {
                 <div id="feature-chips" class="variable-chips"></div>
             </div>
             <p id="reg-next-step-status" class="beginner-next-status" role="status" aria-live="polite" data-i18n-en="First, choose one target variable.">まず目的変数を1つ選んでください。</p>
+            <div role="alert" data-setup-error class="error-message"></div>
             <button id="btn-compare" class="btn-analysis" style="background: #d97706;" disabled title="目的変数を選択すると開始できます">
                 <i class="fas fa-play"></i> モデル比較を開始
             </button>
@@ -243,7 +246,13 @@ async function runComparison(container, data, characteristics) {
     const cvFolds = parseInt(container.querySelector('#cv-fold-select').value);
     const splitStrategy = container.querySelector('#split-strategy-select').value;
     const splitColumn = splitStrategy === 'random' ? null : container.querySelector('#split-column-select').value;
-    const splitGap = splitStrategy === 'time' ? parseInt(container.querySelector('#split-gap-input').value) || 0 : 0;
+    const gapInput = container.querySelector('#split-gap-input');
+    container.querySelector('[data-setup-error]').textContent = '';
+    if (splitStrategy === 'time' && (!gapInput.value || !gapInput.validity.valid)) {
+        showSetupError(container, '時系列gapは0〜1000の整数を入力してください。');
+        return;
+    }
+    const splitGap = splitStrategy === 'time' ? gapInput.valueAsNumber : 0;
     const selectedFeatures = Array.from(container.querySelectorAll('#feature-chips input:checked')).map(cb => cb.value);
 
     if (selectedFeatures.length === 0) {
@@ -265,6 +274,7 @@ async function runComparison(container, data, characteristics) {
     </div>`;
 
     await new Promise(r => setTimeout(r, 100));
+    if (!progressArea.isConnected) return;
 
     try {
         const {
@@ -288,6 +298,13 @@ async function runComparison(container, data, characteristics) {
             throw new Error('R²を使う交差検証には、各検証foldを2件以上にするため訓練データが4件以上必要です。');
         }
 
+        if (splitStrategy !== 'random') {
+            validateFolds(trainRows, targetCol, {
+                task: 'regression', cv: effectiveCvFolds, splitStrategy, splitColumn, splitGap
+            });
+        }
+        const revealHistory = await readRevealHistory(data, targetCol);
+        if (!progressArea.isConnected) return;
         // Save state for tune/predict
         _state = {
             XTrain, XTest, yTrain, yTest,
@@ -305,8 +322,8 @@ async function runComparison(container, data, characteristics) {
             fileName: characteristics.fileName || 'data',
             rawData: data,
             characteristics,
-            holdoutRevealed: false,
-            holdoutReused: false
+            ...revealHistory,
+            holdoutResult: null
         };
         _state.qualityReport = createRegressionQualityReport();
 
@@ -388,6 +405,7 @@ async function runComparison(container, data, characteristics) {
                 <div class="progress-bar"><div class="progress-fill" style="width: ${((i + 1) / MODELS.length) * 100}%"></div></div>`;
 
             await new Promise(r => setTimeout(r, 50));
+            if (!progressArea.isConnected) return;
 
             try {
                 const model = new modelDef.cls(modelDef.params);
@@ -402,8 +420,6 @@ async function runComparison(container, data, characteristics) {
                     selectedFeatures: _state.selectedFeatures,
                     ...getSplitOptions()
                 });
-                const cvMean = cvScores.reduce((a, b) => a + b, 0) / cvScores.length;
-                const cvStd = Math.sqrt(cvScores.reduce((a, v) => a + (v - cvMean) ** 2, 0) / cvScores.length);
                 const trainAdjustedR2 = modelDef.badge === 'Linear'
                     ? safeAdjustedRSquared(yTrain, model.predict(XTrain), featureNames.length)
                     : null;
@@ -415,7 +431,7 @@ async function runComparison(container, data, characteristics) {
                     model,
                     mae: null, mse: null, rmse: null, r2: null, trainAdjustedR2,
                     baseline: null,
-                    cvMean, cvStd, cvScores,
+                    ...summarizeCv(cvScores),
                     yPred: null,
                     holdoutEvaluated: false,
                     featureImportance: model.getFeatureImportance ? model.getFeatureImportance() : null
@@ -438,15 +454,17 @@ async function runComparison(container, data, characteristics) {
         // Sort by CV mean R² (PyCaret-style)
         results.sort((a, b) => b.cvMean - a.cvMean);
         _state.results = results;
+        requireSuccessfulModel(results);
 
         renderComparisonResults(container, results, yTest, featureNames);
     } catch (error) {
-        progressArea.innerHTML = `<p class="error-message"><i class="fas fa-exclamation-triangle"></i> エラー: ${_escapeHtml(error.message)}</p>`;
-        console.error(error);
+        progressArea.replaceChildren();
+        container.querySelector('.step-indicator').outerHTML = createStepIndicator(STEPS, 0);
+        showSetupError(container, error.message);
     }
 }
 
-function renderComparisonResults(container, results, yTest, featureNames) {
+function renderComparisonResults(container, results, yTest, featureNames, selected = null) {
     const comparisonDiv = container.querySelector('#comparison-results');
 
     const bestCV = Math.max(...results.filter(r => r.model).map(r => r.cvMean));
@@ -460,17 +478,17 @@ function renderComparisonResults(container, results, yTest, featureNames) {
         <h3 style="margin-top: 1rem;"><i class="fas fa-trophy" style="color: #d97706;"></i> モデル比較結果</h3>
         <p style="color: var(--text-secondary); margin-bottom: 1rem;">
             ${_state.cvFolds}-Fold ${getCvMethodLabel()}（foldごとに前処理をfit）の平均でソートしています。fold間SDはばらつきの記述であり、信頼区間ではありません。
-            最終テスト ${yTest.length} 件はモデル選択が終わるまで未開封です。
+            <span data-test-status>${_escapeHtml(testStatus(_state))}</span>
         </p>
         ${createBeginnerGuide({
             title: { ja: '比較表の読み方', en: 'How to read the comparison table' },
-            purpose: { ja: '未使用テストを見ずに、訓練データを分け直したCVで候補モデルを比べます。', en: 'Compare candidate models with cross-validation while keeping the final test data unseen.' },
+            purpose: { ja: '訓練データを分け直したCVで候補モデルを比べます。', en: 'Compare candidate models using cross-validation on the training data.' },
             lookFor: {
                 ja: bestModel
                     ? `現在の1位は${bestModel.name}で、CV R²平均は${formatNumber(bestModel.cvMean)}、fold間SDは${formatNumber(bestModel.cvStd)}です${scoreGap != null ? `。2位との差は${formatNumber(scoreGap)}です` : ''}。`
                     : '正常に評価できたモデルがありません。エラー表示とデータ条件を確認します。',
                 en: bestModel
-                    ? `${bestModel.name} currently ranks first with mean CV R² ${formatNumber(bestModel.cvMean)} and fold SD ${formatNumber(bestModel.cvStd)}${scoreGap != null ? `. The gap from second place is ${formatNumber(scoreGap)}` : ''}.`
+                    ? `${tr(bestModel.name, 'en')} currently ranks first with mean CV R² ${formatNumber(bestModel.cvMean)} and fold SD ${formatNumber(bestModel.cvStd)}${scoreGap != null ? `. The gap from second place is ${formatNumber(scoreGap)}` : ''}.`
                     : 'No model was evaluated successfully. Review the errors and data conditions.'
             },
             nextAction: { ja: '上位モデルの「詳細」を見て、CV平均・ばらつき・モデルの複雑さを比べます。候補を決めてから最終テストを1回だけ開示します。', en: 'Open Details for the leading models and compare CV mean, variability, and model complexity. Choose a candidate before revealing the final test once.' },
@@ -499,6 +517,7 @@ function renderComparisonResults(container, results, yTest, featureNames) {
                                 <span class="badge badge-${r.badge.toLowerCase()}">${r.badge}</span>
                                 ${r.name}
                                 ${r.cvMean === bestCV && r.model ? ' <i class="fas fa-crown" style="color: #d97706;"></i>' : ''}
+                                ${renderModelError(r)}
                             </td>
                             <td><strong>${r.model ? formatNumber(r.cvMean) : '-'}</strong></td>
                             <td>${r.model ? formatNumber(r.cvStd) : '-'}</td>
@@ -537,7 +556,7 @@ function renderComparisonResults(container, results, yTest, featureNames) {
     }
 
     // Auto-show best model detail
-    const selectedBestModel = results.find(r => r.model);
+    const selectedBestModel = selected ?? results.find(r => r.model);
     if (selectedBestModel) {
         showModelDetail(container, selectedBestModel, yTest, featureNames);
     }
@@ -607,39 +626,20 @@ function renderRegressionIntervals(result) {
 function showModelDetail(container, result, yTest, featureNames) {
     const evalSection = container.querySelector('#evaluate-section');
     evalSection.style.display = 'block';
-    const inputFeatureNames = _state.preprocessor?.inputFeatureNames || featureNames;
 
     container.querySelector('.step-indicator').outerHTML = createStepIndicator(STEPS, 3);
 
     const evalContent = container.querySelector('#evaluation-content');
-    const hasTuneGrid = PARAM_GRIDS[result.badge] != null;
-    if (_state.holdoutRevealed) evaluateRegressionHoldout(result);
-    const holdoutMetrics = _state.holdoutRevealed ? `
-        ${createMetricCard('Test R²', result.r2, '未使用テストデータの決定係数')}
+    // Viewing another candidate must never trigger an evaluation or reuse its predictor.
+    const isRevealed = _state.holdoutResult === result;
+    const otherTest = _state.holdoutResult && !isRevealed;
+    const hasTuneGrid = !_state.holdoutResult && PARAM_GRIDS[result.badge] != null;
+    const holdoutMetrics = isRevealed ? `
+        ${createMetricCard('Test R²', result.r2, 'テストデータの決定係数')}
         ${createMetricCard('Test MAE', result.mae, '平均絶対誤差')}
         ${createMetricCard('Test RMSE', result.rmse, '大きな誤差をより重く評価')}
     ` : '';
-    const holdoutPanel = _state.holdoutRevealed ? `
-        <div class="model-config" style="margin-top: 1.5rem;">
-            <h4><i class="fas fa-lock-open"></i> 最終テスト評価 (${yTest.length}件)</h4>
-            <p style="color: var(--text-secondary); font-size: 0.9rem;">
-                ${_state.holdoutReused
-                    ? '開示後にモデル調整を行ったため、以後のテスト指標は探索的な参考値です。新しい独立データで再評価してください。'
-                    : 'モデル選択に使わず一度だけ開示した保持データです。'}
-            </p>
-            ${renderRegressionIntervals(result)}
-        </div>
-    ` : `
-        <div class="model-config" style="margin-top: 1.5rem; border-left: 4px solid #d97706;">
-            <h4><i class="fas fa-lock"></i> 最終テストは未開封です</h4>
-            <p style="color: var(--text-secondary); font-size: 0.9rem;">
-                まずCVだけでアルゴリズムとパラメータを決めてください。開示すると、このセッションでは同じテストデータを独立評価として再利用できません。
-            </p>
-            <button id="btn-reveal-holdout" class="btn-analysis" style="background: #b45309;">
-                <i class="fas fa-lock-open"></i> このモデルで最終テストを開示
-            </button>
-        </div>
-    `;
+    const holdoutPanel = renderHoldoutPanel(_state, result, renderRegressionIntervals, '#b45309');
 
     evalContent.innerHTML = `
         <h3><i class="fas fa-chart-bar" style="color: #d97706;"></i> ${result.name} の詳細評価</h3>
@@ -647,7 +647,9 @@ function showModelDetail(container, result, yTest, featureNames) {
         ${createBeginnerGuide({
             title: { ja: '回帰性能の読み方', en: 'How to read regression performance' },
             purpose: { ja: 'このモデルが未知の数値をどの程度正確に予測できるかを、複数の指標で確認します。', en: 'Use several metrics to assess how accurately this model may predict unseen numeric values.' },
-            lookFor: _state.holdoutRevealed
+            lookFor: otherTest || (_state.previousReveal && !isRevealed)
+                ? { ja: 'この候補ではCV平均とfold間SDを確認できます。', en: 'Review the CV mean and fold SD for this candidate.' }
+                : isRevealed
                 ? {
                     ja: `最終テストではR²=${formatNumber(result.r2)}、MAE=${formatNumber(result.mae)}、RMSE=${formatNumber(result.rmse)}です。まずMAEを目的変数の単位で読み、次にRMSEとの差と残差図を見ます。`,
                     en: `On the final test, R²=${formatNumber(result.r2)}, MAE=${formatNumber(result.mae)}, and RMSE=${formatNumber(result.rmse)}. First read MAE in the target’s unit, then compare RMSE and inspect residuals.`
@@ -656,7 +658,9 @@ function showModelDetail(container, result, yTest, featureNames) {
                     ja: `まだ最終テストは見ていません。CV R²=${formatNumber(result.cvMean)}とfold間SD=${formatNumber(result.cvStd)}は候補選び用です。`,
                     en: `The final test is still unseen. CV R²=${formatNumber(result.cvMean)} and fold SD=${formatNumber(result.cvStd)} are for candidate selection.`
                 },
-            nextAction: _state.holdoutRevealed
+            nextAction: otherTest || (_state.previousReveal && !isRevealed)
+                ? { ja: '別の候補を評価するには、新しい独立データを用意してください。', en: 'Use new independent data to test a different candidate.' }
+                : isRevealed
                 ? { ja: '評価信頼性チェック、予測値対実測値、残差図を確認し、誤差が用途で許容できるかを決めます。その後にモデル解釈へ進みます。', en: 'Review the reliability panel, actual-versus-predicted plot, and residual plot. Decide whether errors are acceptable for the application, then continue to model interpretation.' }
                 : { ja: 'このモデルを最終候補にするなら「最終テストを開示」を1回だけ押します。まだ調整するなら先にCVで行います。', en: 'If this is the final candidate, reveal the final test once. If more tuning is needed, do it first using CV.' },
             caution: { ja: 'R²が高くても全予測が正確とは限りません。MAE・RMSE、区間、残差、新しい独立データを合わせて判断します。', en: 'A high R² does not mean every prediction is accurate. Also consider MAE, RMSE, intervals, residuals, and new independent data.' },
@@ -675,11 +679,11 @@ function showModelDetail(container, result, yTest, featureNames) {
 
         ${holdoutPanel}
 
-        ${_state.holdoutRevealed ? renderRegressionPerformanceDiagnostics(result, yTest) : ''}
+        ${isRevealed ? renderRegressionPerformanceDiagnostics(result, yTest) : ''}
 
         ${renderAnalysisQualityPanel(createRegressionQualityReport(result), { title: '評価信頼性チェック', maxItems: 10 })}
 
-        ${_state.holdoutRevealed ? `<div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; margin-top: 2rem;">
+        ${isRevealed ? `<div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; margin-top: 2rem;">
             <div><div id="actual-vs-pred-plot"></div></div>
             <div><div id="residual-plot"></div></div>
         </div>` : ''}
@@ -688,7 +692,7 @@ function showModelDetail(container, result, yTest, featureNames) {
 
         ${renderRegressionModelDiagnostics(result, featureNames)}
 
-        ${_state.holdoutRevealed ? `<div style="margin-top: 2rem;">
+        ${isRevealed ? `<div style="margin-top: 2rem;">
             <h4>結果の解釈</h4>
             <div style="background: #f8fafc; padding: 1.5rem; border-radius: 8px; border-left: 4px solid #d97706; line-height: 1.8;">
                 ${interpretResults(result)}
@@ -743,7 +747,7 @@ function showModelDetail(container, result, yTest, featureNames) {
             <p style="color: #166534; margin: 0.5rem 0;">
                 Permutation Feature Importance、PDP、Learning Curve、SHAP でモデルを深く理解します。
             </p>
-            <button id="btn-interpret" class="btn-analysis" style="background: #16a34a; margin-top: 1rem;" ${_state.holdoutRevealed ? '' : 'disabled title="最終テスト開示後に利用できます"'}>
+            <button id="btn-interpret" class="btn-analysis" style="background: #16a34a; margin-top: 1rem;" ${isRevealed ? '' : 'disabled title="最終テスト開示後に利用できます"'}>
                 <i class="fas fa-microscope"></i> interpret_model を実行
             </button>
             <div id="interpret-results" style="margin-top: 1rem;"></div>
@@ -763,7 +767,7 @@ function showModelDetail(container, result, yTest, featureNames) {
                     <option value="7">全モデル (7)</option>
                 </select>
             </div>
-            <button id="btn-blend" class="btn-analysis" style="background: #7c3aed; margin-top: 0.5rem;" ${_state.holdoutRevealed ? '' : 'disabled title="現在の実装では最終テスト開示後の探索機能です"'}>
+            <button id="btn-blend" class="btn-analysis" style="background: #7c3aed; margin-top: 0.5rem;" ${isRevealed ? '' : 'disabled title="現在の実装では最終テスト開示後の探索機能です"'}>
                 <i class="fas fa-blender"></i> blend_models を実行
             </button>
             <div id="blend-results" style="margin-top: 1rem;"></div>
@@ -783,7 +787,7 @@ function showModelDetail(container, result, yTest, featureNames) {
                     <option value="7">全モデル (7)</option>
                 </select>
             </div>
-            <button id="btn-stack" class="btn-analysis" style="background: #a855f7; margin-top: 0.5rem;" ${_state.holdoutRevealed && _state.splitStrategy === 'random' ? '' : `disabled title="${_state.splitStrategy === 'random' ? '現在の実装では最終テスト開示後の探索機能です' : 'グループ・時系列分割ではOOF構築未対応のため利用できません'}"`}>
+            <button id="btn-stack" class="btn-analysis" style="background: #a855f7; margin-top: 0.5rem;" ${isRevealed && _state.splitStrategy === 'random' ? '' : `disabled title="${_state.splitStrategy === 'random' ? '現在の実装では最終テスト開示後の探索機能です' : 'グループ・時系列分割ではOOF構築未対応のため利用できません'}"`}>
                 <i class="fas fa-cubes"></i> stack_models を実行
             </button>
             <div id="stack-results" style="margin-top: 1rem;"></div>
@@ -795,7 +799,7 @@ function showModelDetail(container, result, yTest, featureNames) {
             <p style="color: #991b1b; margin: 0.5rem 0;">
                 全データ（訓練+テスト）で再学習し、本番用モデルとして確定します。
             </p>
-            <button id="btn-finalize" class="btn-analysis" style="background: #dc2626; margin-top: 1rem;" ${_state.holdoutRevealed ? '' : 'disabled title="最終テスト評価後に確定してください"'}>
+            <button id="btn-finalize" class="btn-analysis" style="background: #dc2626; margin-top: 1rem;" ${isRevealed ? '' : 'disabled title="最終テスト評価後に確定してください"'}>
                 <i class="fas fa-flag-checkered"></i> finalize_model を実行
             </button>
             <div id="finalize-results" style="margin-top: 1rem;"></div>
@@ -807,17 +811,16 @@ function showModelDetail(container, result, yTest, featureNames) {
             <p style="color: #1e40af; margin: 0.5rem 0;">
                 各特徴量の値を入力して予測を実行します。
             </p>
-            <div id="predict-inputs" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 1rem; margin: 1rem 0;">
-                ${inputFeatureNames.map((f, i) => renderPredictInput(f, i)).join('')}
-            </div>
+            <div id="predict-inputs" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 1rem; margin: 1rem 0;"></div>
             <button id="btn-predict" class="btn-analysis" style="background: #2563eb; margin-top: 0.5rem;">
                 <i class="fas fa-play"></i> predict_model を実行
             </button>
             <div id="predict-result" style="margin-top: 1rem;"></div>
         </div>
     `;
+    setPredictor(container, _state, result.finalized ?? { model: result.model, label: result.name });
 
-    if (_state.holdoutRevealed) {
+    if (isRevealed) {
         renderActualVsPredicted('actual-vs-pred-plot', yTest, result.yPred);
         renderResidualPlot('residual-plot', yTest, result.yPred);
     }
@@ -829,8 +832,8 @@ function showModelDetail(container, result, yTest, featureNames) {
     const revealButton = container.querySelector('#btn-reveal-holdout');
     if (revealButton) {
         revealButton.addEventListener('click', () => {
-            _state.holdoutRevealed = true;
-            evaluateRegressionHoldout(result);
+            if (_state.holdoutResult || !revealButton.isConnected) return;
+            if (!revealHoldout(_state, result, container, evaluateRegressionHoldout)) return;
             showModelDetail(container, result, yTest, featureNames);
         });
     }
@@ -873,7 +876,7 @@ function showModelDetail(container, result, yTest, featureNames) {
 
     // Predict button handler
     container.querySelector('#btn-predict').addEventListener('click', () => {
-        runPredictModel(container, result, inputFeatureNames);
+        runPredictModel(container);
     });
 
     renderAIAssistPanel({
@@ -884,6 +887,7 @@ function showModelDetail(container, result, yTest, featureNames) {
             resultSummary: {
                 target: _state.targetCol,
                 selectedModel: result.name,
+                ...comparisonForAI(_state, 'CV R²'),
                 cvFolds: _state.cvFolds,
                 trainRows: _state.XTrain?.length || 0,
                 testRows: _state.XTest?.length || 0,
@@ -891,8 +895,10 @@ function showModelDetail(container, result, yTest, featureNames) {
                 features: featureNames,
                 cvR2Mean: result.cvMean,
                 cvR2Std: result.cvStd,
-                holdoutStatus: _state.holdoutRevealed ? '開示済み' : '未開封',
-                ...(_state.holdoutRevealed ? {
+                holdoutStatus: otherTest ? '別モデルで開示済み（この候補はCVのみ）'
+                    : _state.previousReveal ? '過去に開示済み（参考値）'
+                    : isRevealed ? '開示済み' : '未開封',
+                ...(isRevealed ? {
                     testR2: result.r2,
                     trainingAdjustedR2: result.trainAdjustedR2,
                     mae: result.mae,
@@ -918,6 +924,7 @@ async function runTuneModel(container, result, featureNames) {
 
     container.querySelector('.step-indicator').outerHTML = createStepIndicator(STEPS, 4);
     await new Promise(r => setTimeout(r, 100));
+    if (!btnTune.isConnected) return;
 
     try {
         const paramGrid = PARAM_GRIDS[result.badge];
@@ -998,26 +1005,19 @@ async function runTuneModel(container, result, featureNames) {
             </div>
         `;
 
-        // Update the model in result if improved
         if (improved) {
+            // Grid search returns candidates ranked by mean score (highest first).
             result.model = tunedModel;
-            result.cvMean = bestScore;
-            result.featureImportance = tunedModel.getFeatureImportance ? tunedModel.getFeatureImportance() : null;
-            result.holdoutEvaluated = false;
-            result.yPred = null;
-            result.r2 = null;
-            result.mae = null;
-            result.rmse = null;
+            Object.assign(result, summarizeCv(gsResults[0].scores));
+            result.featureImportance = tunedModel.getFeatureImportance?.() ?? null;
             result.trainAdjustedR2 = result.badge === 'Linear'
                 ? safeAdjustedRSquared(_state.yTrain, tunedModel.predict(_state.XTrain), _state.featureNames.length)
                 : null;
-            result.intervals = null;
-            if (_state.holdoutRevealed) {
-                _state.holdoutReused = true;
-                evaluateRegressionHoldout(result);
-            }
+            _state.results.sort((a, b) => b.cvMean - a.cvMean);
+            const report = tuneResults.innerHTML;
+            renderComparisonResults(container, _state.results, _state.yTest, featureNames, result);
+            container.querySelector('#tune-results').innerHTML = report;
         }
-
     } catch (error) {
         tuneResults.innerHTML = `<p style="color: #ef4444;"><i class="fas fa-exclamation-triangle"></i> チューニングエラー: ${_escapeHtml(error.message)}</p>`;
         console.error('Tune error:', error);
@@ -1061,6 +1061,7 @@ async function runCreateModel(container, featureNames) {
     </div>`;
 
     await new Promise(r => setTimeout(r, 100));
+    if (!btnCreate.isConnected) return;
 
     try {
         const modelIndex = parseInt(container.querySelector('#create-model-select').value);
@@ -1094,13 +1095,7 @@ async function runCreateModel(container, featureNames) {
         const cvStd = Math.sqrt(cvScores.reduce((a, v) => a + (v - cvMean) ** 2, 0) / cvScores.length);
 
         // Store in state
-        _state.createdModel = model;
-        _state.createdModelResult = {
-            name: modelDef.name,
-            badge: modelDef.badge,
-            cls: modelDef.cls,
-            model, cvMean, cvStd, params, holdoutEvaluated: false
-        };
+        setPredictor(container, _state, { model, label: `${modelDef.name} (作成済み)` });
 
         createResults.innerHTML = `
             <div style="background: white; padding: 1.5rem; border-radius: 8px; margin-top: 1rem;">
@@ -1137,7 +1132,6 @@ async function runCreateModel(container, featureNames) {
                 </p>
             </div>
         `;
-        if (_state.holdoutRevealed) _state.holdoutReused = true;
 
     } catch (error) {
         createResults.innerHTML = `<p style="color: #ef4444;"><i class="fas fa-exclamation-triangle"></i> モデル作成エラー: ${_escapeHtml(error.message)}</p>`;
@@ -1161,6 +1155,7 @@ async function runInterpretModel(container, result, featureNames) {
     </div>`;
 
     await new Promise(r => setTimeout(r, 100));
+    if (!btnInterpret.isConnected) return;
 
     try {
         let html = '<div style="background: white; padding: 1.5rem; border-radius: 8px; margin-top: 1rem;">';
@@ -1384,14 +1379,14 @@ async function runBlendModels(container, featureNames) {
     </div>`;
 
     await new Promise(r => setTimeout(r, 100));
+    if (!btnBlend.isConnected) return;
 
     try {
         const topN = parseInt(container.querySelector('#blend-top-n').value);
         const validResults = _state.results.filter(r => r.model);
-        const topModels = validResults.slice(0, topN);
-        if (!_state.holdoutRevealed) throw new Error('先に最終テストを開示してください。');
+        const topModels = validResults.slice(0, topN).map(candidate => ({ ...candidate }));
+        if (!_state.holdoutResult) throw new Error('先に最終テストを開示してください。');
         topModels.forEach(evaluateRegressionHoldout);
-        _state.holdoutReused = true;
 
         // Blend predictions (average)
         const blendedPred = _state.yTest.map((_, i) => {
@@ -1418,7 +1413,7 @@ async function runBlendModels(container, featureNames) {
         };
 
         // Store blended model in state for predict
-        _state.blendedModel = blendedModel;
+        setPredictor(container, _state, { model: blendedModel, label: 'ブレンドモデル' });
 
         blendResults.innerHTML = `
             <div style="background: white; padding: 1.5rem; border-radius: 8px; margin-top: 1rem;">
@@ -1499,14 +1494,14 @@ async function runStackModels(container, featureNames) {
     </div>`;
 
     await new Promise(r => setTimeout(r, 100));
+    if (!btnStack.isConnected) return;
 
     try {
         const topN = parseInt(container.querySelector('#stack-top-n').value);
         const validResults = _state.results.filter(r => r.model);
-        const baseModels = validResults.slice(0, topN);
-        if (!_state.holdoutRevealed) throw new Error('先に最終テストを開示してください。');
+        const baseModels = validResults.slice(0, topN).map(candidate => ({ ...candidate }));
+        if (!_state.holdoutResult) throw new Error('先に最終テストを開示してください。');
         baseModels.forEach(evaluateRegressionHoldout);
-        _state.holdoutReused = true;
 
         // Generate out-of-fold meta-features to avoid training the meta model on
         // in-sample base predictions.
@@ -1570,7 +1565,7 @@ async function runStackModels(container, featureNames) {
         };
 
         // Store stacked model in state for predict
-        _state.stackedModel = stackedModel;
+        setPredictor(container, _state, { model: stackedModel, label: 'スタッキングモデル' });
 
         // Show meta-learner coefficients
         const metaCoeffs = metaLearner.coefficients || [];
@@ -1679,6 +1674,7 @@ async function runFinalizeModel(container, result, featureNames) {
     </div>`;
 
     await new Promise(r => setTimeout(r, 100));
+    if (!btnFinalize.isConnected) return;
 
     try {
         const fullPrepared = prepareTrainTestFeatures(_state.rawData, _state.targetCol, {
@@ -1696,13 +1692,13 @@ async function runFinalizeModel(container, result, featureNames) {
         finalModel.fit(XFull, yFull);
 
         // Store for predict
-        _state.finalizedModel = finalModel;
-        _state.finalizedPreprocessor = fullPrepared.preprocessor;
-        _state.finalizedFeatureNames = fullPrepared.featureNames;
-        _state.finalizedScaler = fullPrepared.scaler;
-        _state.finalizedEncoders = fullPrepared.encoders;
-        _state.finalizedPreprocessInfo = fullPrepared.preprocessInfo;
-        _state.isFinalized = true;
+        result.finalized = {
+            model: finalModel,
+            label: `${result.name} (確定済み)`,
+            preprocessor: fullPrepared.preprocessor,
+            scaler: fullPrepared.scaler,
+        };
+        setPredictor(container, _state, result.finalized);
 
         finalizeResults.innerHTML = `
             <div style="background: white; padding: 1.5rem; border-radius: 8px; margin-top: 1rem;">
@@ -1731,11 +1727,11 @@ async function runFinalizeModel(container, result, featureNames) {
                 const exportData = serializeModel(
                     { model: finalModel, name: result.name, badge: result.badge },
                     {
-                        featureNames: _state.finalizedFeatureNames || _state.featureNames,
-                        inputFeatureNames: (_state.finalizedPreprocessor || _state.preprocessor)?.inputFeatureNames,
-                        pipelineSpec: (_state.finalizedPreprocessor || _state.preprocessor)?.pipelineSpec,
-                        scaler: _state.finalizedScaler || _state.scaler,
-                        encoders: _state.finalizedEncoders || _state.encoders,
+                        featureNames: fullPrepared.featureNames,
+                        inputFeatureNames: fullPrepared.preprocessor?.inputFeatureNames,
+                        pipelineSpec: fullPrepared.preprocessor?.pipelineSpec,
+                        scaler: fullPrepared.scaler,
+                        encoders: fullPrepared.encoders,
                         targetCol: _state.targetCol,
                         fileName: _state.fileName,
                         taskType: 'regression'
@@ -1753,50 +1749,6 @@ async function runFinalizeModel(container, result, featureNames) {
     btnFinalize.disabled = false;
 }
 
-function renderPredictInput(featureName, index) {
-    const spec = _state.preprocessor?.featureSpecs?.find(s => s.name === featureName);
-    const label = _escapeHtml(featureName);
-    if (spec?.type === 'categorical' && spec.categories?.length) {
-        return `
-            <div>
-                <label data-i18n-ignore style="font-weight: 600; font-size: 0.85rem; display: block; margin-bottom: 0.25rem;">${label}</label>
-                <select id="pred-${index}" class="form-select" style="width: 100%;">
-                    <option value="">選択してください</option>
-                    ${spec.categories.map(v => `<option value="${_escapeHtml(String(v))}">${_escapeHtml(String(v))}</option>`).join('')}
-                </select>
-            </div>
-        `;
-    }
-    return `
-        <div>
-            <label data-i18n-ignore style="font-weight: 600; font-size: 0.85rem; display: block; margin-bottom: 0.25rem;">${label}</label>
-            <input type="number" id="pred-${index}" class="form-select" step="any" placeholder="値を入力" style="width: 100%;">
-        </div>
-    `;
-}
-
-function collectPredictInputs(container, featureNames) {
-    const values = [];
-    let hasEmpty = false;
-    let hasInvalidNumber = false;
-    for (let i = 0; i < featureNames.length; i++) {
-        const input = container.querySelector(`#pred-${i}`);
-        if (!input || input.value === '') {
-            hasEmpty = true;
-            break;
-        }
-        const spec = _state.preprocessor?.featureSpecs?.find(s => s.name === featureNames[i]);
-        if (spec?.type === 'categorical') {
-            values.push(input.value);
-        } else {
-            const value = parseFloat(input.value);
-            if (Number.isNaN(value)) hasInvalidNumber = true;
-            values.push(value);
-        }
-    }
-    return { values, hasEmpty, hasInvalidNumber };
-}
-
 function _escapeHtml(value) {
     return String(value)
         .replaceAll('&', '&amp;')
@@ -1806,9 +1758,10 @@ function _escapeHtml(value) {
         .replaceAll("'", '&#39;');
 }
 
-function runPredictModel(container, result, featureNames) {
+function runPredictModel(container) {
+    const featureNames = predictFeatureNames(_state);
     const predictResult = container.querySelector('#predict-result');
-    const { values: inputValues, hasEmpty, hasInvalidNumber } = collectPredictInputs(container, featureNames);
+    const { values: inputValues, hasEmpty, hasInvalidNumber } = collectPredictInputs(container, _state);
 
     if (hasEmpty) {
         predictResult.innerHTML = `<p style="color: #ef4444;"><i class="fas fa-exclamation-triangle"></i> すべての特徴量に値を入力してください。</p>`;
@@ -1821,19 +1774,14 @@ function runPredictModel(container, result, featureNames) {
     }
 
     try {
-        const activePreprocessor = _state.finalizedPreprocessor || _state.preprocessor;
-        const activeScaler = _state.finalizedScaler || _state.scaler;
+        const { model: activeModel, label: modelLabel } = _state.predictor;
+        const pipeline = activePipeline(_state);
+        const activePreprocessor = pipeline.preprocessor;
+        const activeScaler = pipeline.scaler;
         const processedInput = activePreprocessor
             ? activePreprocessor.transformInput(inputValues, featureNames)
             : (activeScaler ? activeScaler.transform([inputValues]) : [inputValues]);
 
-        // Use finalized model > stacked model > blended model > created model > original model
-        const activeModel = _state.finalizedModel || _state.stackedModel || _state.blendedModel || _state.createdModel || result.model;
-        const modelLabel = _state.finalizedModel ? `${result.name} (確定済み)`
-                         : _state.stackedModel ? 'スタッキングモデル'
-                         : _state.blendedModel ? 'ブレンドモデル'
-                         : _state.createdModel ? `${_state.createdModelResult.name} (作成済み)`
-                         : result.name;
         const prediction = activeModel.predict(processedInput);
 
         // Update step indicator to Predict

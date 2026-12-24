@@ -2,6 +2,7 @@
 // Analysis quality checks for educational AutoML
 // ==========================================
 import { formatNumber } from './utils.js';
+import { isNumericCell, pairedCorrelation } from './data_input.js';
 
 const LEVEL_META = {
     danger: { label: '要確認', icon: 'fa-triangle-exclamation' },
@@ -77,17 +78,18 @@ function checkSplitStrategy(add, strategy, column, gap) {
         return;
     }
     if (strategy === 'time') {
-        add('good', '時系列順で評価', `「${column}」で並べ、過去で学習して未来を評価します。訓練と評価の間は${gap || 0}行空けます。`);
+        add('good', '時系列順で評価', `「${column}」の同じ時刻は分けず、過去で学習して未来を評価します。訓練と評価の間は最低${gap || 0}行空けます。`);
         return;
     }
     add('info', '無作為分割の前提', '各行が独立で、将来データも同じ分布に従う場合の分割です。同一対象の反復測定や時系列では、セットアップで専用の分割へ変更してください。');
 }
 
+function isCategoricalFeature(data, feature) {
+    return data.some(row => !isMissing(row[feature]) && !isNumericCell(row[feature]));
+}
+
 function checkCategoricalEncoding(add, data, selectedFeatures) {
-    const categoricalFeatures = selectedFeatures.filter(feature => {
-        const values = getColumnValues(data, feature).filter(value => !isMissing(value));
-        return values.length > 0 && !values.every(value => Number.isFinite(Number(value)));
-    });
+    const categoricalFeatures = selectedFeatures.filter(feature => isCategoricalFeature(data, feature));
     if (categoricalFeatures.length === 0) return;
 
     add(
@@ -276,11 +278,12 @@ function checkFeatureRisks(add, data, task, targetCol, selectedFeatures, targetV
 
     if (task === 'regression') {
         const leakageCandidates = selectedFeatures
+            .filter(feature => !isCategoricalFeature(data, feature))
             .map(feature => {
-                const paired = pairNumericColumns(data, feature, targetCol);
-                return { feature, corr: paired.length >= 5 ? pearson(paired.map(p => p.x), paired.map(p => p.y)) : 0 };
+                const { n, r } = pairedCorrelation(data, feature, targetCol);
+                return { feature, corr: r, n };
             })
-            .filter(item => Math.abs(item.corr) >= 0.95)
+            .filter(item => item.n >= 5 && item.corr != null && Math.abs(item.corr) >= 0.95)
             .sort((a, b) => Math.abs(b.corr) - Math.abs(a.corr));
 
         if (leakageCandidates.some(item => Math.abs(item.corr) >= 0.98)) {
@@ -422,30 +425,6 @@ function countValues(values) {
 
 function normalizeName(value) {
     return String(value || '').toLowerCase().replace(/[\s_\-()（）［\][\].]/g, '');
-}
-
-function pairNumericColumns(data, feature, target) {
-    return data
-        .map(row => ({ x: Number(row?.[feature]), y: Number(row?.[target]) }))
-        .filter(pair => Number.isFinite(pair.x) && Number.isFinite(pair.y));
-}
-
-function pearson(x, y) {
-    if (x.length !== y.length || x.length < 2) return 0;
-    const meanX = x.reduce((sum, value) => sum + value, 0) / x.length;
-    const meanY = y.reduce((sum, value) => sum + value, 0) / y.length;
-    let num = 0;
-    let denX = 0;
-    let denY = 0;
-    for (let i = 0; i < x.length; i++) {
-        const dx = x[i] - meanX;
-        const dy = y[i] - meanY;
-        num += dx * dy;
-        denX += dx * dx;
-        denY += dy * dy;
-    }
-    const den = Math.sqrt(denX * denY);
-    return den === 0 ? 0 : num / den;
 }
 
 function exactMatchRate(values, targetValues) {

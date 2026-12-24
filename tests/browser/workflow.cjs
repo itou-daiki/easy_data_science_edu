@@ -1,0 +1,210 @@
+// Run npm start, then npm run test:browser in a second shell (Chromium).
+const { test, before, after } = require('node:test');
+const assert = require('node:assert/strict');
+const { chromium } = require('playwright');
+const { readFile } = require('node:fs/promises');
+const path = require('node:path');
+
+const base = process.env.APP_URL || 'http://127.0.0.1:8766/';
+let browser;
+before(async () => { browser = await chromium.launch(); });
+after(async () => { await browser?.close(); });
+
+async function setup(t, task, width = 1280, csv = null) {
+    const page = await browser.newPage({ viewport: { width, height: 980 } });
+    page.setDefaultTimeout(12000);
+    const errors = [];
+    page.on('pageerror', e => errors.push(e.message));
+    t.after(async () => {
+        await page.close();
+        assert.deepEqual(errors, []);
+    });
+    await page.goto(base);
+    if (csv) {
+        await page.setInputFiles('#main-data-file', {
+            name: 'labels.csv', mimeType: 'text/csv', buffer: Buffer.from(csv)
+        });
+    } else {
+        await page.click('#load-demo-btn');
+        await page.click(`[data-demo="${task}_demo.csv"]`);
+    }
+    await page.waitForSelector('#dataframe-container table', { state: 'attached' });
+    await page.click(`[data-analysis="${task}"]`);
+    await page.selectOption('#target-select', { label: task === 'classification' ? '解約' : '価格（万円）' });
+    return page;
+}
+
+async function compare(page) {
+    await page.click('#btn-compare');
+    await page.waitForSelector('#btn-reveal-holdout');
+}
+function detail(page, name) {
+    return page.locator('#comparison-results tbody tr').filter({ hasText: name }).locator('.btn-detail').click();
+}
+
+test('狭い画面ではAIパネルを折り畳み、閉じた後は詳細やテストで復活しない', async t => {
+    const p = await setup(t, 'regression', 795);
+    const panel = p.locator('#ai-assist-floating-panel');
+    assert.equal(await panel.locator('[data-action="collapse"]').getAttribute('aria-expanded'), 'false');
+    await panel.locator('[data-action="close"]').click();
+    await compare(p);
+    await detail(p, '線形回帰');
+    assert.equal(await panel.count(), 0);
+    await p.click('#btn-reveal-holdout');
+    assert.match(await p.locator('#evaluation-content').innerText(), /107\.3566/);
+    assert.equal(await panel.count(), 0);
+});
+
+test('チューニングの採用時は比較表・詳細のCV平均とSDを同時に更新する', async t => {
+    const p = await setup(t, 'classification');
+    await compare(p);
+    await detail(p, 'K近傍法');
+    const row = p.locator('#comparison-results tbody tr').filter({ hasText: 'K近傍法' });
+    assert.match(await row.innerText(), /0\.6041\s+0\.0452/);
+    await p.click('#btn-tune');
+    await p.locator('#tune-results').getByText('GridSearch 結果').waitFor();
+    assert.match(await row.innerText(), /0\.6148\s+0\.0709/);
+    const details = await p.locator('#evaluation-content').innerText();
+    assert.match(details, /0\.0709/);
+    assert.doesNotMatch(details, /0\.0452/);
+    assert.equal(await p.locator('#btn-reveal-holdout').count(), 1);
+});
+
+for (const [task, first, second, input, expected] of [
+    ['classification', '決定木', 'K近傍法', [68, 54, 7568, 8, 9, 1], /K近傍法\)\s+1\b/],
+    ['regression', '決定木', '線形回帰', [82, 20, 10, 3, 5, 3], /線形回帰\)\s+3410\.3208/]
+]) {
+    test(task + ' では開示と確定がそのモデルだけに適用される', async t => {
+        const p = await setup(t, task);
+        await compare(p);
+        await detail(p, first);
+        await p.click('#btn-reveal-holdout');
+        const details = p.locator('#evaluation-content');
+        assert.match(await details.innerText(), /最終テスト評価/);
+        await p.click('#btn-finalize');
+        await p.waitForSelector('#dl-model-json');
+        await detail(p, second);
+        for (const [index, value] of input.entries()) await p.fill('#pred-' + index, String(value));
+        await p.click('#btn-predict');
+        assert.match(await p.innerText('#predict-result'), expected);
+        assert.doesNotMatch(await details.innerText(), /最終テスト評価|未開封|確定済み/);
+        assert.match(await details.innerText(), /決定木.*開示済み/);
+        assert.equal(await p.locator('#btn-reveal-holdout').count(), 0);
+        assert.equal(await p.isDisabled('#btn-finalize'), true);
+        await detail(p, first);
+        assert.match(await details.innerText(), /最終テスト評価/);
+        assert.doesNotMatch(await p.innerText('#comparison-results'), /未開封/);
+        await p.click('[data-language-option="en"]');
+        await p.waitForFunction(() => document.querySelector('[data-test-status]').textContent.includes('already revealed'));
+        assert.doesNotMatch(await p.innerText('#comparison-results'), /test data unseen|still unseen/);
+    });
+}
+
+test('時系列のgapは整数で受け付け、時点が不足したら設定画面でやり直せる', async t => {
+    const p = await setup(t, 'regression', 1070);
+    await p.selectOption('#split-strategy-select', 'time');
+    await p.selectOption('#split-column-select', { label: '日当たり' });
+    const gap = p.locator('#split-gap-input');
+    await gap.fill('1.5');
+    await p.click('#btn-compare');
+    assert.equal(await p.isVisible('#setup-section'), true);
+    assert.match(await p.innerText('#setup-section'), /整数/);
+    await gap.fill('0');
+    await p.click('#btn-compare');
+    await p.waitForSelector('#setup-section [role="alert"]');
+    assert.match(await p.innerText('#setup-section'), /異なる時刻/);
+    assert.equal(await p.isVisible('#comparison-results table'), false);
+});
+
+test('同じデータで分析をやり直しても開示済みテストを未使用とは表示しない', async t => {
+    const p = await setup(t, 'classification', 900);
+    await compare(p);
+    await p.click('#btn-reveal-holdout');
+    await p.click('.btn-back');
+    await p.click('[data-analysis="classification"]');
+    await p.selectOption('#target-select', { label: '解約' });
+    await compare(p);
+    const result = p.locator('#evaluation-content');
+    assert.doesNotMatch(await p.innerText('#comparison-results'), /未開封/);
+    assert.match(await result.innerText(), /K近傍法.*開示済み/);
+    assert.match(await p.innerText('#btn-reveal-holdout'), /参考/);
+    await p.click('#btn-reveal-holdout');
+    assert.doesNotMatch(await result.innerText(), /未使用テスト|未開封/);
+    assert.match(await result.innerText(), /参考値/);
+});
+
+test('狭い画面でも混同行列・ROC・PR曲線の表題と描画領域を確保する', async t => {
+    const p = await setup(t, 'classification', 795);
+    await compare(p);
+    await p.click('#btn-reveal-holdout');
+    for (const id of ['#confusion-matrix-plot', '#pr-curve-plot', '#roc-curve-plot']) {
+        const plot = p.locator(id);
+        const title = await plot.locator('.gtitle').boundingBox();
+        const toolbar = await plot.locator('.modebar').boundingBox();
+        assert.ok(title.y >= toolbar.y + toolbar.height, id);
+        if (id !== '#confusion-matrix-plot') {
+            const chart = await plot.locator('.nsewdrag').boundingBox();
+            const box = await plot.boundingBox();
+            assert.ok(chart.width >= box.width * 0.6, id);
+        }
+    }
+});
+
+test('再読み込みして同じデモを開いても開示履歴を保ち、元データは保存しない', async t => {
+    const p = await setup(t, 'classification', 795);
+    await compare(p);
+    await p.click('#btn-reveal-holdout');
+    await p.reload();
+    await p.click('#load-demo-btn');
+    await p.click('[data-demo="classification_demo.csv"]');
+    await p.waitForSelector('#dataframe-container table', { state: 'attached' });
+    await p.click('[data-analysis="classification"]');
+    await p.selectOption('#target-select', { label: '解約' });
+    await compare(p);
+    assert.match(await p.innerText('#btn-reveal-holdout'), /参考/);
+    const history = await p.evaluate(() => Object.entries(sessionStorage)
+        .filter(([key]) => key.startsWith('easyDS.reveal.')));
+    assert.equal(history.length, 1);
+    assert.match(history[0][0], /^easyDS\.reveal\.[0-9a-f]{64}$/);
+    assert.equal(history[0][1], 'K近傍法');
+});
+
+test('ラベルが2と10のとき、再現率とテスト件数が混同行列の対応する行と一致する', async t => {
+    const original = await readFile(path.join(__dirname, '../../datasets/classification_demo.csv'), 'utf8');
+    const csv = original.replace(/,([01])(?=\r?$)/gm, (_, label) => label === '1' ? ',10' : ',2');
+    const p = await setup(t, 'classification', 795, csv);
+    await compare(p);
+    await p.click('#btn-reveal-holdout');
+    await p.waitForSelector('#confusion-matrix-plot svg');
+    const { labels, counts } = await p.locator('#confusion-matrix-plot')
+        .evaluate(el => ({ labels: el.data[0].y, counts: el.data[0].z }));
+    assert.deepEqual(labels, ['2', '10']);
+    const rows = await p.locator('#evaluation-content table').filter({ hasText: 'Test件数' })
+        .locator('tbody tr').evaluateAll(items => items.map(tr => Array.from(tr.cells, td => td.innerText)));
+    assert.equal(rows.length, 2);
+    rows.forEach(([label, count, , recall], i) => {
+        assert.equal(label, labels[i]);
+        const total = counts[i].reduce((sum, n) => sum + n, 0);
+        assert.equal(Number(count), total);
+        assert.ok(Math.abs(Number(recall) - counts[i][i] / total) < 0.0001);
+    });
+});
+
+test('PCもAI補助は小さなボタンから開き、閉じると分析欄の幅が戻る', async t => {
+    const p = await setup(t, 'classification', 1320);
+    await compare(p);
+    const toggle = p.locator('#ai-assist-floating-panel [data-action="collapse"]');
+    await toggle.waitFor();
+    const width = () => p.locator('#main-app').evaluate(el => el.clientWidth);
+    assert.equal(await toggle.getAttribute('aria-expanded'), 'false');
+    assert.equal((await toggle.boundingBox()).width, 48);
+    const initialWidth = await width();
+    assert.ok(initialWidth >= 1100);
+    await toggle.click();
+    assert.equal(await toggle.getAttribute('aria-expanded'), 'true');
+    assert.ok(await width() < initialWidth);
+    await toggle.click();
+    assert.equal(await width(), initialWidth);
+    await p.setViewportSize({ width: 375, height: 812 });
+    assert.ok((await p.locator('#ai-assist-floating-panel').boundingBox()).width < 112);
+});

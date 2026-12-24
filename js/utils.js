@@ -2,6 +2,8 @@
 // UI Helpers for easyDataScience
 // ==========================================
 import { tr } from './i18n.js';
+import { isNumericCell, quantile } from './data_input.js';
+import { rocCurve } from './ml/metrics.js';
 
 /**
  * Escape untrusted text before inserting it into an HTML template.
@@ -291,7 +293,7 @@ export function renderSummaryStatistics(containerId, data, characteristics, titl
     }
 
     const stats = numCols.map(col => {
-        const values = data.map(row => row[col]).filter(v => v != null && Number.isFinite(Number(v))).map(Number);
+        const values = data.map(row => row[col]).filter(isNumericCell).map(Number);
         if (values.length === 0) return { col, count: 0, mean: '-', std: '-', min: '-', q1: '-', median: '-', q3: '-', max: '-', missing: data.length };
         const sorted = [...values].sort((a, b) => a - b);
         const n = values.length;
@@ -300,9 +302,9 @@ export function renderSummaryStatistics(containerId, data, characteristics, titl
             ? values.reduce((a, b) => a + (b - mean) ** 2, 0) / (n - 1)
             : 0;
         const std = Math.sqrt(variance);
-        const q1 = sorted[Math.floor(n * 0.25)];
-        const median = sorted[Math.floor(n * 0.5)];
-        const q3 = sorted[Math.floor(n * 0.75)];
+        const q1 = quantile(sorted, 0.25);
+        const median = quantile(sorted, 0.5);
+        const q3 = quantile(sorted, 0.75);
         const missing = data.length - n;
         return { col, count: n, mean, std, min: sorted[0], q1, median, q3, max: sorted[n - 1], missing };
     });
@@ -485,8 +487,9 @@ export function renderPlot(containerId, data, layout = {}, config = {}) {
         font: { family: 'Inter, sans-serif' },
         paper_bgcolor: 'rgba(0,0,0,0)',
         plot_bgcolor: 'rgba(0,0,0,0)',
-        margin: { t: 40, r: 20, b: 50, l: 60 },
-        ...layout
+        ...layout,
+        // Reserve the top row for the Plotly toolbar, even in a narrow column.
+        margin: { t: layout.title ? 96 : 40, r: 20, b: 55, l: 60, ...layout.margin }
     };
     const defaultConfig = {
         responsive: true,
@@ -518,8 +521,8 @@ export function renderConfusionMatrix(containerId, matrix, labels) {
     }];
     const layout = {
         title: '混同行列',
-        xaxis: { title: '予測値', side: 'bottom' },
-        yaxis: { title: '実測値', autorange: 'reversed' },
+        xaxis: { title: '予測値', type: 'category', side: 'bottom' },
+        yaxis: { title: '実測値', type: 'category', autorange: 'reversed' },
         autosize: true,
         height: 400
     };
@@ -902,32 +905,27 @@ export function renderSHAPWaterfall(containerId, featureNames, shapValues, baseV
         title: 'SHAP Waterfall (個別予測の説明)',
         yaxis: { title: '予測値' },
         height: 400,
-        margin: { t: 50, b: 80 },
+        margin: { b: 80 },
         showlegend: false
     };
     renderPlot(containerId, data, layout);
 }
 
-export function renderROCCurve(containerId, yTrue, yProba, auc) {
-    const thresholds = Array.from({ length: 101 }, (_, i) => i / 100);
-    const points = thresholds.map(t => {
-        let tp = 0, fp = 0, fn = 0, tn = 0;
-        yTrue.forEach((y, i) => {
-            const pred = yProba[i] >= t ? 1 : 0;
-            if (y === 1 && pred === 1) tp++;
-            if (y === 0 && pred === 1) fp++;
-            if (y === 1 && pred === 0) fn++;
-            if (y === 0 && pred === 0) tn++;
-        });
-        const tpr = tp + fn > 0 ? tp / (tp + fn) : 0;
-        const fpr = fp + tn > 0 ? fp / (fp + tn) : 0;
-        return { fpr, tpr };
+/** Keep the ROC and PR legends below the plot so the axes stay readable. */
+export function renderClassificationCurve(containerId, data, layout) {
+    renderPlot(containerId, data, {
+        ...layout,
+        height: 460,
+        legend: { orientation: 'h', x: 0.5, xanchor: 'center', y: -0.25, yanchor: 'top' }
     });
+}
 
+export function renderROCCurve(containerId, yTrue, yProba) {
+    const { fpr, tpr, auc } = rocCurve(yTrue, yProba, 1);
     const data = [
         {
-            x: points.map(p => p.fpr),
-            y: points.map(p => p.tpr),
+            x: fpr,
+            y: tpr,
             mode: 'lines',
             name: `ROC曲線 (AUC = ${auc.toFixed(3)})`,
             line: { color: '#1e90ff', width: 2 }
@@ -945,7 +943,7 @@ export function renderROCCurve(containerId, yTrue, yProba, auc) {
         xaxis: { title: '偽陽性率 (FPR)', range: [0, 1] },
         yaxis: { title: '真陽性率 (TPR)', range: [0, 1] }
     };
-    renderPlot(containerId, data, layout);
+    renderClassificationCurve(containerId, data, layout);
 }
 
 // ===========================================================================

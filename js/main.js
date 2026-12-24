@@ -4,6 +4,7 @@
 import { showError, showLoadingMessage, hideLoadingMessage, toggleCollapsible, renderDataPreview, renderSummaryStatistics, escapeHtml } from './utils.js';
 import { setupAIAssistSettingsUI, clearAIAssistPanelContext } from './ai_assistant.js';
 import { initializeI18n } from './i18n.js';
+import { analyzeDataCharacteristics, isPaddedCode, decodeCsv } from './data_input.js';
 import { ensureSpreadsheetLibrary, ensureAnalysisDependencies } from './dependencies.js';
 
 // ==========================================
@@ -25,16 +26,6 @@ const fileInput = document.getElementById('main-data-file');
 const fileInfo = document.getElementById('main-file-info');
 const demoBtn = document.getElementById('load-demo-btn');
 const featureGrid = document.querySelector('.feature-grid');
-const aiSettingsBtn = document.getElementById('ai-settings-btn');
-const aiSettingsModal = document.getElementById('ai-settings-modal');
-const closeAISettingsModal = document.getElementById('close-ai-settings-modal');
-const geminiApiKeyInput = document.getElementById('gemini-api-key-input');
-const geminiModelInput = document.getElementById('gemini-model-input');
-const geminiIncludePreviewInput = document.getElementById('gemini-include-preview-input');
-const saveAISettingsBtn = document.getElementById('save-ai-settings-btn');
-const clearAISettingsBtn = document.getElementById('clear-ai-settings-btn');
-const aiSettingsStatus = document.getElementById('ai-settings-status');
-const aiStatusBadge = document.getElementById('ai-status-badge');
 
 // ==========================================
 // Initialization
@@ -51,18 +42,13 @@ document.addEventListener('DOMContentLoaded', () => {
 // Event Listeners
 // ==========================================
 function setupEventListeners() {
-    setupAIAssistSettingsUI({
-        button: aiSettingsBtn,
-        modal: aiSettingsModal,
-        closeButton: closeAISettingsModal,
-        apiKeyInput: geminiApiKeyInput,
-        modelInput: geminiModelInput,
-        includePreviewInput: geminiIncludePreviewInput,
-        status: aiSettingsStatus,
-        saveButton: saveAISettingsBtn,
-        clearButton: clearAISettingsBtn,
-        badge: aiStatusBadge
+    document.getElementById('go-to-analysis').addEventListener('click', () => {
+        const heading = document.querySelector('#navigation-section > h2');
+        heading.focus({ preventScroll: true });
+        heading.scrollIntoView({ block: 'start' });
     });
+
+    setupAIAssistSettingsUI();
 
     uploadBtn.addEventListener('click', () => fileInput.click());
     fileInput.addEventListener('change', (event) => {
@@ -139,13 +125,7 @@ function setupEventListeners() {
 
     document.querySelectorAll('.collapsible-header').forEach(configureCollapsibleHeader);
 
-    [demoModal, aiSettingsModal].forEach(modal => {
-        modal.addEventListener('keydown', event => trapModalFocus(modal, event));
-    });
-    aiSettingsBtn.addEventListener('click', () => {
-        lastModalTrigger = aiSettingsBtn;
-        aiSettingsModal.setAttribute('aria-hidden', 'false');
-    });
+    demoModal.addEventListener('keydown', event => trapModalFocus(demoModal, event));
 
     featureGrid.addEventListener('click', (event) => {
         const card = event.target.closest('.feature-card');
@@ -216,6 +196,25 @@ function validateWorksheetShape(worksheet) {
     if (rowCount * columnCount > MAX_DATA_CELLS) throw new Error('データのセル数が上限（2,000,000セル）を超えています。');
 }
 
+function readDataRows(source, isCsv) {
+    const workbook = XLSX.read(source, {
+        type: isCsv ? 'string' : 'array', raw: true, sheetRows: MAX_DATA_ROWS + 1
+    });
+    const worksheet = workbook.Sheets[workbook.SheetNames[0]];
+    validateWorksheetShape(worksheet);
+    if (!isCsv) {
+        // Retain zero-padded Excel number formats without rounding normal measurements.
+        for (const address in worksheet) {
+            const cell = worksheet[address];
+            if (cell?.t === 'n' && isPaddedCode(cell.w) && Number(cell.w) === cell.v) {
+                worksheet[address] = { t: 's', v: cell.w };
+            }
+        }
+    }
+    // SheetJS otherwise omits blank cells, including columns absent from the first row.
+    return XLSX.utils.sheet_to_json(worksheet, { defval: null });
+}
+
 async function handleFile(file) {
     const lowerName = file.name.toLowerCase();
     const isCsv = lowerName.endsWith('.csv');
@@ -240,21 +239,7 @@ async function handleFile(file) {
     const reader = new FileReader();
     reader.onload = (e) => {
         try {
-            const data = e.target.result;
-            let jsonData;
-
-            if (isCsv) {
-                const workbook = XLSX.read(data, { type: 'string', raw: true, sheetRows: MAX_DATA_ROWS + 1 });
-                const worksheet = workbook.Sheets[workbook.SheetNames[0]];
-                validateWorksheetShape(worksheet);
-                jsonData = XLSX.utils.sheet_to_json(worksheet);
-            } else {
-                const workbook = XLSX.read(data, { type: 'array', sheetRows: MAX_DATA_ROWS + 1 });
-                const worksheet = workbook.Sheets[workbook.SheetNames[0]];
-                validateWorksheetShape(worksheet);
-                jsonData = XLSX.utils.sheet_to_json(worksheet);
-            }
-
+            const jsonData = readDataRows(isCsv ? decodeCsv(e.target.result) : e.target.result, isCsv);
             if (jsonData.length === 0) {
                 showError('ファイルにデータが含まれていません。');
                 return;
@@ -266,11 +251,7 @@ async function handleFile(file) {
         }
     };
     reader.onerror = () => showError('ファイルを読み取れませんでした。');
-    if (isCsv) {
-        reader.readAsText(file);
-    } else {
-        reader.readAsArrayBuffer(file);
-    }
+    reader.readAsArrayBuffer(file);
 }
 
 async function loadDemoData(fileName) {
@@ -281,11 +262,7 @@ async function loadDemoData(fileName) {
         if (!response.ok) throw new Error(`Server responded with ${response.status}`);
 
         const text = await response.text();
-        const workbook = XLSX.read(text, { type: 'string', raw: true, sheetRows: MAX_DATA_ROWS + 1 });
-        const worksheet = workbook.Sheets[workbook.SheetNames[0]];
-        validateWorksheetShape(worksheet);
-        const jsonData = XLSX.utils.sheet_to_json(worksheet);
-
+        const jsonData = readDataRows(text, true);
         processData(fileName, jsonData);
     } catch (error) {
         console.error(error);
@@ -317,44 +294,6 @@ function processData(fileName, jsonData) {
     hideLoadingMessage();
 }
 
-function analyzeDataCharacteristics(data) {
-    if (!data || data.length === 0) return null;
-    const characteristics = { numericColumns: [], categoricalColumns: [], textColumns: [], allColumns: [] };
-    const columns = Object.keys(data[0]);
-    characteristics.allColumns = columns;
-
-    columns.forEach(col => {
-        const values = data.map(row => row[col]).filter(val => val != null);
-        if (values.length === 0) return;
-
-        const isNumeric = values.every(val =>
-            (typeof val === 'number' && Number.isFinite(val))
-            || (typeof val === 'string' && val.trim() !== '' && Number.isFinite(Number(val)))
-        );
-
-        if (isNumeric) {
-            characteristics.numericColumns.push(col);
-            data.forEach(row => {
-                if (row[col] != null) row[col] = Number(row[col]);
-            });
-
-            const numericValues = data.map(row => row[col]).filter(val => val != null);
-            const uniqueValues = new Set(numericValues);
-
-            if (uniqueValues.size <= 10) {
-                characteristics.categoricalColumns.push(col);
-            }
-        } else {
-            const uniqueValues = new Set(values);
-            if (uniqueValues.size <= 20 || (uniqueValues.size / values.length < 0.5 && values.length > 5)) {
-                characteristics.categoricalColumns.push(col);
-            } else {
-                characteristics.textColumns.push(col);
-            }
-        }
-    });
-    return characteristics;
-}
 window.analyzeDataCharacteristics = analyzeDataCharacteristics;
 
 // ==========================================
@@ -365,37 +304,15 @@ function updateFileInfo(fileName, data) {
     const nCols = Object.keys(data[0] || {}).length;
 
     fileInfo.innerHTML = `
-        <h3 style="margin: 0 0 1rem 0; font-size: 1.25rem; display: flex; align-items: center; gap: 0.5rem; color: #1e293b;">
-            <i class="fas fa-info-circle" style="color: #1e90ff;"></i> データ情報
-        </h3>
-        <div style="display: flex; flex-wrap: wrap; gap: 1rem;">
-            <div style="flex: 2; min-width: 200px; background: #f8fafc; padding: 1rem; border-radius: 8px; border-left: 4px solid #1e90ff;">
-                <div style="color: #64748b; font-size: 0.85rem; margin-bottom: 0.25rem;">
-                    <i class="fas fa-file-excel" style="margin-right: 0.5rem; color: #1e90ff;"></i>ファイル名
-                </div>
-                <div style="font-weight: bold; color: #1e293b; font-size: 1.1rem; word-break: break-all;">
-                    ${escapeHtml(fileName)}
-                </div>
-            </div>
-            <div style="flex: 1; min-width: 120px; background: #f8fafc; padding: 1rem; border-radius: 8px; border-left: 4px solid #1e90ff;">
-                <div style="color: #64748b; font-size: 0.85rem; margin-bottom: 0.25rem;">
-                    <i class="fas fa-list-ol" style="margin-right: 0.5rem; color: #1e90ff;"></i>行数
-                </div>
-                <div style="font-weight: bold; color: #1e293b; font-size: 1.5rem;">
-                    ${nRows.toLocaleString()}
-                </div>
-            </div>
-            <div style="flex: 1; min-width: 120px; background: #f8fafc; padding: 1rem; border-radius: 8px; border-left: 4px solid #1e90ff;">
-                <div style="color: #64748b; font-size: 0.85rem; margin-bottom: 0.25rem;">
-                    <i class="fas fa-columns" style="margin-right: 0.5rem; color: #1e90ff;"></i>列数
-                </div>
-                <div style="font-weight: bold; color: #1e293b; font-size: 1.5rem;">
-                    ${nCols.toLocaleString()}
-                </div>
-            </div>
-        </div>
+        <h3 class="file-info-title">データ情報</h3>
+        <dl class="file-info-list">
+            <div><dt data-i18n-en="Data source">データソース</dt><dd data-i18n-ignore>${escapeHtml(fileName)}</dd></div>
+            <div><dt>行数</dt><dd>${nRows.toLocaleString()}</dd></div>
+            <div><dt>列数</dt><dd>${nCols.toLocaleString()}</dd></div>
+        </dl>
     `;
     fileInfo.style.display = 'block';
+    document.getElementById('go-to-analysis').hidden = false;
 }
 
 function updateFeatureCards() {

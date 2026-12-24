@@ -110,7 +110,10 @@ function _uniqueClasses(...arrays) {
   for (const arr of arrays) {
     for (const v of arr) all.add(v);
   }
-  return [...all].sort((a, b) => String(a).localeCompare(String(b)));
+  const labels = [...all];
+  return labels.every(value => typeof value === 'number')
+    ? labels.sort((a, b) => a - b)
+    : labels.sort((a, b) => String(a).localeCompare(String(b)));
 }
 
 // ===========================================================================
@@ -284,22 +287,27 @@ export function accuracy(yTrue, yPred) {
 /**
  * Build the confusion matrix as a 2D array.
  * Rows = true classes, Columns = predicted classes.
- * Classes are sorted lexicographically.
+ * Numeric classes use numeric order. An explicit class order retains absent classes.
  *
  * @param {Array<*>} yTrue
  * @param {Array<*>} yPred
+ * @param {Array<*> | null} [classOrder] - Fixed order of the trained model's classes
  * @returns {{ matrix: number[][], labels: Array<*> }}
  */
-export function confusionMatrix(yTrue, yPred) {
+export function confusionMatrix(yTrue, yPred, classOrder = null) {
   _validatePair(yTrue, yPred, 'confusionMatrix');
-  const labels = _uniqueClasses(yTrue, yPred);
+  const labels = classOrder == null ? _uniqueClasses(yTrue, yPred) : [...classOrder];
   const labelIdx = new Map(labels.map((l, i) => [l, i]));
   const n = labels.length;
+  if (labelIdx.size !== n) throw new Error('confusionMatrix: duplicate class labels');
 
   const matrix = Array.from({ length: n }, () => new Array(n).fill(0));
   for (let i = 0; i < yTrue.length; i++) {
     const trueIdx = labelIdx.get(yTrue[i]);
     const predIdx = labelIdx.get(yPred[i]);
+    if (trueIdx === undefined || predIdx === undefined) {
+      throw new Error('confusionMatrix: unknown class label');
+    }
     matrix[trueIdx][predIdx]++;
   }
 
@@ -503,7 +511,7 @@ function _validateAverage(average, context) {
  *
  * For **binary** classification: yProba is a 1D array of P(class=1).
  * For **multiclass**: yProba is a 2D array [samples x classes], where
- * columns correspond to lexicographically sorted unique classes in yTrue.
+ * columns correspond to sorted unique classes (numeric order for numbers) in yTrue.
  *
  * Probabilities are clipped to [eps, 1-eps] to avoid log(0).
  *
@@ -564,6 +572,17 @@ export function logLoss(yTrue, yProba, labels = null) {
  * @returns {number} AUC in [0, 1]
  */
 export function rocAucScore(yTrue, yProba, positiveLabel = null) {
+  return rocCurve(yTrue, yProba, positiveLabel).auc;
+}
+
+/**
+ * Exact binary ROC, using each distinct observed score as one threshold.
+ * @param {Array<*>} yTrue
+ * @param {number[]} yProba
+ * @param {*} [positiveLabel]
+ * @returns {{fpr: number[], tpr: number[], auc: number}}
+ */
+export function rocCurve(yTrue, yProba, positiveLabel = null) {
   if (!Array.isArray(yTrue) || !Array.isArray(yProba)) {
     throw new Error('rocAucScore: yTrue and yProba must be arrays');
   }
@@ -571,6 +590,7 @@ export function rocAucScore(yTrue, yProba, positiveLabel = null) {
     throw new Error('rocAucScore: yTrue and yProba must have the same non-zero length');
   }
 
+  if (!yProba.every(Number.isFinite)) throw new Error('rocAucScore: scores must be finite');
   const classes = _uniqueClasses(yTrue);
   if (classes.length !== 2) {
     throw new Error('rocAucScore: only binary classification is supported (found ' + classes.length + ' classes)');
@@ -578,7 +598,7 @@ export function rocAucScore(yTrue, yProba, positiveLabel = null) {
 
   const positiveClass = positiveLabel !== null && positiveLabel !== undefined
     ? positiveLabel
-    : classes[1]; // default: lexicographically larger class is positive
+    : classes[1]; // default: larger class is positive
   if (!classes.includes(positiveClass)) {
     throw new Error(`rocAucScore: positiveLabel "${positiveClass}" is not present in yTrue`);
   }
@@ -595,9 +615,8 @@ export function rocAucScore(yTrue, yProba, positiveLabel = null) {
   const totalPositive = pairs.filter((p) => p.label === 1).length;
   const totalNegative = pairs.length - totalPositive;
 
-  if (totalPositive === 0 || totalNegative === 0) {
-    return NaN; // AUC is undefined when only one class present
-  }
+  const fprValues = [0];
+  const tprValues = [0];
 
   // Compute ROC curve points and AUC via trapezoidal rule
   let tpCount = 0;
@@ -617,6 +636,8 @@ export function rocAucScore(yTrue, yProba, positiveLabel = null) {
     if (i === pairs.length - 1 || pairs[i].prob !== pairs[i + 1].prob) {
       const tpr = tpCount / totalPositive;
       const fpr = fpCount / totalNegative;
+      fprValues.push(fpr);
+      tprValues.push(tpr);
       // Trapezoidal area
       auc += (fpr - prevFPR) * (tpr + prevTPR) / 2;
       prevTPR = tpr;
@@ -624,7 +645,7 @@ export function rocAucScore(yTrue, yProba, positiveLabel = null) {
     }
   }
 
-  return auc;
+  return { fpr: fprValues, tpr: tprValues, auc };
 }
 
 /**

@@ -14,7 +14,7 @@ import {
   precisionScore,
   recallScore,
 } from './metrics.js';
-import { prepareTrainValidationFeatures } from './preprocessing.js';
+import { isUsableTarget, prepareTrainValidationFeatures, timeBlocks, timeBlockStart } from './preprocessing.js';
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -397,27 +397,39 @@ export class GroupKFold {
   }
 }
 
-/** Expanding-window split for already time-ordered rows. */
+/** Expanding-window validation. Omit times only when each row is its own ordered time step. */
 export class TimeSeriesSplit {
   constructor({ nSplits = 5, gap = 0 } = {}) {
-    if (nSplits < 2) throw new Error('TimeSeriesSplit: nSplits must be >= 2');
-    if (!Number.isInteger(gap) || gap < 0) throw new Error('TimeSeriesSplit: gap must be a non-negative integer');
+    if (!Number.isInteger(nSplits) || nSplits < 2) throw new Error('TimeSeriesSplit: nSplits must be an integer >= 2');
+    if (!Number.isInteger(gap) || gap < 0) throw new Error('時系列CVのgapには0以上の整数を指定してください。');
     this.nSplits = nSplits;
     this.gap = gap;
   }
 
-  *split(X) {
+  /**
+   * @param {Array} X
+   * @param {Array|null} times Optional timestamps, in X's original order.
+   * @param {string} column Name of the time column for input errors.
+   */
+  *split(X, times = null, column = 'time') {
     if (!Array.isArray(X) || X.length === 0) throw new Error('TimeSeriesSplit.split: X must be a non-empty array');
-    const testSize = Math.floor(X.length / (this.nSplits + 1));
-    if (testSize < 1) throw new Error('TimeSeriesSplit.split: too few samples for the requested folds');
-    const firstTestStart = X.length - this.nSplits * testSize;
+    if (times !== null && (!Array.isArray(times) || times.length !== X.length)) {
+      throw new Error('時系列CVではデータ行と同じ数の時刻が必要です。');
+    }
+    const order = times === null ? Array.from(X.keys()) : times;
+    const { indices, starts } = timeBlocks(order, column);
+    const testSize = Math.floor(starts.length / (this.nSplits + 1));
+    if (testSize < 1) {
+      throw new Error(`時系列CVの${this.nSplits}分割には異なる時刻が${this.nSplits + 1}つ以上必要です。分割数を減らしてください。`);
+    }
+    const firstTestBlock = starts.length - this.nSplits * testSize;
     for (let splitIndex = 0; splitIndex < this.nSplits; splitIndex++) {
-      const testStart = firstTestStart + splitIndex * testSize;
-      const trainEnd = testStart - this.gap;
-      if (trainEnd < 2) throw new Error('TimeSeriesSplit.split: the first training window is too small after applying gap');
-      const trainIdx = Array.from({ length: trainEnd }, (_, index) => index);
-      const testIdx = Array.from({ length: testSize }, (_, index) => testStart + index);
-      yield [trainIdx, testIdx];
+      const block = firstTestBlock + splitIndex * testSize;
+      const testStart = starts[block];
+      const testEnd = starts[block + testSize] ?? X.length;
+      const trainEnd = timeBlockStart(starts, testStart - this.gap);
+      if (trainEnd < 2) throw new Error('時系列CVの訓練データが2行未満です。分割数やgapを小さくしてください。');
+      yield [indices.slice(0, trainEnd), indices.slice(testStart, testEnd)];
     }
   }
 }
@@ -597,13 +609,13 @@ export function crossValidateWithPreprocessing(ModelClass, rawRows, targetCol, o
   if (typeof ModelClass !== 'function') {
     throw new Error('crossValidateWithPreprocessing: ModelClass must be a constructor function');
   }
-  let rows = _filterModelRows(rawRows, targetCol, task);
-  rows = _sortRowsForSplit(rows, splitStrategy, splitColumn);
+  const rows = _filterModelRows(rawRows, targetCol, task);
   if (rows.length === 0) {
     throw new Error('crossValidateWithPreprocessing: no valid rows');
   }
 
-  const folds = _createRawRowFolds(rows, targetCol, {
+  const folds = createRawRowFolds(rows, targetCol, {
+    task,
     cv,
     stratified,
     randomState,
@@ -695,39 +707,47 @@ function _filterModelRows(rawRows, targetCol, task) {
   if (!Array.isArray(rawRows) || rawRows.length === 0) {
     throw new Error('crossValidateWithPreprocessing: rawRows must be a non-empty array');
   }
-  return rawRows.filter(row => {
-    const value = row?.[targetCol];
-    if (value == null || (typeof value === 'number' && !Number.isFinite(value)) || (typeof value === 'string' && value.trim() === '')) {
-      return false;
-    }
-    return task !== 'regression' || Number.isFinite(Number(value));
-  });
+  return rawRows.filter(row => isUsableTarget(row?.[targetCol], task));
 }
 
-function _sortRowsForSplit(rows, splitStrategy, splitColumn) {
-  if (splitStrategy !== 'time') return rows;
-  if (!splitColumn) throw new Error('時系列CVには時刻列を指定してください。');
-  const withOrder = rows.map((row, index) => {
-    const value = row[splitColumn];
-    const numeric = value != null && String(value).trim() !== '' && Number.isFinite(Number(value));
-    const order = numeric ? Number(value) : Date.parse(String(value));
-    return { row, index, order };
+/**
+ * Build the folds used for preprocessing-aware CV. For classification, reject a
+ * fold whose training rows lack a class: it could not be learned or encoded.
+ * @param {Object[]} rows - Rows with a usable target
+ * @param {string} targetCol
+ * @param {Object} options
+ * @returns {Array<[number[], number[]]>}
+ */
+export function createRawRowFolds(rows, targetCol, options) {
+  const folds = [..._splitRawRows(rows, targetCol, options)];
+  if (options.task !== 'classification') return folds;
+
+  const classes = new Set(rows.map(row => row[targetCol]));
+  folds.forEach(([trainIdx], index) => {
+    const trainClasses = new Set(trainIdx.map(i => rows[i][targetCol]));
+    const missing = [...classes].filter(label => !trainClasses.has(label));
+    if (missing.length === 0) return;
+    const advice = {
+      time: '早い時期から全クラスがそろうデータが必要です。分割数・gap・テスト割合を小さくするか、目的変数を見直してください。',
+      group: '各クラスが複数のグループに分かれている必要があります。分割数かグループ列を見直してください。',
+    }[options.splitStrategy] ?? '分割数を減らしてください。';
+    const method = { time: '時系列CV', group: 'グループCV' }[options.splitStrategy] ?? '交差検証';
+    throw new Error(`${method}の${index + 1}番目の分割では、訓練側（${trainIdx.length}件）にクラス「${missing.join('」「')}」がありません。${advice}`);
   });
-  if (withOrder.some(item => !Number.isFinite(item.order))) {
-    throw new Error(`時刻列「${splitColumn}」に解釈できない値または欠損があります。`);
-  }
-  return withOrder.sort((a, b) => a.order - b.order || a.index - b.index).map(item => item.row);
+  return folds;
 }
 
-function _createRawRowFolds(rows, targetCol, options) {
-  const { cv, stratified, randomState, splitStrategy, splitColumn, splitGap } = options;
+function _splitRawRows(rows, targetCol, options) {
+  const { cv, stratified = false, randomState = 42, splitStrategy = 'random', splitColumn, splitGap = 0 } = options;
   if (splitStrategy === 'group') {
     if (!splitColumn) throw new Error('グループCVにはグループ列を指定してください。');
     const groups = rows.map(row => row[splitColumn]);
     return new GroupKFold({ nSplits: cv, shuffle: true, randomState }).split(rows, groups);
   }
   if (splitStrategy === 'time') {
-    return new TimeSeriesSplit({ nSplits: cv, gap: Math.max(0, Math.floor(Number(splitGap) || 0)) }).split(rows);
+    if (!splitColumn) throw new Error('時系列CVには時刻列を指定してください。');
+    return new TimeSeriesSplit({ nSplits: cv, gap: Number(splitGap) })
+      .split(rows, rows.map(row => row[splitColumn]), splitColumn);
   }
   if (splitStrategy !== 'random') throw new Error(`未知の分割方法です: ${splitStrategy}`);
   const yForSplit = rows.map(row => row[targetCol]);
@@ -947,16 +967,21 @@ export function learningCurveWithPreprocessing(ModelClass, params, rawRows, targ
     splitColumn = null,
     splitGap = 0,
   } = options;
-  let rows = _filterModelRows(rawRows, targetCol, task);
-  rows = _sortRowsForSplit(rows, splitStrategy, splitColumn);
-  const folds = [..._createRawRowFolds(rows, targetCol, {
+  const rows = _filterModelRows(rawRows, targetCol, task);
+  const folds = createRawRowFolds(rows, targetCol, {
+    task,
     cv,
     stratified,
     randomState,
     splitStrategy,
     splitColumn,
     splitGap,
-  })];
+  });
+  // Every time-based training window is a prefix of the same ordered data.
+  const timeStarts = splitStrategy === 'time'
+    ? timeBlocks(rows.map(row => row[splitColumn]), splitColumn).starts
+    : null;
+  const classCount = stratified ? new Set(rows.map(row => row[targetCol])).size : 0;
   const scorer = _getScorer(scoring);
   const rng = _createRng(randomState);
   const result = {
@@ -977,10 +1002,12 @@ export function learningCurveWithPreprocessing(ModelClass, params, rawRows, targ
       const validationRows = _selectByIndices(rows, testIdx);
       const minimumSize = stratified ? new Set(fullTrainRows.map(row => row[targetCol])).size : 2;
       const requestedSize = Math.max(minimumSize, Math.round(fullTrainRows.length * sizeFraction));
-      const subset = splitStrategy === 'time'
-        ? fullTrainRows.slice(Math.max(0, fullTrainRows.length - requestedSize))
+      const subset = timeStarts
+        ? fullTrainRows.slice(timeBlockStart(timeStarts, fullTrainRows.length - requestedSize))
         : _subsampleTrainingRows(fullTrainRows, targetCol, requestedSize, stratified, rng);
       if (!subset) continue;
+      // The most recent rows alone may not contain every class yet.
+      if (stratified && new Set(subset.map(row => row[targetCol])).size < classCount) continue;
 
       const { XTrain, XTest, yTrain, yTest } = prepareTrainValidationFeatures(
         subset,
