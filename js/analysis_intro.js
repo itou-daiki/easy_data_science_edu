@@ -16,9 +16,13 @@ const figures = {
         caption: ['価格帯の下限（万円）と件数。幅は1,000万円。', 'Homes per ¥10m band · axis in ¥10,000']
     },
     regression: {
-        title: ['回帰の例　数値を予測する', 'Regression · Predict a number'],
-        body: house + arrow + price,
-        caption: ['面積 80㎡・築10年の住宅から価格を予測', 'Price of a 10-year-old, 80 m² home']
+        title: ['例　住宅価格の予測と実際の差', 'Example · Predicted and actual prices'],
+        body: text(85, 62, '予測 2,900万円', 'Predicted ¥29m', 14) +
+            text(271, 62, '実際 3,000万円', 'Actual ¥30m', 14) +
+            '<path d="M85 81v22m0-11h186m0-11v22" fill="none" stroke="#1066ae" stroke-width="2"/>' +
+            '<circle cx="85" cy="92" r="6" fill="#1066ae"/><circle cx="271" cy="92" r="6" fill="#ae430d"/>' +
+            text(178, 123, '差は100万円', 'Error ¥1m', 17),
+        caption: ['高く予測しても安く予測しても、差の大きさを見る', 'Use the absolute size of the error.']
     },
     classification: {
         title: ['分類の例　どちらのグループ？', 'Classification example · Which group?'],

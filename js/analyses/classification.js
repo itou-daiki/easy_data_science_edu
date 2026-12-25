@@ -3,7 +3,7 @@
 // PyCaret-style: setup → compare_models (CV) → tune_model → predict_model
 // ==========================================
 import { createSelect, createVariableChips, createStepIndicator, createBeginnerGuide, escapeHtml, formatNumber, renderClassificationCurve, renderConfusionMatrix, renderROCCurve, renderFeatureImportance, createMetricCard, renderPermutationImportance, renderPDP, renderLearningCurve, renderSHAPSummary, renderSHAPBeeswarm, renderSHAPWaterfall, toCSV, downloadCSV, createDownloadButton, makeExportFileName, renderDataPreview, renderSummaryStatistics, downloadJSON, serializeModel, makeModelFileName } from '../utils.js';
-import { MODEL_STEPS as STEPS, modelDataOverview, comparisonForAI, summarizeCv, showSetupError, validateFolds, requireSuccessfulModel, renderModelError, readRevealHistory, revealHoldout, testStatus, renderHoldoutPanel, activePipeline, predictFeatureNames, setPredictor, collectPredictInputs } from './model_workflow.js';
+import { MODEL_STEPS as STEPS, markModelDetail, modelDataOverview, comparisonForAI, summarizeCv, showSetupError, validateFolds, requireSuccessfulModel, comparisonGap, comparisonTable, readRevealHistory, revealHoldout, testStatus, renderHoldoutPanel, activePipeline, predictFeatureNames, setPredictor, collectPredictInputs } from './model_workflow.js';
 import { tr } from '../i18n.js';
 import { buildAnalysisContext, renderAIAssistPanel } from '../ai_assistant.js';
 import { buildAnalysisQualityReport, getAnalysisQualityNotes, renderAnalysisQualityPanel } from '../analysis_quality.js';
@@ -130,7 +130,7 @@ export function render(container, data, characteristics) {
         ${modelDataOverview('cls')}
 
         <div id="setup-section" class="model-config">
-            <h3><i class="fas fa-cog"></i> Step 1: セットアップ</h3>
+            <h3 data-i18n-en="Step 1　Choose what to predict">Step 1　予測する項目を選ぶ</h3>
             <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 1.5rem; margin: 1.5rem 0;">
                 <div>
                     <label for="target-select" style="font-weight: 600; display: block; margin-bottom: 0.5rem;">
@@ -425,7 +425,7 @@ async function runComparison(container, data, characteristics) {
         container.querySelector('#preprocess-summary').innerHTML = `
             <div style="background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 12px; padding: 1.25rem; margin-bottom: 1.5rem;">
                 <h3 style="margin: 0 0 1rem 0; font-size: 1.1rem; color: #166534;">
-                    <i class="fas fa-magic" style="margin-right: 0.5rem;"></i>Step 2: 前処理 (自動完了)
+                    <span data-i18n-en="Step 2　Automatic preprocessing complete">Step 2　前処理が完了しました</span>
                 </h3>
                 <div class="preprocess-summary-grid">
                     <div class="preprocess-summary-item">
@@ -552,15 +552,13 @@ async function runComparison(container, data, characteristics) {
 
 function renderComparisonResults(container, results, yTest, featureNames, classes, classLabels, selected = null) {
     const comparisonDiv = container.querySelector('#comparison-results');
-    const bestCV = Math.max(...results.filter(r => r.model).map(r => r.cvMean));
-    const successful = results.filter(result => result.model);
-    const bestModel = successful[0];
-    const secondModel = successful[1];
-    const scoreGap = bestModel && secondModel ? bestModel.cvMean - secondModel.cvMean : null;
+    const [bestModel, runnerUp] = results.filter(result => result.model);
+    const scoreGap = comparisonGap(bestModel, runnerUp);
+
     let html = `
-        <h3 style="margin-top: 1rem;"><i class="fas fa-trophy" style="color: #0891b2;"></i> モデル比較結果</h3>
+        <h3 style="margin-top: 1rem;">モデル比較結果</h3>
         <p style="color: var(--text-secondary); margin-bottom: 1rem;">
-            ${_state.cvFolds}-Fold ${getCvMethodLabel()}（foldごとに前処理をfit）のMacro F1平均でソートしています。fold間SDは信頼区間ではありません。
+            <span data-i18n-en="Models are sorted by mean Macro F1 across ${_state.cvFolds} validation folds. Fold SD shows how much the scores vary.">交差検証（${_state.cvFolds}回）で、Macro F1の平均が高い順に並べました。各回の点数のばらつきを「fold間SD」で示します。</span>
             <span data-test-status>${_escapeHtml(testStatus(_state))}</span>
         </p>
         ${createBeginnerGuide({
@@ -569,10 +567,14 @@ function renderComparisonResults(container, results, yTest, featureNames, classe
             purpose: { ja: '交差検証の結果を使い、すべてのクラスを同じ重みで見るMacro F1により候補を比べます。', en: 'Compare cross-validation scores using Macro F1, which gives each class equal weight.' },
             lookFor: {
                 ja: bestModel
-                    ? `現在の1位は${bestModel.name}で、CV Macro F1平均は${formatNumber(bestModel.cvMean)}、fold間SDは${formatNumber(bestModel.cvStd)}です${scoreGap != null ? `。2位との差は${formatNumber(scoreGap)}です` : ''}。`
+                    ? scoreGap == null
+                        ? `${bestModel.name}の平均は${formatNumber(bestModel.cvMean)}です。`
+                        : scoreGap === '0'
+                            ? `${bestModel.name}と${runnerUp.name}の平均は同じです。`
+                            : `${bestModel.name}と${runnerUp.name}の平均の差は約${scoreGap}です（四捨五入する前の値で計算）。`
                     : '正常に評価できたモデルがありません。エラー表示、クラス件数、データ条件を確認します。',
                 en: bestModel
-                    ? `${tr(bestModel.name, 'en')} currently ranks first with mean CV Macro F1 ${formatNumber(bestModel.cvMean)} and fold SD ${formatNumber(bestModel.cvStd)}${scoreGap != null ? `. The gap from second place is ${formatNumber(scoreGap)}` : ''}.`
+                    ? `${tr(bestModel.name, 'en')} currently ranks first with mean CV Macro F1 ${formatNumber(bestModel.cvMean)} and fold SD ${formatNumber(bestModel.cvStd)}${scoreGap != null ? `. The gap based on unrounded scores is ${scoreGap}` : ''}.`
                     : 'No model was evaluated successfully. Review errors, class counts, and data conditions.'
             },
             nextAction: { ja: '上位モデルの「詳細」を見て、平均だけでなくばらつきとモデルの複雑さも比べます。候補を決めてから最終テストを開示します。', en: 'Open Details for the leading models and compare variability and complexity as well as the mean. Choose a candidate before revealing the final test.' },
@@ -582,36 +584,7 @@ function renderComparisonResults(container, results, yTest, featureNames, classe
                 meaning: { ja: '各クラスのF1を同じ重みで平均します。人数の少ないクラスも無視しにくい指標です。', en: 'The unweighted average F1 across classes, helping prevent small classes from being ignored.' }
             }]
         })}
-        <p class="compare-scroll-hint" data-i18n-en="Scroll the table to the right for Details.">表を右にスクロールすると「詳細」があります。</p>
-        <div class="table-container" tabindex="0">
-            <table class="table model-comparison-table">
-                <thead>
-                    <tr>
-                        <th>順位</th>
-                        <th>モデル</th>
-                        <th>CV Macro F1 (mean)</th>
-                        <th>fold間SD</th>
-                        <th>詳細</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    ${results.map((r, i) => `
-                        <tr class="${r.cvMean === bestCV && r.model ? 'highlight-row' : ''} ${!r.model ? 'error-row' : ''}">
-                            <td>${r.model ? i + 1 : '-'}</td>
-                            <td>
-                                <span class="badge badge-${r.badge.toLowerCase()}">${r.badge}</span>
-                                ${r.name}
-                                ${r.cvMean === bestCV && r.model ? ' <i class="fas fa-crown" style="color: #0891b2;"></i>' : ''}
-                                ${renderModelError(r)}
-                            </td>
-                            <td><strong>${r.model ? formatNumber(r.cvMean) : '-'}</strong></td>
-                            <td>${r.model ? formatNumber(r.cvStd) : '-'}</td>
-                            <td>${r.model ? `<button class="btn-detail" data-index="${i}" style="padding: 0.25rem 0.75rem; font-size: 0.85rem;">詳細</button>` : '-'}</td>
-                        </tr>
-                    `).join('')}
-                </tbody>
-            </table>
-        </div>
+        ${comparisonTable(results, 'Macro F1')}
         ${createDownloadButton('dl-comparison-csv', '比較結果をCSVダウンロード')}
     `;
 
@@ -724,6 +697,7 @@ function renderClassificationIntervals(result) {
 }
 
 function showModelDetail(container, result, yTest, featureNames, classes, classLabels) {
+    markModelDetail(container, _state.results, result);
     const evalSection = container.querySelector('#evaluate-section');
     evalSection.style.display = 'block';
 
@@ -818,7 +792,7 @@ function showModelDetail(container, result, yTest, featureNames, classes, classL
                     <select id="create-model-select" class="form-select">
                         ${MODELS.map((m, i) => {
                             const isTop = _state.results && _state.results[0] && _state.results[0].badge === m.badge;
-                            return `<option value="${i}" ${isTop ? 'selected' : ''}>${m.name} (${m.badge})${isTop ? ' ★1位' : ''}</option>`;
+                            return `<option value="${i}" ${isTop ? 'selected' : ''}>${m.name} (${m.badge})</option>`;
                         }).join('')}
                     </select>
                 </div>
@@ -1132,7 +1106,7 @@ async function runTuneModel(container, result, featureNames, classes, classLabel
     const btnTune = container.querySelector('#btn-tune');
     btnTune.disabled = true;
 
-    container.querySelector('.step-indicator').outerHTML = createStepIndicator(STEPS, 4);
+    container.querySelector('.step-indicator').outerHTML = createStepIndicator(STEPS, 3);
 
     tuneResults.innerHTML = `<div style="text-align: center; padding: 1rem;">
         <i class="fas fa-spinner fa-spin" style="color: #0891b2;"></i>
@@ -1245,7 +1219,7 @@ async function runInterpretModel(container, result, featureNames) {
     btnInterpret.disabled = true;
 
     // Update step indicator
-    container.querySelector('.step-indicator').outerHTML = createStepIndicator(STEPS, 5);
+    container.querySelector('.step-indicator').outerHTML = createStepIndicator(STEPS, 3);
 
     interpretResults.innerHTML = `<div style="text-align: center; padding: 1rem;">
         <i class="fas fa-spinner fa-spin" style="color: #16a34a;"></i>
@@ -1492,7 +1466,7 @@ async function runBlendModels(container, featureNames, classes, classLabels) {
     const btnBlend = container.querySelector('#btn-blend');
     btnBlend.disabled = true;
 
-    container.querySelector('.step-indicator').outerHTML = createStepIndicator(STEPS, 6);
+    container.querySelector('.step-indicator').outerHTML = createStepIndicator(STEPS, 3);
 
     blendResults.innerHTML = `<div style="text-align: center; padding: 1rem;">
         <i class="fas fa-spinner fa-spin" style="color: #7c3aed;"></i>
@@ -1599,7 +1573,7 @@ async function runStackModels(container, featureNames, classes, classLabels) {
     const btnStack = container.querySelector('#btn-stack');
     btnStack.disabled = true;
 
-    container.querySelector('.step-indicator').outerHTML = createStepIndicator(STEPS, 7);
+    container.querySelector('.step-indicator').outerHTML = createStepIndicator(STEPS, 3);
 
     stackResults.innerHTML = `<div style="text-align: center; padding: 1rem;">
         <i class="fas fa-spinner fa-spin" style="color: #be185d;"></i>
@@ -1802,7 +1776,7 @@ async function runFinalizeModel(container, result, featureNames) {
     const btnFinalize = container.querySelector('#btn-finalize');
     btnFinalize.disabled = true;
 
-    container.querySelector('.step-indicator').outerHTML = createStepIndicator(STEPS, 8);
+    container.querySelector('.step-indicator').outerHTML = createStepIndicator(STEPS, 3);
 
     finalizeResults.innerHTML = `<div style="text-align: center; padding: 1rem;">
         <i class="fas fa-spinner fa-spin" style="color: #dc2626;"></i>
@@ -1929,7 +1903,7 @@ function runPredictModel(container) {
         const proba = activeModel.predictProba ? activeModel.predictProba(processedInput) : null;
 
         // Update step indicator
-        container.querySelector('.step-indicator').outerHTML = createStepIndicator(STEPS, 9);
+        container.querySelector('.step-indicator').outerHTML = createStepIndicator(STEPS, 4);
 
         // Convert numeric prediction back to label
         const activeLabelEncoder = pipeline.labelEncoder;

@@ -1,5 +1,5 @@
 // 実習の固定例だけを使う。アプリの分析条件や学習データには触れない。
-import { examples, resultButton } from './manual_examples.js?v=20261226-ui';
+import { examples, resultButton } from './manual_examples.js?v=20261226-lab';
 import { getLanguage, LANGUAGE_CHANGE_EVENT } from './i18n.js';
 
 const t = (ja, en) => (getLanguage() === 'en' ? en : ja);
@@ -106,7 +106,7 @@ function showRoute(id, key) {
             ? t('回帰モデル比較', 'Regression model comparison')
             : t('分類モデル比較', 'Classification model comparison');
         const step = (name, title, alt) =>
-            `<div><b>${title}</b><img src="image/manual/${key}-${name}-${getLanguage()}.png" alt="${alt}"></div>`;
+            `<div><b>${title}</b><img src="image/manual/${key}-${name}-${getLanguage()}.png?v=20261226-lab" alt="${alt}"></div>`;
         node.innerHTML =
             step(
                 'demo',
@@ -162,7 +162,7 @@ function showError() {
                 const error = Math.abs(i - 1) * 100;
                 return `<div class="price-rail" aria-hidden="true"><i style="left:${i * 50}%"></i><span style="left:${i === 0 ? 0 : 50}%;width:${error / 2}%"></span></div>
             <div class="scale"><span>2,900</span><b>3,000</b><span>3,100</span></div>
-            <div class="price-result">${t('実際は3,000万円。ずれは', 'Actual price 3,000. Absolute error ')}<strong>${error}${t('万円', ' × ¥10,000')}</strong></div>`;
+            <div class="price-result">${t('実際は3,000万円。予測との差は', 'Actual price 3,000. Absolute error ')}<strong>${error}${t('万円', ' × ¥10,000')}</strong></div>`;
             },
         ],
         0

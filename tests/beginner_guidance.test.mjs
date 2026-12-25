@@ -44,7 +44,7 @@ const files = await Promise.all([
 const [indexHtml, styleCss, utilsSource, edaSource, preprocessingSource, regressionSource, classificationSource, aiSource, mainSource, manualHtml] = files;
 
 assert.match(indexHtml, /class="beginner-start"/);
-assert.match(indexHtml, /この順番なら迷いません/);
+assert.match(indexHtml, /住宅価格を予測する手順[\s\S]*?価格（万円）[\s\S]*?manual\.html#housing/);
 assert.match(styleCss, /\.beginner-guide-steps\s*\{/);
 assert.match(styleCss, /@media \(max-width: 480px\)/);
 assert.match(styleCss, /\.create-model-config-grid\s*\{/);

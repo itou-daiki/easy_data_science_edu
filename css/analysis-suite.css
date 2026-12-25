@@ -1,3 +1,34 @@
+/* Table, media and saved-model entry points use the manual's own diagrams. */
+.app-utilities:has(> .ai-config-section[hidden]:only-child) { display: none; }
+#navigation-section .feature-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem clamp(1.5rem, 5vw, 5rem);
+}
+.method-list:first-child { grid-row: span 2; }
+.method-list h3 {
+    color: var(--suite-ink); font: 700 1.05rem/1.5 var(--suite-type);
+    padding-bottom: .5rem; border-bottom: 2px solid var(--suite-blue); margin: 0;
+}
+#navigation-section .feature-card {
+    position: relative; display: flex; align-items: center; width: 100%; gap: 1.25rem;
+    font: inherit; text-align: left; padding: 1rem 1.7rem 1rem .2rem;
+}
+#navigation-section .feature-card::after { top: 50%; transform: translateY(-50%); }
+#navigation-section .feature-card-title { display: block; font-weight: 700; }
+#navigation-section .feature-card-description { display: block; color: var(--suite-muted); }
+.method-sketch { flex: 0 0 3.5rem; }
+.method-sketch svg { display: block; width: 100%; }
+.feature-card:disabled .method-sketch { filter: grayscale(1); opacity: .6; }
+#navigation-section .guide-link {
+    grid-column: 1 / -1; color: var(--suite-deep); border: 0; width: fit-content;
+    padding-block: .6rem; font-weight: 700; gap: .65rem; font-size: .925rem;
+}
+@media (max-width: 780px) {
+    #navigation-section .feature-grid { grid-template-columns: minmax(0, 1fr); gap: 1.5rem; }
+    .method-list:first-child { grid-row: auto; }
+    #navigation-section .feature-card { gap: .8rem; padding-block: .85rem; }
+    .method-sketch { flex-basis: 2.6rem; }
+}
+
 /* Analysis views extend the shared palette and type scale in easy-suite.css. */
 #analysis-header { border-bottom: 0; padding-bottom: 0; margin-bottom: 1.5rem; }
 #analysis-content {
@@ -10,11 +41,10 @@
 #analysis-content :is(.va-root, .lg-container) { font-family: inherit; }
 .analysis-intro {
     display: grid; grid-template-columns: minmax(0, 1fr) min(34%, 370px); gap: 1rem;
-    align-items: start; text-align: left; padding-bottom: 1rem;
-    border-bottom: 1px solid var(--suite-rule); margin-bottom: 1rem;
+    align-items: start; text-align: left; margin-bottom: .75rem;
 }
 .analysis-title {
-    padding: 1rem 1.5rem; background: #e9f3ff; border-left: 4px solid #1e90ff; border-radius: 6px;
+    padding: .25rem 0;
 }
 #analysis-content .analysis-title h2 {
     margin: 0 0 .5rem !important; color: var(--suite-ink) !important;
@@ -25,14 +55,13 @@
     margin: 0 !important; color: #374151 !important; font: 400 1rem/1.6 var(--suite-type) !important;
 }
 .analysis-illustration {
-    width: 100%; overflow: hidden; padding: 0; border-radius: 6px;
-    border: 1px solid var(--suite-rule); background: white; cursor: zoom-in;
+    width: 100%; padding: 0; border: none; background: white; cursor: zoom-in;
     color: var(--suite-deep); font: 400 .875rem/1.4 var(--suite-type);
 }
 .analysis-illustration > span {
-    display: block; padding: .5rem; background: var(--suite-tint);
+    display: block; padding: .3rem;
 }
-.analysis-illustration:hover { border-color: var(--suite-blue); }
+.analysis-illustration:hover > span { text-decoration: underline; }
 .analysis-intro svg { display: block; width: 100%; font-weight: 700; fill: var(--suite-ink); }
 .analysis-example {
     margin: auto; padding: 1rem; width: min(52rem, 96vw); max-height: 96dvh;
@@ -47,11 +76,15 @@
 }
 #analysis-content .btn-detail:hover, .analysis-example button:hover { background: #e9f3ff; }
 #analysis-content .beginner-guide {
-    background: white; padding: 0; border-left: 3px solid #1e90ff; margin: .75rem 0 1rem;
+    background: white; padding: 0; border: 0; border-block: 1px solid var(--suite-rule); border-radius: 0; margin: .75rem 0 1rem;
 }
-#analysis-content .analysis-intro .beginner-guide { margin-bottom: 0; }
+#analysis-content .analysis-intro .beginner-guide { margin-bottom: 0; border: 0; }
+#analysis-content .analysis-intro summary.beginner-guide-heading {
+    width: fit-content; max-width: 100%; min-height: 44px; color: var(--suite-deep);
+    font-size: .925rem; padding: .5rem .5rem .5rem 0;
+}
 #analysis-content .beginner-guide-heading {
-    margin: 0; padding: .75rem 1rem; min-height: 50px; gap: .75rem; list-style: none;
+    margin: 0; padding: .65rem .5rem .65rem 0; min-height: 46px; gap: .75rem; list-style: none;
     cursor: pointer; color: var(--suite-ink); font-size: 1rem;
 }
 .beginner-guide-heading::-webkit-details-marker { display: none; }
@@ -61,7 +94,6 @@ summary.beginner-guide-heading::after {
     border: solid var(--suite-deep); border-width: 0 2px 2px 0; transform: rotate(45deg);
 }
 [open] > .beginner-guide-heading::after { transform: rotate(225deg); }
-#analysis-content .beginner-guide-heading i { color: var(--suite-blue); }
 #analysis-content .beginner-guide-steps {
     padding: .75rem 1rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 205px), 1fr));
     background: var(--suite-tint);
@@ -80,27 +112,20 @@ summary.beginner-guide-heading::after {
     color: var(--suite-deep); border-bottom-color: var(--suite-blue); background: white;
 }
 
-/* Progress labels are read-only. Allow the ten model stages to wrap in order. */
+/* A quiet reading order. Only the current stage has an underline. */
 #analysis-content .step-indicator {
-    display: grid; grid-template-columns: repeat(auto-fit, minmax(6.75rem, 1fr));
-    gap: .25rem; padding: 0; background: white; margin: 0 0 1.25rem; overflow: visible;
-}
-#analysis-content .step-indicator:has(.step:nth-child(6)) {
-    grid-template-columns: repeat(5, minmax(0, 1fr));
+    display: flex; flex-wrap: wrap; gap: 0 clamp(.8rem, 3vw, 2.75rem);
+    padding: 0; background: white; margin: 0 0 1rem; overflow: visible;
+    border-bottom: 1px solid var(--suite-rule); border-radius: 0; justify-content: flex-start;
 }
 #analysis-content .step-indicator .step {
-    display: flex; align-items: center; border: 0; border-radius: 4px; padding: .35rem .5rem; gap: .4rem; min-width: 0;
-    font-size: .875rem; white-space: normal; background: var(--suite-tint); color: var(--suite-muted);
+    flex: none; min-width: 0; padding: .5rem 0; border: 0; border-radius: 0;
+    font: 400 .9rem/1.5 var(--suite-type); color: var(--suite-muted); background: transparent;
 }
-#analysis-content .step-indicator .step.active { background: #e9f3ff; color: var(--suite-deep); font-weight: 700; }
-#analysis-content .step-indicator .step-number {
-    width: 1.5rem; height: 1.5rem; flex: none; font-size: .8rem;
-    background: white; color: var(--suite-muted); border: 1px solid var(--suite-rule);
+#analysis-content .step-indicator .step.active {
+    box-shadow: inset 0 -3px var(--suite-blue); color: var(--suite-deep); font-weight: 700;
 }
-#analysis-content .step-indicator .active .step-number {
-    background: var(--suite-blue); color: white; border-color: var(--suite-blue);
-}
-#analysis-content .step-indicator .completed i { color: #087362; }
+#analysis-content .step-indicator .step-number { display: none; }
 
 /* Settings and action hierarchy */
 #analysis-content .model-config { background: white; border: 1px solid var(--suite-rule); padding: 1.25rem; }
@@ -160,13 +185,11 @@ summary.beginner-guide-heading::after {
 
 @media (max-width: 800px) {
     .analysis-intro { grid-template-columns: 1fr; gap: .65rem; }
-    .analysis-title { padding: .85rem 1rem; }
     #analysis-content .analysis-title h2 { font-size: 1.2rem !important; }
     .analysis-illustration svg { max-width: 340px; margin-inline: auto; }
     .analysis-illustration > span { padding-block: .45rem; }
-    #analysis-content .step-indicator, #analysis-content .step-indicator:has(.step:nth-child(6)) {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
+    #analysis-content .step-indicator { gap: 0 .8rem; }
+    #analysis-content .step-indicator .step { font-size: .8125rem; }
     #analysis-content :is(.tab-container,.lg-tabs) { display: grid; grid-template-columns: 1fr 1fr; }
     #analysis-content :is(.tab-btn,.lg-tab) { padding: .6rem .25rem; font-size: .925rem; }
     #analysis-content .model-config { padding: .85rem; }
@@ -221,10 +244,30 @@ summary.beginner-guide-heading::after {
 .analysis-download:hover { background: var(--suite-tint); }
 #evaluation-content { margin-top: 1.5rem; }
 #analysis-content .metric-description { color: var(--suite-muted); font-size: .85rem; margin-top: .35rem; }
-.compare-scroll-hint { display: none; }
+#comparison-results .table-container { max-height: none; margin: 0; border-radius: 0; }
+#comparison-results .model-comparison-table { margin: 0; font-size: .95rem; font-variant-numeric: tabular-nums; }
+#comparison-results .btn-detail { padding: .25rem .75rem; font-size: .875rem; }
+.model-comparison-table .mobile-stat { display: none; }
+
+/* Keep the model, both scores and its Details action together at phone widths. */
+@media (max-width: 760px) {
+    #comparison-results .model-comparison-table, .model-comparison-table tbody { display: block; }
+    .model-comparison-table thead { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); overflow: hidden; }
+    .model-comparison-table tbody tr {
+        display: grid; grid-template-columns: 1.7rem minmax(0, 1.2fr) minmax(0, 1fr) auto;
+        align-items: center; padding: .5rem .35rem .65rem; border-bottom: 1px solid var(--suite-rule);
+    }
+    #comparison-results .model-comparison-table td {
+        min-width: 0; padding: .1rem; border: 0; font-size: .9rem; white-space: normal;
+    }
+    .model-comparison-table td:nth-child(2) { grid-column: 2 / 4; font-weight: 700; }
+    .model-comparison-table td:nth-child(3) { grid-column: 2; }
+    .model-comparison-table td:last-child { grid-area: 1 / 4 / 3; justify-self: end; }
+    .model-comparison-table .mobile-stat { display: block; color: var(--suite-muted); font-size: .8rem; }
+    #comparison-results .btn-detail { min-height: 44px; }
+}
+
 @media (max-width: 640px) {
-    .compare-scroll-hint { display: block; color: var(--suite-muted); font-size: .875rem; margin-bottom: .25rem; }
-    #analysis-content .btn-detail { min-height: 44px; }
     #analysis-content .analysis-title p { font-size: .925rem !important; }
     #analysis-content .eda-tabs .tab-container:lang(ja) { grid-template-columns: repeat(4, minmax(0, 1fr)); }
     #analysis-content .eda-tabs .tab-btn:lang(ja) { font-size: .875rem; }

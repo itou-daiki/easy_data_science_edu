@@ -25,7 +25,11 @@ test('住宅と解約の実習を狭い画面でも切り替え、日英で答�
         await page.locator('.lab-shot:visible').first().click();
         const zoom = page.getByRole('dialog');
         assert.equal(await zoom.isVisible(), true);
-        assert.ok(await zoom.locator('img').evaluate(img => img.naturalWidth > 450));
+        const width = await zoom.locator('img').evaluate(async img => {
+            await img.decode();
+            return img.naturalWidth;
+        });
+        assert.ok(width > 450);
         await page.keyboard.press('Escape');
         assert.equal(await zoom.isVisible(), false);
         assert.match(await page.textContent('#housing'), /107\.3566/);

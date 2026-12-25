@@ -3,6 +3,7 @@
 // ==========================================
 import { showError, showLoadingMessage, hideLoadingMessage, toggleCollapsible, renderDataPreview, renderSummaryStatistics, escapeHtml } from './utils.js';
 import { setupAIAssistSettingsUI, clearAIAssistPanelContext } from './ai_assistant.js';
+import { icon } from './method_diagrams.js';
 import { mountAnalysisIntro } from './analysis_intro.js';
 import { initializeI18n } from './i18n.js';
 import { analyzeDataCharacteristics, isPaddedCode, decodeCsv } from './data_input.js';
@@ -104,7 +105,22 @@ function setupEventListeners() {
         }
     };
 
-    demoBtn.addEventListener('click', () => openModal(demoModal, demoBtn));
+    const openDemo = trigger => {
+        const purpose = document.getElementById('demo-purpose');
+        const name = trigger.querySelector('.feature-card-title')?.textContent;
+        const task = trigger.dataset.analysis;
+        const specific = task === 'regression' || task === 'classification';
+        demoModal.querySelectorAll('[data-demo-group]').forEach(group => {
+            group.hidden = specific && group.dataset.demoGroup !== task;
+        });
+        demoModal.querySelector('.demo-modal-content').scrollTop = 0;
+        purpose.hidden = !name;
+        purpose.textContent = !name ? '' : document.documentElement.lang === 'en'
+            ? `Choose a dataset to open ${name}.`
+            : `データを選ぶと「${name}」が開きます。`;
+        openModal(demoModal, trigger);
+    };
+    demoBtn.addEventListener('click', () => openDemo(demoBtn));
 
     closeDemoModal.addEventListener('click', () => {
         hideModal(demoModal);
@@ -118,9 +134,9 @@ function setupEventListeners() {
 
     document.querySelectorAll('.demo-option-btn').forEach(btn => {
         btn.addEventListener('click', () => {
-            const fileName = btn.dataset.demo;
+            const requestedCard = lastModalTrigger?.closest('.feature-card');
             hideModal(demoModal);
-            loadDemoData(fileName);
+            loadDemoData(btn.dataset.demo, requestedCard);
         });
     });
 
@@ -128,33 +144,17 @@ function setupEventListeners() {
 
     demoModal.addEventListener('keydown', event => trapModalFocus(demoModal, event));
 
-    featureGrid.addEventListener('click', (event) => {
-        const card = event.target.closest('.feature-card');
-        if (!card) return;
-
-        const requires = card.dataset.requires;
-        if (requires === 'none') {
-            if (!card.onclick) {
-                showAnalysisView(card.dataset.analysis);
-            }
-            return;
-        }
-
-        if (!currentData) {
-            showError('分析を開始するには、データをアップロードするかデモデータを試してください。');
-            return;
-        }
+    featureGrid.querySelectorAll('[data-diagram]').forEach(el => {
+        el.innerHTML = icon(el.dataset.diagram);
     });
-
-    featureGrid.querySelectorAll('.feature-card').forEach(card => {
-        card.setAttribute('role', 'button');
-        card.tabIndex = 0;
-        card.addEventListener('keydown', event => {
-            if (event.key === 'Enter' || event.key === ' ') {
-                event.preventDefault();
-                card.click();
-            }
-        });
+    featureGrid.addEventListener('click', event => {
+        const card = event.target.closest('.feature-card');
+        if (!card || card.disabled) return;
+        if (!currentData && card.dataset.requires !== 'none') {
+            openDemo(card);
+            return;
+        }
+        showAnalysisView(card.dataset.analysis);
     });
 }
 
@@ -255,7 +255,7 @@ async function handleFile(file) {
     reader.readAsArrayBuffer(file);
 }
 
-async function loadDemoData(fileName) {
+async function loadDemoData(fileName, requestedCard) {
     showLoadingMessage(`デモデータ (${fileName}) を読み込み中...`);
     try {
         await ensureSpreadsheetLibrary();
@@ -265,6 +265,7 @@ async function loadDemoData(fileName) {
         const text = await response.text();
         const jsonData = readDataRows(text, true);
         processData(fileName, jsonData);
+        if (requestedCard && !requestedCard.disabled) showAnalysisView(requestedCard.dataset.analysis);
     } catch (error) {
         console.error(error);
         showError(`デモデータ (${fileName}) の読み込みに失敗しました。`);
@@ -367,7 +368,7 @@ function enableCard(card) {
     card.classList.remove('disabled');
     const requirementText = card.querySelector('.feature-card-requirement');
     if (requirementText) requirementText.style.display = 'none';
-    card.onclick = () => showAnalysisView(card.dataset.analysis);
+    card.disabled = false;
     card.setAttribute('aria-disabled', 'false');
 }
 
@@ -375,7 +376,7 @@ function disableCard(card) {
     card.classList.add('disabled');
     const requirementText = card.querySelector('.feature-card-requirement');
     if (requirementText) requirementText.style.display = 'block';
-    card.onclick = null;
+    card.disabled = true;
     card.setAttribute('aria-disabled', 'true');
 }
 

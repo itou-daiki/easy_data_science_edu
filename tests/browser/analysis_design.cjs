@@ -100,3 +100,58 @@ test('回帰と分類で入力表は必要なときに開き、特徴量をキ�
         assert.ok(await checkbox.isChecked());
     }
 });
+
+test('表の分析とメディアの入口が分かれ、ファイルがなくても手法を選んでデモを開ける', async t => {
+    const p = await browser.newPage({ viewport: { width: 390, height: 844 } });
+    t.after(() => p.close());
+    await p.goto(process.env.APP_URL || 'http://127.0.0.1:8766/');
+    const nav = p.locator('#navigation-section');
+    assert.equal(await nav.locator('[data-analysis]').count(), 9);
+    assert.equal(await nav.getByRole('button', { name: /回帰モデル比較/ }).count(), 1);
+    assert.equal(await nav.getByRole('heading', { name: '表のデータ' }).count(), 1);
+    await nav.getByRole('button', { name: /回帰モデル比較/ }).press('Enter');
+    await p.waitForSelector('#demo-modal', { timeout: 2500 });
+    await p.keyboard.press('Escape');
+    assert.equal(await p.evaluate(() => document.activeElement.dataset.analysis), 'regression');
+    await nav.getByRole('button', { name: /分類モデル比較/ }).press('Enter');
+    assert.equal(await p.locator('.demo-option-btn:visible').first().getAttribute('data-demo'), 'classification_demo.csv');
+    assert.equal(await p.locator('[data-demo="regression_demo.csv"]').isVisible(), false);
+    await p.keyboard.press('Escape');
+    await p.click('#load-demo-btn');
+    assert.equal(await p.locator('.demo-option-btn:visible').count(), 6);
+    await p.keyboard.press('Escape');
+    await nav.getByRole('button', { name: /回帰モデル比較/ }).press('Space');
+    assert.equal(await p.locator('.demo-option-btn:visible').count(), 2);
+    await p.click('[data-demo="regression_demo.csv"]');
+    await p.waitForSelector('#target-select');
+    await p.click('.btn-back');
+    await nav.getByRole('button', { name: /機械学習入門ガイド/ }).click();
+    await p.waitForSelector('#analysis-content .lg-tabs');
+});
+
+test('回帰と分類の比較表は、いま詳細を開いているモデルを示す', async t => {
+    for (const type of ['regression', 'classification']) {
+        const p = await open(t, type, 1280);
+        await p.selectOption('#target-select', { label: type === 'regression' ? '価格（万円）' : '部屋数' });
+        await p.click('#btn-compare');
+        const rows = p.locator('#comparison-results tbody tr');
+        await rows.first().waitFor();
+        assert.equal(await rows.first().locator('[aria-current="true"]').count(), 1);
+        if (type === 'regression') {
+            const reading = await p.locator('#comparison-results .guide-finding').innerText();
+            assert.match(reading, /線形回帰とLasso回帰.*0\.0000418/);
+        }
+        await p.setViewportSize({ width: 320, height: 800 });
+        const table = p.locator('#comparison-results .table-container');
+        assert.ok(await table.evaluate(el => el.scrollWidth <= el.clientWidth));
+        assert.ok(await rows.evaluateAll(items => items.every(row => {
+            const button = row.querySelector('.btn-detail');
+            return !button || button.getBoundingClientRect().right <= window.innerWidth;
+        })));
+        await rows.nth(1).locator('.btn-detail').click();
+        assert.equal(await rows.first().locator('[aria-current="true"]').count(), 0);
+        assert.equal(await rows.nth(1).locator('[aria-current="true"]').count(), 1);
+        assert.equal(await rows.first().locator('td').first().innerText(), '1');
+        await p.close();
+    }
+});

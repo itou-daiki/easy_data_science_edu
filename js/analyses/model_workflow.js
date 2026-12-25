@@ -1,13 +1,55 @@
-import { escapeHtml } from '../utils.js';
+import { escapeHtml, formatNumber } from '../utils.js';
 import { createRawRowFolds } from '../ml/model_selection.js';
 
+// The detail view offers several optional ways to evaluate a candidate.
 export const MODEL_STEPS = [
-    { ja: '設定', en: 'Setup' }, { ja: '前処理', en: 'Preprocess' },
-    { ja: '比較', en: 'Compare' }, { ja: 'モデル作成', en: 'Create' },
-    { ja: '調整', en: 'Tune' }, { ja: '解釈', en: 'Interpret' },
-    { ja: 'ブレンド', en: 'Blend' }, { ja: 'スタッキング', en: 'Stack' },
-    { ja: '確定', en: 'Finalize' }, { ja: '予測', en: 'Predict' }
+    { ja: '設定', en: 'Setup' }, { ja: '前処理', en: 'Prepare' },
+    { ja: '比較', en: 'Compare' }, { ja: '評価', en: 'Evaluate' },
+    { ja: '予測', en: 'Predict' }
 ];
+
+// Keep small differences readable without rounding them down to zero.
+export function comparisonGap(first, second) {
+    if (!second) return null;
+    const gap = first.cvMean - second.cvMean;
+    return gap.toLocaleString('en-US', { maximumSignificantDigits: 3, useGrouping: false });
+}
+
+export function comparisonTable(results, metric) {
+    return `<div class="table-container">
+        <table class="table model-comparison-table">
+            <thead>
+                <tr>
+                    <th scope="col">順位</th>
+                    <th scope="col">モデル</th>
+                    <th scope="col" data-i18n-en="Mean CV ${metric}">CV ${metric} 平均</th>
+                    <th scope="col">fold間SD</th>
+                    <th scope="col">詳細</th>
+                </tr>
+            </thead>
+            <tbody>
+                ${results.map((r, i) => `
+                    <tr class="${r.model ? '' : 'error-row'}">
+                        <td>${r.model ? i + 1 : '-'}</td>
+                        <td>${escapeHtml(r.name)}${renderModelError(r)}</td>
+                        <td><span class="mobile-stat" aria-hidden="true" data-i18n-en="Mean CV ${metric}">CV ${metric} 平均</span><strong>${r.model ? formatNumber(r.cvMean) : '-'}</strong></td>
+                        <td><span class="mobile-stat" aria-hidden="true" data-i18n-en="Fold SD">fold間SD</span>${r.model ? formatNumber(r.cvStd) : '-'}</td>
+                        <td>${r.model ? `<button type="button" class="btn-detail" data-index="${i}">詳細</button>` : '-'}</td>
+                    </tr>`).join('')}
+            </tbody>
+        </table>
+    </div>`;
+}
+
+export function markModelDetail(container, results, selected) {
+    container.querySelectorAll('#comparison-results .btn-detail').forEach(button => {
+        if (results[Number(button.dataset.index)] === selected) {
+            button.setAttribute('aria-current', 'true');
+        } else {
+            button.removeAttribute('aria-current');
+        }
+    });
+}
 
 export function modelDataOverview(prefix) {
     return `<div id="data-overview-section">

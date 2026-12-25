@@ -19,9 +19,9 @@
     <link href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&family=Noto+Serif+JP:wght@400;700&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
 
     <!-- Custom CSS -->
-    <link rel="stylesheet" href="css/style.css?v=20261226-analysis">
+    <link rel="stylesheet" href="css/style.css?v=20261226-lab">
     <link rel="stylesheet" href="css/easy-suite.css?v=20261225-classroom">
-    <link rel="stylesheet" href="css/analysis-suite.css?v=20261226">
+    <link rel="stylesheet" href="css/analysis-suite.css?v=20261226-lab">
 </head>
 
 <body>
@@ -47,60 +47,61 @@
                 <h3 id="demo-modal-title"><i class="fas fa-database"></i> デモデータを選択</h3>
                 <button type="button" class="close-modal" id="close-demo-modal" aria-label="閉じる">&times;</button>
             </div>
-            <p style="margin-bottom: 1.5rem; color: #64748b;">
-                分析目的に合わせたデータセットを選択してください。<br>
-                クリックするとデータが読み込まれます。
-            </p>
+            <p id="demo-purpose" aria-live="polite" hidden></p>
 
-            <h4 style="margin: 0 0 0.75rem 0; color: #1e293b; font-size: 0.95rem;"><i class="fas fa-chart-line" style="color: #d97706; margin-right: 0.4rem;"></i>回帰（数値予測）</h4>
-            <div class="demo-options-grid">
-                <button class="demo-option-btn primary" data-demo="regression_demo.csv">
-                    <div class="icon"><i class="fas fa-home"></i></div>
-                    <div class="info">
-                        <strong>住宅価格データ (推奨)</strong>
-                        <span>150件・面積や築年数から価格を予測</span>
-                    </div>
-                </button>
-                <button class="demo-option-btn" data-demo="tips.csv">
-                    <div class="icon"><i class="fas fa-utensils"></i></div>
-                    <div class="info">
-                        <strong>チップデータ</strong>
-                        <span>244件・食事の合計金額からチップを予測</span>
-                    </div>
-                </button>
-            </div>
+            <section data-demo-group="regression">
+                <h4>回帰（数値予測）</h4>
+                <div class="demo-options-grid">
+                    <button class="demo-option-btn primary" data-demo="regression_demo.csv">
+                        <div class="icon"><i class="fas fa-home"></i></div>
+                        <div class="info">
+                            <strong>住宅価格データ (推奨)</strong>
+                            <span>150件・面積や築年数から価格を予測</span>
+                        </div>
+                    </button>
+                    <button class="demo-option-btn" data-demo="tips.csv">
+                        <div class="icon"><i class="fas fa-utensils"></i></div>
+                        <div class="info">
+                            <strong>チップデータ</strong>
+                            <span>244件・食事の合計金額からチップを予測</span>
+                        </div>
+                    </button>
+                </div>
+            </section>
 
-            <h4 style="margin: 1.25rem 0 0.75rem 0; color: #1e293b; font-size: 0.95rem;"><i class="fas fa-tags" style="color: #3b82f6; margin-right: 0.4rem;"></i>分類（カテゴリ予測）</h4>
-            <div class="demo-options-grid">
-                <button class="demo-option-btn" data-demo="classification_demo.csv">
-                    <div class="icon"><i class="fas fa-user-slash"></i></div>
-                    <div class="info">
-                        <strong>顧客離反データ</strong>
-                        <span>200件・顧客の解約を予測（2クラス）</span>
-                    </div>
-                </button>
-                <button class="demo-option-btn" data-demo="iris.csv">
-                    <div class="icon"><i class="fas fa-seedling"></i></div>
-                    <div class="info">
-                        <strong>Iris（アヤメ）データ</strong>
-                        <span>150件・花の計測値から品種を分類（3クラス）</span>
-                    </div>
-                </button>
-                <button class="demo-option-btn" data-demo="wine.csv">
-                    <div class="icon"><i class="fas fa-wine-glass-alt"></i></div>
-                    <div class="info">
-                        <strong>ワイン品種データ</strong>
-                        <span>178件・化学分析13変数から品種を判別（3クラス）</span>
-                    </div>
-                </button>
-                <button class="demo-option-btn" data-demo="penguins.csv">
-                    <div class="icon"><i class="fas fa-kiwi-bird"></i></div>
-                    <div class="info">
-                        <strong>ペンギンデータ</strong>
-                        <span>144件・体の計測値からペンギンの種類を分類（3クラス）</span>
-                    </div>
-                </button>
-            </div>
+            <section data-demo-group="classification">
+                <h4>分類（カテゴリ予測）</h4>
+                <div class="demo-options-grid">
+                    <button class="demo-option-btn" data-demo="classification_demo.csv">
+                        <div class="icon"><i class="fas fa-user-slash"></i></div>
+                        <div class="info">
+                            <strong>顧客離反データ</strong>
+                            <span>200件・顧客の解約を予測（2クラス）</span>
+                        </div>
+                    </button>
+                    <button class="demo-option-btn" data-demo="iris.csv">
+                        <div class="icon"><i class="fas fa-seedling"></i></div>
+                        <div class="info">
+                            <strong>Iris（アヤメ）データ</strong>
+                            <span>150件・花の計測値から品種を分類（3クラス）</span>
+                        </div>
+                    </button>
+                    <button class="demo-option-btn" data-demo="wine.csv">
+                        <div class="icon"><i class="fas fa-wine-glass-alt"></i></div>
+                        <div class="info">
+                            <strong>ワイン品種データ</strong>
+                            <span>178件・化学分析13変数から品種を判別（3クラス）</span>
+                        </div>
+                    </button>
+                    <button class="demo-option-btn" data-demo="penguins.csv">
+                        <div class="icon"><i class="fas fa-kiwi-bird"></i></div>
+                        <div class="info">
+                            <strong>ペンギンデータ</strong>
+                            <span>144件・体の計測値からペンギンの種類を分類（3クラス）</span>
+                        </div>
+                    </button>
+                </div>
+            </section>
         </div>
     </div>
 
@@ -179,7 +180,6 @@
                     </div>
                 </div>
             </div>
-            <p class="hero-caption">Created by Dit-Lab.（Daiki ITO）</p>
         </div>
 
         <!-- Data Upload Section -->
@@ -189,46 +189,14 @@
                 <details class="suite-guide">
                     <summary><i class="fas fa-book-open" aria-hidden="true"></i> <b data-i18n-en="First analysis">はじめての分析</b></summary>
                     <section class="beginner-start" aria-labelledby="beginner-start-title">
-            <div class="beginner-start-header">
-                <p class="beginner-start-kicker" data-i18n-en="FIRST ANALYSIS">はじめての分析</p>
-                <h2 id="beginner-start-title" data-i18n-en="Start in this order">この順番なら迷いません</h2>
-                <p data-i18n-en="You do not need to understand every term first. Complete one step, then move to the next.">最初から用語を全部覚える必要はありません。1つ確認したら次へ進みます。</p>
-            </div>
-            <ol class="beginner-start-steps">
-                <li>
-                    <span class="beginner-start-step-number" aria-hidden="true">1</span>
-                    <div>
-                        <strong data-i18n-en="Load data">データを読み込む</strong>
-                        <p data-i18n-en="No file yet? Choose Try demo data.">手元にファイルがなければ「デモデータを試す」を選びます。</p>
-                    </div>
-                </li>
-                <li>
-                    <span class="beginner-start-step-number" aria-hidden="true">2</span>
-                    <div>
-                        <strong data-i18n-en="Check the table">表の形を確認</strong>
-                        <p data-i18n-en="Open Data preview and Summary statistics.">「データプレビュー」と「要約統計量」を開きます。</p>
-                    </div>
-                </li>
-                <li>
-                    <span class="beginner-start-step-number" aria-hidden="true">3</span>
-                    <div>
-                        <strong data-i18n-en="Explore before predicting">予測前に探索</strong>
-                        <p data-i18n-en="Use EDA to inspect distributions, missing values, and unusual observations.">EDAで分布・欠損・気になる値を確かめます。</p>
-                    </div>
-                </li>
-                <li>
-                    <span class="beginner-start-step-number" aria-hidden="true">4</span>
-                    <div>
-                        <strong data-i18n-en="Choose the goal">予測の目的を選ぶ</strong>
-                        <p data-i18n-en="Choose regression for a number or classification for a category.">数値なら回帰、種類なら分類へ進みます。</p>
-                    </div>
-                </li>
-            </ol>
-            <p class="beginner-start-choice">
-                <strong data-i18n-en="Quick choice:">すぐ選ぶなら:</strong>
-                <span data-i18n-en="numeric target = regression / category target = classification / no prediction yet = EDA">予測したいものが数値 = 回帰 / 種類 = 分類 / まだ予測しない = EDA</span>
-            </p>
-        </section>
+                        <h3 id="beginner-start-title" data-i18n-en="Predict house prices">住宅価格を予測する手順</h3>
+                        <ol>
+                            <li data-i18n-en="Choose Try demo data, then Housing price data.">「デモデータを試す」で「住宅価格データ」を選ぶ。</li>
+                            <li data-i18n-en="Choose Regression model comparison and set the target to 価格（万円）.">「回帰モデル比較」を開き、目的変数に「価格（万円）」を選ぶ。</li>
+                            <li data-i18n-en="Run the comparison and find the linear regression row.">モデルを比較して、表から「線形回帰」の行を探す。</li>
+                        </ol>
+                        <a href="manual.html#housing" target="_blank" rel="noopener" data-i18n-en="See the illustrated instructions in a new tab">図で手順を確認する（別タブ）</a>
+                    </section>
                 </details>
             </div>
             <div class="upload-area" id="main-upload-area">
@@ -237,7 +205,7 @@
                         <i class="fas fa-cloud-upload-alt"></i>
                     </div>
                     <div>
-                        <h3>データファイルをアップロード</h3>
+                        <h3><span data-i18n-en="CSV or Excel">CSV・Excel</span> <small>（.csv / .xlsx / .xls）</small></h3>
                         <p class="upload-text">ここにファイルをドラッグ＆ドロップ</p>
                     </div>
                 </div>
@@ -283,182 +251,81 @@
 
         <!-- Navigation Section -->
         <div class="navigation-section" id="navigation-section">
-            <h2 class="workflow-step" tabindex="-1"><span aria-hidden="true">2</span>分析機能を選択</h2>
-            <p class="navigation-subtitle">目的に合ったカテゴリから分析手法を選んでください</p>
+            <h2 class="workflow-step" tabindex="-1"><span aria-hidden="true">2</span><b data-i18n-en="Choose an analysis">分析を選ぶ</b></h2>
             <div class="feature-grid">
-
-                <!-- 学習ガイド -->
-                <div class="category-section category-guide">
-                    <div class="category-header">
-                        <div class="category-icon"><i class="fas fa-graduation-cap"></i></div>
-                        <div class="category-info">
-                            <h3>機械学習を学ぶ</h3>
-                            <p>機械学習の基本概念をインタラクティブに学べる初学者向けガイドです</p>
-                        </div>
-                    </div>
-                    <div class="category-cards">
-                        <div class="feature-card" data-analysis="learning_guide" data-requires="none">
-                            <h3 class="feature-card-title">
-                                <i class="fas fa-book-open feature-card-icon"></i>
-                                機械学習入門ガイド
-                            </h3>
-                            <p class="feature-card-description">回帰・分類・評価指標・アンサンブル学習などを図解付きで学べます。データ不要です</p>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- データの探索・前処理 -->
-                <div class="category-section category-eda">
-                    <div class="category-header">
-                        <div class="category-icon"><i class="fas fa-search"></i></div>
-                        <div class="category-info">
-                            <h3>データの探索・前処理</h3>
-                            <p>データの傾向を把握し、機械学習の前準備を行います</p>
-                        </div>
-                    </div>
-                    <div class="category-cards">
-                        <div class="feature-card" data-analysis="eda" data-requires="numeric:1">
-                            <h3 class="feature-card-title">
-                                <i class="fas fa-search feature-card-icon"></i>
-                                探索的データ分析 (EDA)
-                            </h3>
-                            <p class="feature-card-description">データの分布・相関・欠損値を可視化し、全体像を把握します</p>
-                            <p class="feature-card-requirement" style="display: none;">数値変数が1つ以上必要です</p>
-                        </div>
-
-                        <div class="feature-card" data-analysis="preprocessing" data-requires="numeric:1">
-                            <h3 class="feature-card-title">
-                                <i class="fas fa-cogs feature-card-icon"></i>
-                                データ前処理
-                            </h3>
-                            <p class="feature-card-description">欠損値補完・スケーリング・エンコーディングを自動で行います</p>
-                            <p class="feature-card-requirement" style="display: none;">数値変数が1つ以上必要です</p>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- 回帰分析 -->
-                <div class="category-section category-prediction">
-                    <div class="category-header">
-                        <div class="category-icon"><i class="fas fa-chart-line"></i></div>
-                        <div class="category-info">
-                            <h3>回帰（連続値の予測）</h3>
-                            <p>数値の予測を行います。PyCaret のように複数モデルを自動比較できます</p>
-                        </div>
-                    </div>
-                    <div class="category-cards">
-                        <div class="feature-card" data-analysis="regression" data-requires="regression">
-                            <h3 class="feature-card-title">
-                                <i class="fas fa-robot feature-card-icon"></i>
-                                回帰モデル比較 (AutoML)
-                            </h3>
-                            <p class="feature-card-description">複数の回帰モデルを一括で学習・比較し、最適なモデルを見つけます</p>
-                            <p class="feature-card-requirement" style="display: none;">数値の目的変数と、別の特徴量が必要です</p>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- 分類分析 -->
-                <div class="category-section category-multivariate">
-                    <div class="category-header">
-                        <div class="category-icon"><i class="fas fa-tags"></i></div>
-                        <div class="category-info">
-                            <h3>分類（カテゴリの予測）</h3>
-                            <p>カテゴリ分類を行います。PyCaret のように複数モデルを自動比較できます</p>
-                        </div>
-                    </div>
-                    <div class="category-cards">
-                        <div class="feature-card" data-analysis="classification" data-requires="classification">
-                            <h3 class="feature-card-title">
-                                <i class="fas fa-robot feature-card-icon"></i>
-                                分類モデル比較 (AutoML)
-                            </h3>
-                            <p class="feature-card-description">複数の分類モデルを一括で学習・比較し、最適なモデルを見つけます</p>
-                            <p class="feature-card-requirement" style="display: none;">2〜20種類の目的変数候補と、別の特徴量が必要です</p>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- 画像分類 -->
-                <div class="category-section category-image">
-                    <div class="category-header">
-                        <div class="category-icon"><i class="fas fa-image"></i></div>
-                        <div class="category-info">
-                            <h3>画像分類（ディープラーニング）</h3>
-                            <p>MobileNet 転移学習を用いて、ブラウザ上で画像分類モデルを構築します</p>
-                        </div>
-                    </div>
-                    <div class="category-cards">
-                        <div class="feature-card" data-analysis="image_classification" data-requires="none">
-                            <h3 class="feature-card-title">
-                                <i class="fas fa-camera feature-card-icon"></i>
-                                画像分類 (MobileNet)
-                            </h3>
-                            <p class="feature-card-description">画像をアップロードしてカテゴリを学習・予測します。CSVデータ不要で利用できます</p>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- 音声分類 -->
-                <div class="category-section category-audio">
-                    <div class="category-header">
-                        <div class="category-icon"><i class="fas fa-microphone"></i></div>
-                        <div class="category-info">
-                            <h3>音声分類（ディープラーニング）</h3>
-                            <p>マイクで録音した音声をスペクトル特徴量に変換し、ブラウザ上で分類モデルを構築します</p>
-                        </div>
-                    </div>
-                    <div class="category-cards">
-                        <div class="feature-card" data-analysis="audio_classification" data-requires="none">
-                            <h3 class="feature-card-title">
-                                <i class="fas fa-wave-square feature-card-icon"></i>
-                                音声分類 (Web Audio)
-                            </h3>
-                            <p class="feature-card-description">マイクで録音した音声からカテゴリを学習・予測します。CSVデータ不要で利用できます</p>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- 動画分析 -->
-                <div class="category-section category-video">
-                    <div class="category-header">
-                        <div class="category-icon"><i class="fas fa-video"></i></div>
-                        <div class="category-info">
-                            <h3>動画分析（Splyzaライク）</h3>
-                            <p>ローカル動画を読み込み、コマ送り・描画・タグ付け・2動画比較・ポーズ推定をブラウザ上で行います</p>
-                        </div>
-                    </div>
-                    <div class="category-cards">
-                        <div class="feature-card" data-analysis="video_analysis" data-requires="none">
-                            <h3 class="feature-card-title">
-                                <i class="fas fa-film feature-card-icon"></i>
-                                動画分析ツール
-                            </h3>
-                            <p class="feature-card-description">スポーツや行動動画の解析向け。再生速度切替・描画アノテーション・イベント記録・MoveNetによるポーズ推定が可能です</p>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- 予測モード -->
-                <div class="category-section category-predict">
-                    <div class="category-header">
-                        <div class="category-icon"><i class="fas fa-crosshairs"></i></div>
-                        <div class="category-info">
-                            <h3>予測モード</h3>
-                            <p>easyDataScienceで作成したモデル（JSON）を読み込み、新しいデータで予測を実行します</p>
-                        </div>
-                    </div>
-                    <div class="category-cards">
-                        <div class="feature-card" data-analysis="prediction_mode" data-requires="none">
-                            <h3 class="feature-card-title">
-                                <i class="fas fa-file-import feature-card-icon"></i>
-                                モデル読み込み＆予測
-                            </h3>
-                            <p class="feature-card-description">エクスポートしたJSONモデルファイルを読み込んで予測できます。CSVデータ不要で利用できます</p>
-                        </div>
-                    </div>
-                </div>
-
+                <section class="method-list">
+                    <h3 data-i18n-en="Tabular data">表のデータ</h3>
+                    <button type="button" class="feature-card" data-analysis="regression" data-requires="regression">
+                        <span class="method-sketch" data-diagram="regression" aria-hidden="true"></span>
+                        <span>
+                            <span class="feature-card-title" data-i18n-en="Regression model comparison">回帰モデル比較</span>
+                            <span class="feature-card-description" data-i18n-en="Predict a house price from its size and age.">面積や築年数から住宅の価格を予測する</span>
+                            <span class="feature-card-requirement" data-i18n-en="Requires a numeric target and another column." style="display: none;">数値の目的変数と、別の特徴量が必要です</span>
+                        </span>
+                    </button>
+                    <button type="button" class="feature-card" data-analysis="classification" data-requires="classification">
+                        <span class="method-sketch" data-diagram="classification" aria-hidden="true"></span>
+                        <span>
+                            <span class="feature-card-title" data-i18n-en="Classification model comparison">分類モデル比較</span>
+                            <span class="feature-card-description" data-i18n-en="Predict whether a customer will cancel.">利用状況から、解約するかどうかを予測する</span>
+                            <span class="feature-card-requirement" data-i18n-en="Requires a target with 2–20 classes and another column." style="display: none;">2〜20種類の目的変数候補と、別の特徴量が必要です</span>
+                        </span>
+                    </button>
+                    <button type="button" class="feature-card" data-analysis="eda" data-requires="numeric:1">
+                        <span class="method-sketch" data-diagram="eda" aria-hidden="true"></span>
+                        <span>
+                            <span class="feature-card-title" data-i18n-en="Exploratory data analysis (EDA)">探索的データ分析（EDA）</span>
+                            <span class="feature-card-description" data-i18n-en="Plot distributions and relationships between variables.">値の分布や、項目どうしの関係をグラフで見る</span>
+                            <span class="feature-card-requirement" data-i18n-en="Requires at least one numeric column." style="display: none;">数値変数が1つ以上必要です</span>
+                        </span>
+                    </button>
+                    <button type="button" class="feature-card" data-analysis="preprocessing" data-requires="numeric:1">
+                        <span class="method-sketch" data-diagram="data-rules" aria-hidden="true"></span>
+                        <span>
+                            <span class="feature-card-title" data-i18n-en="Data preprocessing">データ前処理</span>
+                            <span class="feature-card-description" data-i18n-en="Fill missing values or rescale numbers.">空欄を補ったり、数値の尺度をそろえたりする</span>
+                            <span class="feature-card-requirement" data-i18n-en="Requires at least one numeric column." style="display: none;">数値変数が1つ以上必要です</span>
+                        </span>
+                    </button>
+                </section>
+                <section class="method-list">
+                    <h3 data-i18n-en="Images, audio and video">画像・音声・動画</h3>
+                    <button type="button" class="feature-card" data-analysis="image_classification" data-requires="none">
+                        <span class="method-sketch" data-diagram="image" aria-hidden="true"></span>
+                        <span>
+                            <span class="feature-card-title" data-i18n-en="Image classification">画像分類</span>
+                            <span class="feature-card-description" data-i18n-en="Train a model to tell pictures apart.">写真を見分けるモデルを作る</span>
+                        </span>
+                    </button>
+                    <button type="button" class="feature-card" data-analysis="audio_classification" data-requires="none">
+                        <span class="method-sketch" data-diagram="audio" aria-hidden="true"></span>
+                        <span>
+                            <span class="feature-card-title" data-i18n-en="Audio classification">音声分類</span>
+                            <span class="feature-card-description" data-i18n-en="Classify recorded sounds.">録音した音を種類ごとに分ける</span>
+                        </span>
+                    </button>
+                    <button type="button" class="feature-card" data-analysis="video_analysis" data-requires="none">
+                        <span class="method-sketch" data-diagram="video" aria-hidden="true"></span>
+                        <span>
+                            <span class="feature-card-title" data-i18n-en="Video analysis">動画分析ツール</span>
+                            <span class="feature-card-description" data-i18n-en="Track movement in a video.">動画から人の動きを調べる</span>
+                        </span>
+                    </button>
+                </section>
+                <section class="method-list saved-model">
+                    <h3 data-i18n-en="Saved model">保存したモデル</h3>
+                    <button type="button" class="feature-card" data-analysis="prediction_mode" data-requires="none">
+                        <span class="method-sketch" data-diagram="prediction-mode" aria-hidden="true"></span>
+                        <span>
+                            <span class="feature-card-title" data-i18n-en="Load a model and predict">モデル読み込み＆予測</span>
+                            <span class="feature-card-description" data-i18n-en="Make predictions with a saved model.">保存したモデルで新しいデータを予測する</span>
+                        </span>
+                    </button>
+                </section>
+                <button type="button" class="feature-card guide-link" data-analysis="learning_guide" data-requires="none">
+                    <i class="fas fa-book-open" aria-hidden="true"></i>
+                    <span data-i18n-en="Introduction to machine learning">機械学習入門ガイド</span>
+                </button>
             </div>
         </div>
 
@@ -603,8 +470,6 @@
         <footer class="footer">
             <div class="footer-content">
                 <p>&copy; 2022-2026 Dit-Lab.(Daiki Ito). All Rights Reserved.</p>
-                <p>easyDataScience: Open Source for Ubiquitous Machine Learning</p>
-                <p>Democratizing AI, everywhere.</p>
                 <div class="footer-links">
                     <a href="https://github.com/itou-daiki/easy_data_science_edu" target="_blank">
                         <i class="fab fa-github"></i> GitHub
@@ -617,18 +482,18 @@
     <!-- Custom JavaScript -->
     <script type="importmap">
         {"imports": {
-            "./js/analysis_intro.js": "./js/analysis_intro.js?v=20261226",
-            "./js/utils.js": "./js/utils.js?v=20261226",
+            "./js/analysis_intro.js": "./js/analysis_intro.js?v=20261226-lab",
+            "./js/utils.js": "./js/utils.js?v=20261226-lab",
             "./js/ai_panel.js": "./js/ai_panel.js?v=20261226",
             "./js/ai_assistant.js": "./js/ai_assistant.js?v=20261226-analysis",
             "./js/analyses/prediction_mode.js": "./js/analyses/prediction_mode.js?v=20261226",
             "./js/analyses/eda.js": "./js/analyses/eda.js?v=20261226-analysis",
-            "./js/analyses/model_workflow.js": "./js/analyses/model_workflow.js?v=20261226-analysis",
-            "./js/analyses/regression.js": "./js/analyses/regression.js?v=20261226-analysis",
-            "./js/analyses/classification.js": "./js/analyses/classification.js?v=20261226-analysis"
+            "./js/analyses/model_workflow.js": "./js/analyses/model_workflow.js?v=20261226-lab",
+            "./js/analyses/regression.js": "./js/analyses/regression.js?v=20261226-lab",
+            "./js/analyses/classification.js": "./js/analyses/classification.js?v=20261226-lab"
         }}
     </script>
-    <script type="module" src="js/main.js?v=20261226-analysis"></script>
+    <script type="module" src="js/main.js?v=20261226-lab"></script>
 </body>
 
 </html>

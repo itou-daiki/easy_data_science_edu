@@ -87,8 +87,8 @@
                 <div class="lab-hero">
                     <div>
                         <p class="subject"><span data-i18n-en="Practice 1 · Regression">実習 1　数値を予測する（回帰）</span></p>
-                        <h2><span data-i18n-en="How far off are the house prices,">住宅価格の予測は、</span><wbr><span data-i18n-en=" on average?">平均で何万円ずれる？</span></h2>
-                        <p><span data-i18n-en="How many homes are set aside for the final check?">最後の答え合わせに使うのは何軒？</span></p>
+                        <h2><span data-i18n-en="How accurately can we predict house prices?">住宅価格はどれくらい正確に予測できる？</span></h2>
+                        <p><span data-i18n-en="Compare the predicted and actual price of each home.">予測と実際の価格を1軒ずつ比べよう。</span></p>
                         <div class="actions">
                             <a href="index.html" target="_blank" rel="noopener"><span data-i18n-en="Open app in a new tab">easyDataScienceを別タブで開く</span> <i class="fas fa-arrow-up-right-from-square" aria-hidden="true"></i></a>
                             <a href="#churn"><span data-i18n-en="Go to the cancellation exercise">実習2の解約予測へ</span></a>
@@ -118,11 +118,11 @@
                     </div>
                     <div>
                         <button class="lab-shot" lang="ja" type="button" data-i18n-ignore aria-haspopup="dialog">
-                            <span class="shot-frame"><img src="image/manual/r-target-ja.png?v=20261226-ui" alt="目的変数に「価格（万円）」を選ぶ" width="1176" height="564"><i style="left:2.48%;top:36.18%;width:45.48%;height:15.60%" aria-hidden="true"></i></span>
+                            <span class="shot-frame"><img src="image/manual/r-target-ja.png?v=20261226-lab" alt="目的変数に「価格（万円）」を選ぶ" width="1176" height="564"><i style="left:2.48%;top:36.18%;width:45.48%;height:15.60%" aria-hidden="true"></i></span>
                             <span class="shot-caption">画面を拡大</span>
                         </button>
                         <button class="lab-shot" lang="en" type="button" data-i18n-ignore aria-haspopup="dialog">
-                            <span class="shot-frame"><img src="image/manual/r-target-en.png?v=20261226-ui" alt="Select price as the target" width="1176" height="616"><i style="left:2.48%;top:41.33%;width:45.48%;height:14.29%" aria-hidden="true"></i></span>
+                            <span class="shot-frame"><img src="image/manual/r-target-en.png?v=20261226-lab" alt="Select price as the target" width="1176" height="616"><i style="left:2.48%;top:41.44%;width:45.48%;height:14.29%" aria-hidden="true"></i></span>
                             <span class="shot-caption">Enlarge screenshot</span>
                         </button>
                     </div>
@@ -133,22 +133,22 @@
                     <p><span data-i18n-en="CV R² closer to 1 means a better fit. Linear regression at 0.9858 and Lasso at 0.9857 are nearly tied.">CV R² は1に近いほど当てはまりがよい。線形回帰の0.9858とLasso回帰の0.9857はほぼ同じ。</span></p>
                 </details>
                 <h3><b>3</b><span data-i18n-en="Compare models → Check for linear regression">「モデル比較を開始」→ 線形回帰か確認</span></h3>
-                <p><span data-i18n-en="The top model opens automatically. Wrong model? Scroll up to the table and select Details at the far right of the linear regression row.">1位の詳細が自動で開く。違うモデルなら上の比較表を横に動かし、線形回帰の行の右端で「詳細」を押す。</span></p>
+                <p><span data-i18n-en="The top model opens automatically. Wrong model? Scroll up to the table and select Details at the far right of the linear regression row.">最初は1位のモデルの詳細が自動で開く。別のモデルが開いていたら、上の比較表で線形回帰の行の右端にある「詳細」を押す。</span></p>
                     <div>
                         <button class="lab-shot" lang="ja" type="button" data-i18n-ignore aria-haspopup="dialog">
-                            <span class="shot-frame"><img src="image/manual/r-models-ja.png?v=20261226-ui" alt="別のモデルが開いたときは線形回帰の「詳細」へ" width="1672" height="326"><i style="left:87.08%;top:33.30%;width:7.13%;height:23.31%" aria-hidden="true"></i></span>
+                            <span class="shot-frame"><img src="image/manual/r-models-ja.png?v=20261226-lab" alt="別のモデルが開いたときは線形回帰の「詳細」へ" width="1672" height="326"><i style="left:84.82%;top:33.50%;width:7.13%;height:23.31%" aria-hidden="true"></i></span>
                             <span class="shot-caption">画面を拡大</span>
                         </button>
                         <button class="lab-shot" lang="en" type="button" data-i18n-ignore aria-haspopup="dialog">
-                            <span class="shot-frame"><img src="image/manual/r-models-en.png?v=20261226-ui" alt="If another model opened, select Details for linear regression" width="1672" height="326"><i style="left:86.24%;top:33.23%;width:10.50%;height:23.31%" aria-hidden="true"></i></span>
+                            <span class="shot-frame"><img src="image/manual/r-models-en.png?v=20261226-lab" alt="If another model opened, select Details for linear regression" width="1672" height="326"><i style="left:84.69%;top:33.20%;width:10.50%;height:23.31%" aria-hidden="true"></i></span>
                             <span class="shot-caption">Enlarge screenshot</span>
                         </button>
                     </div>
                 <p class="test-instruction"><span data-i18n-en="Scroll down and click “Reveal the final test set for this model” once. Read TEST MAE for 45 homes, between TEST R² and TEST RMSE.">下の「このモデルで最終テストを開示」を1回押す。45件の「TEST MAE」を読む。「TEST R²」と「TEST RMSE」の間にある。</span></p>
                 <div class="lab-pair">
                     <div>
-                        <h3><b>4</b><span data-i18n-en="Read the size of the error">ずれの大きさを読む</span></h3>
-                        <p><span data-i18n-en="Suppose a house costs 3,000 units of ¥10,000. How far off is each prediction?">実際の価格が3,000万円の家で考えよう。高く予測しても安く予測しても、ずれは何万円？</span></p>
+                        <h3><b>4</b><span data-i18n-en="Read the size of the error">予測と実際の差を読む</span></h3>
+                        <p><span data-i18n-en="A house sold for ¥30 million. Which prediction was closer, ¥29 million or ¥31 million?">実際の価格が3,000万円の家で考えよう。2,900万円と予測した場合と、3,100万円と予測した場合では、どちらが実際の価格に近い？</span></p>
                     </div>
                     <figure class="lab-diagram distance">
                         <figcaption><span data-i18n-en="Underestimate">安く予測</span><span data-i18n-en="Actual">実際</span><span data-i18n-en="Overestimate">高く予測</span></figcaption>
@@ -157,8 +157,8 @@
                     </figure>
                 </div>
                 <details>
-                    <summary><span data-i18n-en="Check your answer. How far off were the 45 predictions on average?">答え合わせ　45件の平均は何万円？</span></summary>
-                    <p><span data-i18n-en="Both 2,900 and 3,100 are 100 units away. MAE averages those absolute errors. Across 45 homes it was 107.3566 units of ¥10,000, about ¥1.07 million. Some errors were larger.">2,900万円と3,100万円では、どちらもずれは100万円。ずれの大きさの平均がMAE。45件では107.3566万円、平均約107万円で、これを超える家もある。</span></p>
+                    <summary><span data-i18n-en="Check your answer. How far off were the 45 predictions on average?">答え合わせ　45軒の予測はどれくらい正確だった？</span></summary>
+                    <p><span data-i18n-en="Both 2,900 and 3,100 are 100 units away. MAE averages those absolute errors. Across 45 homes it was 107.3566 units of ¥10,000, about ¥1.07 million. Some errors were larger.">どちらも実際の価格との差は100万円。1軒ごとに差の大きさを求め、その平均をとったものが平均絶対誤差（MAE）です。今回の45軒では107.3566万円（約107万円）でした。差がこれより大きい家もあります。</span></p>
                     <p><span data-i18n-en="Linear regression adds weighted inputs such as floor area and age to a constant. Choosing a model after seeing the 45 test results would make the check unfair.">線形回帰は、面積や築年数などに重みをかけ、定数と足し合わせる方法。45件の答えを見てから方法を選び直すと、公平に比べられない。</span></p>
                 </details>
                 <details>
@@ -217,24 +217,24 @@
                     </div>
                     <div>
                         <button class="lab-shot" lang="ja" type="button" data-i18n-ignore aria-haspopup="dialog">
-                            <span class="shot-frame"><img src="image/manual/c-target-ja.png?v=20261226-ui" alt="解約と陽性クラス1を選ぶ" width="1176" height="844"><i style="left:2.48%;top:24.10%;width:45.48%;height:10.43%" aria-hidden="true"></i><i style="left:52.04%;top:24.10%;width:45.48%;height:10.43%" aria-hidden="true"></i></span>
+                            <span class="shot-frame"><img src="image/manual/c-target-ja.png?v=20261226-lab" alt="解約と陽性クラス1を選ぶ" width="1176" height="844"><i style="left:2.48%;top:24.18%;width:45.48%;height:10.43%" aria-hidden="true"></i><i style="left:52.04%;top:24.18%;width:45.48%;height:10.43%" aria-hidden="true"></i></span>
                             <span class="shot-caption">画面を拡大</span>
                         </button>
                         <button class="lab-shot" lang="en" type="button" data-i18n-ignore aria-haspopup="dialog">
-                            <span class="shot-frame"><img src="image/manual/c-target-en.png?v=20261226-ui" alt="Select cancellation and positive class 1" width="1176" height="894"><i style="left:2.48%;top:28.47%;width:45.48%;height:9.84%" aria-hidden="true"></i><i style="left:52.04%;top:22.75%;width:45.48%;height:9.84%" aria-hidden="true"></i></span>
+                            <span class="shot-frame"><img src="image/manual/c-target-en.png?v=20261226-lab" alt="Select cancellation and positive class 1" width="1176" height="894"><i style="left:2.48%;top:28.55%;width:45.48%;height:9.84%" aria-hidden="true"></i><i style="left:52.04%;top:22.83%;width:45.48%;height:9.84%" aria-hidden="true"></i></span>
                             <span class="shot-caption">Enlarge screenshot</span>
                         </button>
                     </div>
                 </div>
                 <h3><b>2</b><span data-i18n-en="Compare models → Check for K-nearest neighbors">「モデル比較を開始」→ K近傍法か確認</span></h3>
-                <p><span data-i18n-en="The top model opens automatically. Wrong model? Scroll up to the table and select Details at the far right of the K-nearest neighbors row.">1位の詳細が自動で開く。違うモデルなら上の比較表を横に動かし、K近傍法の行の右端で「詳細」を押す。</span></p>
+                <p><span data-i18n-en="The top model opens automatically. Wrong model? Scroll up to the table and select Details at the far right of the K-nearest neighbors row.">最初は1位のモデルの詳細が自動で開く。別のモデルが開いていたら、上の比較表でK近傍法の行の右端にある「詳細」を押す。</span></p>
                     <div>
                         <button class="lab-shot" lang="ja" type="button" data-i18n-ignore aria-haspopup="dialog">
-                            <span class="shot-frame"><img src="image/manual/c-models-ja.png?v=20261226-ui" alt="別のモデルが開いたときはK近傍法の「詳細」へ" width="1672" height="326"><i style="left:88.46%;top:33.30%;width:7.13%;height:23.31%" aria-hidden="true"></i></span>
+                            <span class="shot-frame"><img src="image/manual/c-models-ja.png?v=20261226-lab" alt="別のモデルが開いたときはK近傍法の「詳細」へ" width="1672" height="326"><i style="left:86.64%;top:33.50%;width:7.13%;height:23.31%" aria-hidden="true"></i></span>
                             <span class="shot-caption">画面を拡大</span>
                         </button>
                         <button class="lab-shot" lang="en" type="button" data-i18n-ignore aria-haspopup="dialog">
-                            <span class="shot-frame"><img src="image/manual/c-models-en.png?v=20261226-ui" alt="If another model opened, select Details for K-nearest neighbors" width="1672" height="326"><i style="left:87.62%;top:33.60%;width:10.50%;height:23.31%" aria-hidden="true"></i></span>
+                            <span class="shot-frame"><img src="image/manual/c-models-en.png?v=20261226-lab" alt="If another model opened, select Details for K-nearest neighbors" width="1672" height="326"><i style="left:86.11%;top:33.20%;width:10.50%;height:23.31%" aria-hidden="true"></i></span>
                             <span class="shot-caption">Enlarge screenshot</span>
                         </button>
                     </div>
@@ -644,7 +644,7 @@
 
     <script type="module">
         import { initializeI18n } from './js/i18n.js';
-        import { initializeFigures } from './js/manual_figures.js?v=20261226-ui';
+        import { initializeFigures } from './js/manual_figures.js?v=20261226-lab';
         initializeI18n();
         initializeFigures();
     </script>

@@ -43,7 +43,7 @@ function createBilingualText(value) {
 export function createBeginnerGuide({
     collapsible = true,
     showFinding = false,
-    title = { ja: '迷わないための見方', en: 'How to read this view' },
+    title = { ja: '操作の手順と注意点', en: 'How to read this view' },
     purpose,
     lookFor,
     nextAction,
@@ -71,7 +71,6 @@ export function createBeginnerGuide({
     return `
         <${wrapper} class="beginner-guide">
             <${heading} class="beginner-guide-heading">
-                <i class="fas fa-compass" aria-hidden="true"></i>
                 <span class="guide-title"><strong>${createBilingualText(title)}</strong>
                     ${showFinding ? `<span class="guide-finding">${createBilingualText(lookFor)}</span>` : ''}
                 </span>
