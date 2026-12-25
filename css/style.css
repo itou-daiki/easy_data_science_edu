@@ -714,25 +714,6 @@ table tr:hover { background: var(--background); }
     background: white; border: 1px solid var(--suite-rule);
     border-radius: 10px; box-shadow: var(--shadow-xl); overflow: hidden;
 }
-@media (min-width: 1280px) {
-    body:has(.ai-assist-floating:not(.collapsed)) {
-        padding-right: 460px;
-    }
-    /* Keep all ten steps in sight alongside the AI panel. */
-    body:has(.ai-assist-floating:not(.collapsed)) .step-indicator {
-        display: grid; grid-template-columns: repeat(5, minmax(0, 1fr));
-        gap: .5rem; padding: .75rem;
-    }
-    body:has(.ai-assist-floating:not(.collapsed)) .step-indicator .step-connector,
-    body:has(.ai-assist-floating:not(.collapsed)) .step-indicator::before,
-    body:has(.ai-assist-floating:not(.collapsed)) .step-indicator::after { display: none; }
-    body:has(.ai-assist-floating:not(.collapsed)) .step-indicator .step {
-        font-size: .8rem; padding: .45rem; gap: .375rem;
-    }
-    body:has(.ai-assist-floating:not(.collapsed)) .step-number {
-        width: 26px; height: 26px; font-size: .875rem;
-    }
-}
 @media (width < 1280px) {
     body:has(.ai-assist-floating) { padding-bottom: 5rem; }
 
@@ -830,40 +811,6 @@ table tr:hover { background: var(--background); }
 /* =====================================================
    ML-Specific Styles
    ===================================================== */
-
-/* === Step Indicator (Workflow: Setup > Compare > Create > Evaluate) === */
-.step-indicator {
-    display: flex; align-items: center; gap: 0;
-    margin-bottom: 2rem; padding: 1.5rem 1rem;
-    background: var(--background); border-radius: 12px; overflow-x: auto;
-    min-width: 0;
-}
-/* Center steps via auto margins on inner wrapper; flex-start prevents left cutoff on overflow */
-.step-indicator::before, .step-indicator::after {
-    content: ''; flex: 1;
-}
-.step-indicator .step {
-    display: flex; align-items: center; gap: 0.5rem;
-    padding: 0.6rem 1.25rem; border-radius: 8px; font-size: 0.875rem;
-    font-weight: 500; color: var(--text-secondary); background: transparent;
-    border: 2px solid var(--border-color); transition: all 0.3s ease;
-    white-space: nowrap; cursor: default;
-}
-.step-indicator .step i { font-size: 1rem; }
-.step-indicator .step-connector {
-    width: 32px; height: 2px; background: var(--border-color);
-    flex-shrink: 0; transition: background 0.3s ease;
-}
-.step-indicator .step.active {
-    color: var(--primary-color); border-color: var(--primary-color);
-    background: rgba(30,144,255,0.08); font-weight: 600; box-shadow: var(--shadow-sm);
-}
-.step-indicator .step.active i { color: var(--primary-color); }
-.step-indicator .step.completed {
-    color: #10b981; border-color: #10b981; background: rgba(16,185,129,0.08);
-}
-.step-indicator .step.completed i { color: #10b981; }
-.step-indicator .step.completed + .step-connector { background: #10b981; }
 
 /* === Model Comparison Table === */
 .model-comparison-table { width: 100%; border-collapse: collapse; margin-top: 1rem; font-size: 0.875rem; }
@@ -1111,11 +1058,10 @@ table tr:hover { background: var(--background); }
     cursor: pointer; transition: all 0.2s ease; user-select: none;
 }
 .variable-chip:hover { border-color: var(--primary-light); color: var(--primary-color); background: rgba(30,144,255,0.04); }
-.variable-chip.selected {
+.variable-chip:has(:checked) {
     border-color: var(--primary-color); background: rgba(30,144,255,0.1);
     color: var(--primary-color); font-weight: 600;
 }
-.variable-chip.selected::before { content: '\2713'; font-size: 0.7rem; font-weight: 700; }
 .variable-chip.target { border-color: var(--prediction-color); background: rgba(217,119,6,0.1); color: var(--prediction-color); font-weight: 600; }
 .variable-chip.disabled { opacity: 0.4; cursor: not-allowed; pointer-events: none; }
 
@@ -1183,8 +1129,6 @@ table tr:hover { background: var(--background); }
         padding: 0.65rem 0 0; border-left: 0; border-top: 1px solid var(--border-color);
     }
     .beginner-guide-step:first-child { padding-top: 0; border-top: 0; }
-    .step-indicator { justify-content: flex-start; padding: 1rem 0.75rem; }
-    .step-indicator .step { padding: 0.5rem 0.75rem; font-size: 0.8rem; }
     .variable-chip { font-size: 0.775rem; padding: 0.3rem 0.65rem; }
     .feature-importance-bar .feature-name { min-width: 80px; max-width: 120px; font-size: 0.775rem; }
     .model-comparison-table th, .model-comparison-table td { padding: 0.5rem 0.6rem; font-size: 0.8rem; }
@@ -1228,8 +1172,6 @@ table tr:hover { background: var(--background); }
     .beginner-start-steps li:first-child { border-top: 0; }
     .beginner-guide-terms dl > div { grid-template-columns: 1fr; gap: 0.1rem; }
     .create-model-config-grid { grid-template-columns: 1fr; }
-    .step-indicator .step { padding: 0.4rem 0.6rem; font-size: 0.75rem; }
-    .step-indicator .step-connector { width: 16px; }
     .metric-card .metric-value { font-size: 1.5rem; }
     .confusion-matrix td { padding: 0.5rem; font-size: 0.875rem; min-width: 50px; }
     .ai-config-title-row { font-size: .8125rem; }
@@ -1638,8 +1580,6 @@ body:has(#main-app[data-suite="ml"]) { background: white; }
 .ai-assist-floating.collapsed .ai-assist-header { padding: 0; background: white; }
 .ai-assist-floating.collapsed .ai-assist-header > :first-child { display: none; }
 .ai-assist-floating.collapsed .ai-assist-icon-actions { gap: 0; align-items: center; }
-.ai-assist-floating.collapsed [data-action="close"] { color: var(--suite-deep); background: white; }
-.ai-assist-floating.collapsed [data-action="close"]:hover { background: var(--suite-tint); }
 [data-suite="ml"] .feature-card-requirement { font-size: .8125rem; font-style: normal; color: var(--suite-muted); }
 [data-suite="ml"] :is(.collapsible-section,.btn-back,.btn-analysis,.table-container,.model-config,.metric-card,.beginner-guide,.step-indicator) { border-radius: 6px; box-shadow: none; }
 [data-suite="ml"] :is(.collapsible-section,.metric-card) { border: 1px solid var(--suite-rule); }

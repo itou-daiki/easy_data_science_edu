@@ -63,6 +63,9 @@ export function panelMarkup({ direct, beginnerGuide, collapsed }) {
                         </select>
                         <pre id="ai-context-preview-json" tabindex="0"></pre>
                     </div>
+                    <button type="button" id="ai-assist-dismiss" class="btn-ai-secondary">
+                        ${t('この分析ではAIボタンを非表示にする', 'Hide the AI button for this analysis')}
+                    </button>
                 </div>
             </details>
             <div class="ai-assist-output" id="ai-assist-output" role="log" aria-live="polite" tabindex="0"></div>

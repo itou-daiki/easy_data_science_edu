@@ -3,6 +3,7 @@
 // ==========================================
 import { showError, showLoadingMessage, hideLoadingMessage, toggleCollapsible, renderDataPreview, renderSummaryStatistics, escapeHtml } from './utils.js';
 import { setupAIAssistSettingsUI, clearAIAssistPanelContext } from './ai_assistant.js';
+import { mountAnalysisIntro } from './analysis_intro.js';
 import { initializeI18n } from './i18n.js';
 import { analyzeDataCharacteristics, isPaddedCode, decodeCsv } from './data_input.js';
 import { ensureSpreadsheetLibrary, ensureAnalysisDependencies } from './dependencies.js';
@@ -402,6 +403,7 @@ async function showAnalysisView(analysisType) {
         const analysisModule = await import(modulePath);
         activeAnalysisModule = analysisModule;
         analysisModule.render(analysisContent, currentData, dataCharacteristics);
+        mountAnalysisIntro(analysisContent, analysisType);
         const heading = analysisContent.querySelector('h2');
         if (heading) {
             heading.tabIndex = -1;

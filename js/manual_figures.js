@@ -1,5 +1,5 @@
 // 実習の固定例だけを使う。アプリの分析条件や学習データには触れない。
-import { examples, resultButton } from './manual_examples.js?v=20261226-ml1';
+import { examples, resultButton } from './manual_examples.js?v=20261226-ui';
 import { getLanguage, LANGUAGE_CHANGE_EVENT } from './i18n.js';
 
 const t = (ja, en) => (getLanguage() === 'en' ? en : ja);

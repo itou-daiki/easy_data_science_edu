@@ -282,7 +282,7 @@ export function reconstructModel(modelInfo, taskType) {
 
 export function render(container, _data, _characteristics) {
     container.innerHTML = `
-        <div style="max-width: 900px; margin: 0 auto;">
+        <div class="prediction-workspace">
             <div style="text-align: center; margin-bottom: 2rem;">
                 <h2 style="font-size: 1.8rem; font-weight: 700; color: ${THEME};">
                     <i class="fas fa-crosshairs" style="margin-right: 0.5rem;"></i>

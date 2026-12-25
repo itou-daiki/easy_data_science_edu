@@ -283,6 +283,7 @@ export function renderAIAssistPanel({
 
     const source = sources.get(context);
     const beginnerGuide = createBeginnerGuide({
+        collapsible: false,
         title: { ja: '分析結果を確かめる手順', en: 'How to review an analysis' },
         purpose: { ja: 'AIは表示中の結果を説明します。再計算はしません。', en: 'AI explains these results without rerunning the analysis.' },
         lookFor: { ja: 'データの件数、目的変数、モデル名、評価指標を結果表と照合します。', en: 'Check the sample size, target, model and metrics against the results.' },
@@ -305,7 +306,8 @@ export function renderAIAssistPanel({
         el('ai-assist-panel-body').hidden = collapsed;
         toggle.setAttribute('aria-expanded', String(!collapsed));
         const close = el('ai-assist-close');
-        close.title = collapsed ? aiText('この分析でAI補助を非表示にする', 'Dismiss AI for this analysis') : aiText('閉じる', 'Close');
+        close.hidden = collapsed;
+        close.title = aiText('閉じる', 'Close');
         close.setAttribute('aria-label', close.title);
         toggle.title = collapsed ? aiText('AI解釈補助を開く', 'Open AI interpretation support') : tr('折りたたむ');
         toggle.setAttribute('aria-label', toggle.title);
@@ -321,11 +323,10 @@ export function renderAIAssistPanel({
         }
     };
     el('ai-assist-close').onclick = () => {
-        if (!panelCollapsed) {
-            setCollapsed(true);
-            toggle.focus({ preventScroll: true });
-            return;
-        }
+        setCollapsed(true);
+        toggle.focus({ preventScroll: true });
+    };
+    el('ai-assist-dismiss').onclick = () => {
         panelDismissed = true;
         removeAIAssistPanel();
         document.querySelector('#analysis-header .btn-back')?.focus({ preventScroll: true });

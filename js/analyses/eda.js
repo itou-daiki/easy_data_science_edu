@@ -52,7 +52,7 @@ export function render(container, data, characteristics) {
             </div>
             <div id="tab-distribution" class="tab-content" role="tabpanel" aria-labelledby="eda-tab-distribution" hidden>
                 <div style="margin-bottom: 1rem;">
-                    <label style="font-weight: 600;">変数を選択:</label>
+                    <label for="dist-var-select" style="font-weight: 600;">変数を選択:</label>
                     ${createSelect('dist-var-select', numCols)}
                 </div>
                 <div id="distribution-plot" style="min-height: 400px;"></div>
@@ -78,6 +78,7 @@ export function render(container, data, characteristics) {
     } else {
         document.getElementById('correlation-plot').style.minHeight = '0';
         document.getElementById('correlation-table').innerHTML = createBeginnerGuide({
+            showFinding: true,
             title: { ja: '相関を見るには', en: 'To inspect correlation' },
             purpose: { ja: '2つの数値列が一緒に変化する傾向を調べます。', en: 'Correlation examines whether two numeric columns tend to change together.' },
             lookFor: { ja: '現在は数値列が2つ未満のため、相関を計算できません。', en: 'There are fewer than two numeric columns, so correlation cannot be calculated.' },
@@ -139,6 +140,7 @@ function renderOverview(data, chars) {
 
     container.innerHTML = `
         ${createBeginnerGuide({
+            showFinding: true,
             title: { ja: '概要の読み方', en: 'How to read the overview' },
             purpose: { ja: 'データの大きさ、列の型、欠損、重複をまとめて確認します。', en: 'Review dataset size, column types, missing values, and duplicates.' },
             lookFor: {
@@ -204,7 +206,7 @@ function renderDistribution(data, colName) {
     const plotData = [{
         x: values,
         type: 'histogram',
-        marker: { color: '#1e90ff', line: { color: '#1873cc', width: 1 } },
+        marker: { color: '#2c5f8a', line: { color: '#204767', width: 1 } },
         opacity: 0.8,
         name: colName
     }];
@@ -226,6 +228,7 @@ function renderDistribution(data, colName) {
 
     document.getElementById('distribution-stats').innerHTML = `
         ${createBeginnerGuide({
+            showFinding: true,
             title: { ja: `${colName}の分布の読み方`, en: `How to read the distribution of ${colName}` },
             purpose: { ja: '値がどこに集まり、どのくらい散らばっているかを確認します。', en: 'See where values cluster and how widely they spread.' },
             lookFor: {
@@ -298,6 +301,7 @@ function renderCorrelation(data, numCols) {
     });
 
     document.getElementById('correlation-table').innerHTML = createBeginnerGuide({
+        collapsible: false,
         title: { ja: '相関行列の読み方', en: 'How to read the correlation matrix' },
         purpose: { ja: '2つの数値列が一緒に増減する傾向を、-1から1の値と色で比べます。', en: 'Compare how pairs of numeric columns move together using values and colors from -1 to 1.' },
         lookFor: strongest ? {

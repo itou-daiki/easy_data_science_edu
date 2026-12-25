@@ -1,6 +1,27 @@
 import { escapeHtml } from '../utils.js';
 import { createRawRowFolds } from '../ml/model_selection.js';
 
+export const MODEL_STEPS = [
+    { ja: '設定', en: 'Setup' }, { ja: '前処理', en: 'Preprocess' },
+    { ja: '比較', en: 'Compare' }, { ja: 'モデル作成', en: 'Create' },
+    { ja: '調整', en: 'Tune' }, { ja: '解釈', en: 'Interpret' },
+    { ja: 'ブレンド', en: 'Blend' }, { ja: 'スタッキング', en: 'Stack' },
+    { ja: '確定', en: 'Finalize' }, { ja: '予測', en: 'Predict' }
+];
+
+export function modelDataOverview(prefix) {
+    return `<div id="data-overview-section">
+        <details>
+            <summary><i class="fas fa-table" aria-hidden="true"></i><span data-i18n-en="Data preview">データプレビュー</span></summary>
+            <div id="${prefix}-dataframe-container"></div>
+        </details>
+        <details>
+            <summary><i class="fas fa-chart-bar" aria-hidden="true"></i><span data-i18n-en="Summary statistics">要約統計量</span></summary>
+            <div id="${prefix}-summary-stats-container"></div>
+        </details>
+    </div>`;
+}
+
 /**
  * Derive all CV fields from the same run, including after grid search.
  * @param {number[]} scores - validation scores in fold order

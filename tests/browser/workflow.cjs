@@ -46,7 +46,15 @@ test('狭い画面ではAIパネルを折り畳み、閉じた後は詳細やテ
     const p = await setup(t, 'regression', 795);
     const panel = p.locator('#ai-assist-floating-panel');
     assert.equal(await panel.locator('[data-action="collapse"]').getAttribute('aria-expanded'), 'false');
-    await panel.locator('[data-action="close"]').click();
+    const toggle = panel.locator('[data-action="collapse"]');
+    const close = panel.locator('[data-action="close"]');
+    assert.equal(await close.isVisible(), false);
+    await toggle.click();
+    await close.click();
+    assert.equal(await toggle.getAttribute('aria-expanded'), 'false');
+    await toggle.click();
+    await panel.locator('.ai-context-settings summary').click();
+    await panel.locator('#ai-assist-dismiss').click();
     await compare(p);
     await detail(p, '線形回帰');
     assert.equal(await panel.count(), 0);
@@ -190,7 +198,7 @@ test('ラベルが2と10のとき、再現率とテスト件数が混同行列�
     });
 });
 
-test('PCもAI補助は小さなボタンから開き、閉じると分析欄の幅が戻る', async t => {
+test('PCもAI補助は小さなボタンから開き、開閉しても分析欄の幅を維持する', async t => {
     const p = await setup(t, 'classification', 1320);
     await compare(p);
     const toggle = p.locator('#ai-assist-floating-panel [data-action="collapse"]');
@@ -202,7 +210,7 @@ test('PCもAI補助は小さなボタンから開き、閉じると分析欄の�
     assert.ok(initialWidth >= 1100);
     await toggle.click();
     assert.equal(await toggle.getAttribute('aria-expanded'), 'true');
-    assert.ok(await width() < initialWidth);
+    assert.equal(await width(), initialWidth);
     await toggle.click();
     assert.equal(await width(), initialWidth);
     await p.setViewportSize({ width: 375, height: 812 });

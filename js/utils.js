@@ -29,6 +29,8 @@ function createBilingualText(value) {
  * Creates a compact learning scaffold that tells beginners what a view shows,
  * where to look, and what to do next.
  * @param {{
+ *   collapsible?: boolean,
+ *   showFinding?: boolean,
  *   title?: string|{ja: string, en: string},
  *   purpose: string|{ja: string, en: string},
  *   lookFor: string|{ja: string, en: string},
@@ -39,6 +41,8 @@ function createBilingualText(value) {
  * @returns {string}
  */
 export function createBeginnerGuide({
+    collapsible = true,
+    showFinding = false,
     title = { ja: '迷わないための見方', en: 'How to read this view' },
     purpose,
     lookFor,
@@ -62,12 +66,16 @@ export function createBeginnerGuide({
     ];
     const termList = Array.isArray(terms) ? terms.filter(item => item?.term && item?.meaning) : [];
 
+    const wrapper = collapsible ? 'details' : 'aside';
+    const heading = collapsible ? 'summary' : 'div';
     return `
-        <aside class="beginner-guide">
-            <div class="beginner-guide-heading">
+        <${wrapper} class="beginner-guide">
+            <${heading} class="beginner-guide-heading">
                 <i class="fas fa-compass" aria-hidden="true"></i>
-                <strong>${createBilingualText(title)}</strong>
-            </div>
+                <span class="guide-title"><strong>${createBilingualText(title)}</strong>
+                    ${showFinding ? `<span class="guide-finding">${createBilingualText(lookFor)}</span>` : ''}
+                </span>
+            </${heading}>
             <div class="beginner-guide-steps">
                 ${steps.map((step, index) => `
                     <div class="beginner-guide-step">
@@ -98,7 +106,7 @@ export function createBeginnerGuide({
                     </dl>
                 </details>
             ` : ''}
-        </aside>
+        </${wrapper}>
     `;
 }
 
@@ -123,6 +131,12 @@ export function bindAccessibleTabs(root, { onActivate = null } = {}) {
             if (panel) {
                 panel.classList.toggle('active', selected);
                 panel.hidden = !selected;
+                // Charts created in a hidden tab start at Plotly's fallback width.
+                if (selected) {
+                    for (const plot of panel.querySelectorAll('.js-plotly-plot')) {
+                        if (plot.clientWidth) Plotly.Plots.resize(plot);
+                    }
+                }
             }
         });
         if (focus) tab.focus();
@@ -375,7 +389,7 @@ export function createVariableChips(name, options, selected = []) {
     options.forEach(opt => {
         const isSelected = selected.includes(opt);
         html += `<label class="variable-chip ${isSelected ? 'selected' : ''}" data-name="${escapeHtml(name)}" data-value="${escapeHtml(opt)}">
-            <input type="checkbox" name="${escapeHtml(name)}" value="${escapeHtml(opt)}" ${isSelected ? 'checked' : ''} style="display:none;">
+            <input type="checkbox" name="${escapeHtml(name)}" value="${escapeHtml(opt)}" ${isSelected ? 'checked' : ''}>
             <span data-i18n-ignore>${escapeHtml(opt)}</span>
         </label>`;
     });
@@ -384,14 +398,13 @@ export function createVariableChips(name, options, selected = []) {
 }
 
 /**
- * Initializes variable chip click handlers within a container.
+ * Synchronizes variable chip classes within a container.
  * @param {HTMLElement} container
  */
 export function initVariableChips(container) {
     container.querySelectorAll('.variable-chip').forEach(chip => {
-        chip.addEventListener('click', () => {
+        chip.addEventListener('change', () => {
             const checkbox = chip.querySelector('input[type="checkbox"]');
-            checkbox.checked = !checkbox.checked;
             chip.classList.toggle('selected', checkbox.checked);
         });
     });
@@ -410,7 +423,7 @@ export function getSelectedChips(container, name) {
 
 /**
  * Creates a step indicator for the ML workflow.
- * @param {string[]} steps
+ * @param {Array<string | {ja: string, en: string}>} steps
  * @param {number} activeIndex
  * @returns {string}
  */
@@ -418,13 +431,10 @@ export function createStepIndicator(steps, activeIndex = 0) {
     let html = '<div class="step-indicator">';
     steps.forEach((step, i) => {
         const state = i < activeIndex ? 'completed' : i === activeIndex ? 'active' : '';
-        html += `<div class="step ${state}">
+        html += `<div class="step ${state}"${i === activeIndex ? ' aria-current="step"' : ''}>
             <div class="step-number">${i < activeIndex ? '<i class="fas fa-check"></i>' : i + 1}</div>
-            <div class="step-label">${step}</div>
+            <div class="step-label">${typeof step === 'string' ? escapeHtml(step) : createBilingualText(step)}</div>
         </div>`;
-        if (i < steps.length - 1) {
-            html += '<div class="step-connector"></div>';
-        }
     });
     html += '</div>';
     return html;
@@ -484,7 +494,7 @@ export function createProgressBar(progress, label = '') {
  */
 export function renderPlot(containerId, data, layout = {}, config = {}) {
     const defaultLayout = {
-        font: { family: 'Inter, sans-serif' },
+        font: { family: 'BIZ UDPGothic, sans-serif', size: 13 },
         paper_bgcolor: 'rgba(0,0,0,0)',
         plot_bgcolor: 'rgba(0,0,0,0)',
         ...layout,
@@ -494,6 +504,7 @@ export function renderPlot(containerId, data, layout = {}, config = {}) {
     const defaultConfig = {
         responsive: true,
         displayModeBar: true,
+        displaylogo: false,
         modeBarButtonsToRemove: ['lasso2d', 'select2d'],
         ...config
     };
@@ -584,6 +595,7 @@ export function renderActualVsPredicted(containerId, yTrue, yPred) {
     ];
     const layout = {
         title: '実測値 vs 予測値',
+        legend: { orientation: 'h', y: -0.25, yanchor: 'top' },
         xaxis: { title: '実測値' },
         yaxis: { title: '予測値' }
     };
@@ -617,6 +629,7 @@ export function renderResidualPlot(containerId, yTrue, yPred) {
     ];
     const layout = {
         title: '残差プロット',
+        legend: { orientation: 'h', y: -0.25, yanchor: 'top' },
         xaxis: { title: '予測値' },
         yaxis: { title: '残差' }
     };
@@ -1014,12 +1027,7 @@ export function makeExportFileName(datasetName, suffix) {
  * @returns {string} HTML string
  */
 export function createDownloadButton(id, label) {
-    return `<button id="${id}" style="
-        background: #059669; color: white; border: none; padding: 0.5rem 1.25rem;
-        border-radius: 8px; font-size: 0.85rem; font-weight: 500; cursor: pointer;
-        display: inline-flex; align-items: center; gap: 0.5rem; margin-top: 0.75rem;
-        transition: all 0.3s ease;
-    "><i class="fas fa-download"></i> ${label}</button>`;
+    return `<button type="button" id="${id}" class="analysis-download"><i class="fas fa-download"></i> ${label}</button>`;
 }
 
 // ==========================================

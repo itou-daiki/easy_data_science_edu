@@ -548,14 +548,14 @@ export function resultButton(t, lang, classification, hint = false) {
         ? t('混同行列の左下、実際１・予測０', 'Bottom left, actual 1 and predicted 0')
         : t('MAEの推定値', 'MAE estimate');
     const bounds = classification
-        ? 'left:19%;top:55%;width:26%;height:16%'
-        : 'left:16%;top:53%;width:17%;height:19%';
+        ? 'left:19%;top:54%;width:24%;height:15%'
+        : 'left:16%;top:53%;width:16%;height:17%';
     const caption = hint
         ? classification
             ? t('混同行列の場所を画面で確認', 'Find the cell on the result screen')
             : t('MAEの場所を画面で確認', 'Find MAE on the result screen')
         : t('画面を拡大', 'Enlarge screenshot');
     return `<button class="${hint ? 'result-hint' : 'result-shot'}" type="button" aria-haspopup="dialog">
-        <span class="shot-frame"><img width="${classification ? 684 : 1316}" height="${classification ? 920 : 382}" src="image/manual/${classification ? 'c' : 'r'}-result-${lang}.png" alt="${alt}"><i style="${bounds}"></i></span>
+        <span class="shot-frame"><img width="${classification ? 764 : 1358}" height="${classification ? 920 : 372}" src="image/manual/${classification ? 'c' : 'r'}-result-${lang}.png?v=20261226-ui" alt="${alt}"><i style="${bounds}"></i></span>
         <span class="shot-caption">${caption}</span></button>`;
 }

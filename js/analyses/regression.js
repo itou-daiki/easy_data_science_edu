@@ -2,8 +2,8 @@
 // 回帰モデル比較 (AutoML) Module
 // PyCaret-style: setup → compare_models (CV) → tune_model → predict_model
 // ==========================================
-import { createSelect, createStepIndicator, createBeginnerGuide, formatNumber, renderPlot, renderActualVsPredicted, renderResidualPlot, renderFeatureImportance, createMetricCard, renderPermutationImportance, renderPDP, renderLearningCurve, renderSHAPSummary, renderSHAPBeeswarm, renderSHAPWaterfall, toCSV, downloadCSV, createDownloadButton, makeExportFileName, renderDataPreview, renderSummaryStatistics, downloadJSON, serializeModel, makeModelFileName } from '../utils.js';
-import { comparisonForAI, summarizeCv, showSetupError, validateFolds, requireSuccessfulModel, renderModelError, readRevealHistory, revealHoldout, testStatus, renderHoldoutPanel, activePipeline, predictFeatureNames, setPredictor, collectPredictInputs } from './model_workflow.js';
+import { createSelect, createVariableChips, createStepIndicator, createBeginnerGuide, formatNumber, renderPlot, renderActualVsPredicted, renderResidualPlot, renderFeatureImportance, createMetricCard, renderPermutationImportance, renderPDP, renderLearningCurve, renderSHAPSummary, renderSHAPBeeswarm, renderSHAPWaterfall, toCSV, downloadCSV, createDownloadButton, makeExportFileName, renderDataPreview, renderSummaryStatistics, downloadJSON, serializeModel, makeModelFileName } from '../utils.js';
+import { MODEL_STEPS as STEPS, modelDataOverview, comparisonForAI, summarizeCv, showSetupError, validateFolds, requireSuccessfulModel, renderModelError, readRevealHistory, revealHoldout, testStatus, renderHoldoutPanel, activePipeline, predictFeatureNames, setPredictor, collectPredictInputs } from './model_workflow.js';
 import { tr } from '../i18n.js';
 import { buildAnalysisContext, renderAIAssistPanel } from '../ai_assistant.js';
 import { buildAnalysisQualityReport, getAnalysisQualityNotes, renderAnalysisQualityPanel } from '../analysis_quality.js';
@@ -38,7 +38,6 @@ const PARAM_GRIDS = {
     'GBM': { nEstimators: [50, 100], learningRate: [0.05, 0.1], maxDepth: [3, 5] },
 };
 
-const STEPS = ['Setup', 'Preprocess', 'Compare', 'Create', 'Tune', 'Interpret', 'Blend', 'Stack', 'Finalize', 'Predict'];
 
 // Module-level state for sharing data between steps
 let _state = {};
@@ -64,9 +63,7 @@ export function render(container, data, characteristics) {
 
     container.innerHTML = `
         <h2><i class="fas fa-robot" style="color: #d97706;"></i> 回帰モデル比較 (AutoML)</h2>
-        <p style="color: var(--text-secondary); margin-bottom: 1.5rem;">
-            PyCaret のように複数の回帰モデルを一括学習・比較し、最適なモデルを見つけます。
-        </p>
+        <p data-i18n-en="Choose a number to predict, such as price, as the target. Compare the errors across models.">価格など、予測したい数値を「目的変数」に選び、モデルごとに予測のずれを比べます。</p>
 
         ${createBeginnerGuide({
             title: { ja: '回帰分析の進め方', en: 'How to proceed with regression' },
@@ -82,22 +79,19 @@ export function render(container, data, characteristics) {
 
         ${createStepIndicator(STEPS, 0)}
 
-        <div id="data-overview-section" style="margin-bottom: 1.5rem;">
-            <div id="reg-dataframe-container"></div>
-            <div id="reg-summary-stats-container"></div>
-        </div>
+        ${modelDataOverview('reg')}
 
         <div id="setup-section" class="model-config">
             <h3><i class="fas fa-cog"></i> Step 1: セットアップ</h3>
             <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 1.5rem; margin: 1.5rem 0;">
                 <div>
-                    <label style="font-weight: 600; display: block; margin-bottom: 0.5rem;">
+                    <label for="target-select" style="font-weight: 600; display: block; margin-bottom: 0.5rem;">
                         目的変数（予測したい数値変数）:
                     </label>
                     ${createSelect('target-select', numCols, '目的変数を選択')}
                 </div>
                 <div>
-                    <label style="font-weight: 600; display: block; margin-bottom: 0.5rem;">
+                    <label for="test-size-select" style="font-weight: 600; display: block; margin-bottom: 0.5rem;">
                         テストデータの割合:
                     </label>
                     <select id="test-size-select" class="form-select">
@@ -107,7 +101,7 @@ export function render(container, data, characteristics) {
                     </select>
                 </div>
                 <div>
-                    <label style="font-weight: 600; display: block; margin-bottom: 0.5rem;">データ分割方法:</label>
+                    <label for="split-strategy-select" style="font-weight: 600; display: block; margin-bottom: 0.5rem;">データ分割方法:</label>
                     <select id="split-strategy-select" class="form-select">
                         <option value="random" selected>無作為（独立な行）</option>
                         <option value="group">グループ非重複</option>
@@ -115,15 +109,15 @@ export function render(container, data, characteristics) {
                     </select>
                 </div>
                 <div id="split-column-wrapper" style="display: none;">
-                    <label id="split-column-label" style="font-weight: 600; display: block; margin-bottom: 0.5rem;">分割列:</label>
+                    <label for="split-column-select" id="split-column-label" style="font-weight: 600; display: block; margin-bottom: 0.5rem;">分割列:</label>
                     <select id="split-column-select" class="form-select"></select>
                 </div>
                 <div id="split-gap-wrapper" style="display: none;">
-                    <label style="font-weight: 600; display: block; margin-bottom: 0.5rem;">時系列gap（最低行数）:</label>
+                    <label for="split-gap-input" style="font-weight: 600; display: block; margin-bottom: 0.5rem;">時系列gap（最低行数）:</label>
                     <input id="split-gap-input" type="number" class="form-select" min="0" max="1000" value="0" step="1">
                 </div>
                 <div>
-                    <label style="font-weight: 600; display: block; margin-bottom: 0.5rem;">
+                    <label for="cv-fold-select" style="font-weight: 600; display: block; margin-bottom: 0.5rem;">
                         交差検証 Fold数:
                     </label>
                     <select id="cv-fold-select" class="form-select">
@@ -137,11 +131,11 @@ export function render(container, data, characteristics) {
                 <label style="font-weight: 600; display: block; margin-bottom: 0.5rem;">
                     使用する特徴量（チェックを外すと除外）:
                 </label>
-                <div id="feature-chips" class="variable-chips"></div>
+                <div id="feature-chips"></div>
             </div>
             <p id="reg-next-step-status" class="beginner-next-status" role="status" aria-live="polite" data-i18n-en="First, choose one target variable.">まず目的変数を1つ選んでください。</p>
             <div role="alert" data-setup-error class="error-message"></div>
-            <button id="btn-compare" class="btn-analysis" style="background: #d97706;" disabled title="目的変数を選択すると開始できます">
+            <button id="btn-compare" class="btn-analysis" disabled title="目的変数を選択すると開始できます">
                 <i class="fas fa-play"></i> モデル比較を開始
             </button>
         </div>
@@ -198,20 +192,7 @@ export function render(container, data, characteristics) {
         }
         const splitColumn = strategy === 'random' ? null : splitColumnSelect.value;
         const features = allCols.filter(c => c !== target && c !== splitColumn);
-        featureChips.innerHTML = features.map(f =>
-            `<label class="variable-chip selected">
-                <input type="checkbox" value="${_escapeHtml(f)}" checked style="display:none;"> <span data-i18n-ignore>${_escapeHtml(f)}</span>
-            </label>`
-        ).join('');
-
-        featureChips.querySelectorAll('.variable-chip').forEach(chip => {
-            chip.addEventListener('click', () => {
-                const cb = chip.querySelector('input');
-                cb.checked = !cb.checked;
-                chip.classList.toggle('selected', cb.checked);
-            });
-        });
-
+        featureChips.innerHTML = createVariableChips('feature', features, features);
         featureSelection.style.display = 'block';
         btnCompare.disabled = false;
         btnCompare.removeAttribute('title');
@@ -264,7 +245,7 @@ async function runComparison(container, data, characteristics) {
     container.querySelector('#compare-section').style.display = 'block';
 
     // Show Preprocess step first
-    container.querySelector('.step-indicator').innerHTML = createStepIndicator(STEPS, 1).replace(/<\/?div[^>]*class="step-indicator"[^>]*>/g, '');
+    container.querySelector('.step-indicator').outerHTML = createStepIndicator(STEPS, 1);
 
     const progressArea = container.querySelector('#progress-area');
     progressArea.innerHTML = `<div style="text-align: center; padding: 2rem;">
@@ -481,6 +462,7 @@ function renderComparisonResults(container, results, yTest, featureNames, select
             <span data-test-status>${_escapeHtml(testStatus(_state))}</span>
         </p>
         ${createBeginnerGuide({
+            showFinding: true,
             title: { ja: '比較表の読み方', en: 'How to read the comparison table' },
             purpose: { ja: '訓練データを分け直したCVで候補モデルを比べます。', en: 'Compare candidate models using cross-validation on the training data.' },
             lookFor: {
@@ -498,7 +480,8 @@ function renderComparisonResults(container, results, yTest, featureNames, select
                 { term: { ja: 'fold間SD', en: 'Fold SD' }, meaning: { ja: '分け方によるスコアの揺れの目安です。小さいほど安定しやすいですが、信頼区間ではありません。', en: 'A measure of score variation across splits. Smaller is generally more stable, but it is not a confidence interval.' } }
             ]
         })}
-        <div class="table-container">
+        <p class="compare-scroll-hint" data-i18n-en="Scroll the table to the right for Details.">表を右にスクロールすると「詳細」があります。</p>
+        <div class="table-container" tabindex="0">
             <table class="table model-comparison-table">
                 <thead>
                     <tr>
@@ -683,7 +666,7 @@ function showModelDetail(container, result, yTest, featureNames) {
 
         ${renderAnalysisQualityPanel(createRegressionQualityReport(result), { title: '評価信頼性チェック', maxItems: 10 })}
 
-        ${isRevealed ? `<div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; margin-top: 2rem;">
+        ${isRevealed ? `<div class="evaluation-plots">
             <div><div id="actual-vs-pred-plot"></div></div>
             <div><div id="residual-plot"></div></div>
         </div>` : ''}
@@ -700,14 +683,14 @@ function showModelDetail(container, result, yTest, featureNames) {
         </div>` : ''}
 
         <!-- Create Model Section -->
-        <div style="margin-top: 2rem; padding: 1.5rem; background: linear-gradient(135deg, #ecfdf5, #d1fae5); border-radius: 12px;">
-            <h4><i class="fas fa-plus-circle" style="color: #059669;"></i> create_model - モデル個別作成</h4>
-            <p style="color: #065f46; margin: 0.5rem 0;">
+        <div class="model-action">
+            <h4><i class="fas fa-plus-circle"></i> create_model - モデル個別作成</h4>
+            <p>
                 特定のアルゴリズムとパラメータを指定してモデルを作成します。
             </p>
             <div class="create-model-config-grid">
                 <div>
-                    <label style="font-weight: 600; display: block; margin-bottom: 0.5rem;">アルゴリズム:</label>
+                    <label for="create-model-select" style="font-weight: 600; display: block; margin-bottom: 0.5rem;">アルゴリズム:</label>
                     <select id="create-model-select" class="form-select">
                         ${MODELS.map((m, i) => {
                             const isTop = _state.results && _state.results[0] && _state.results[0].badge === m.badge;
@@ -720,7 +703,7 @@ function showModelDetail(container, result, yTest, featureNames) {
                     <div id="create-params-inputs"></div>
                 </div>
             </div>
-            <button id="btn-create-model" class="btn-analysis" style="background: #059669; margin-top: 0.5rem;">
+            <button id="btn-create-model" class="btn-analysis" style="margin-top: 0.5rem;">
                 <i class="fas fa-hammer"></i> create_model を実行
             </button>
             <div id="create-model-results" style="margin-top: 1rem;"></div>
@@ -728,13 +711,13 @@ function showModelDetail(container, result, yTest, featureNames) {
 
         <!-- Tune Model Section -->
         ${hasTuneGrid ? `
-        <div style="margin-top: 2rem; padding: 1.5rem; background: linear-gradient(135deg, #fef3c7, #fde68a); border-radius: 12px;">
-            <h4><i class="fas fa-sliders-h" style="color: #d97706;"></i> tune_model - ハイパーパラメータチューニング</h4>
-            <p style="color: #92400e; margin: 0.5rem 0;">
+        <div class="model-action">
+            <h4><i class="fas fa-sliders-h"></i> tune_model - ハイパーパラメータチューニング</h4>
+            <p>
                 GridSearch CV（foldごとに前処理をfitする参考値）でパラメータを最適化します。
                 探索範囲: ${Object.entries(PARAM_GRIDS[result.badge]).map(([k, v]) => `${k}=[${v.join(', ')}]`).join(', ')}
             </p>
-            <button id="btn-tune" class="btn-analysis" style="background: #d97706; margin-top: 1rem;">
+            <button id="btn-tune" class="btn-analysis" style="margin-top: 1rem;">
                 <i class="fas fa-magic"></i> tune_model を実行
             </button>
             <div id="tune-results" style="margin-top: 1rem;"></div>
@@ -742,21 +725,21 @@ function showModelDetail(container, result, yTest, featureNames) {
         ` : ''}
 
         <!-- Interpret Model Section -->
-        <div style="margin-top: 2rem; padding: 1.5rem; background: linear-gradient(135deg, #f0fdf4, #dcfce7); border-radius: 12px;">
-            <h4><i class="fas fa-search-plus" style="color: #16a34a;"></i> interpret_model - モデル解釈</h4>
-            <p style="color: #166534; margin: 0.5rem 0;">
+        <div class="model-action">
+            <h4><i class="fas fa-search-plus"></i> interpret_model - モデル解釈</h4>
+            <p>
                 Permutation Feature Importance、PDP、Learning Curve、SHAP でモデルを深く理解します。
             </p>
-            <button id="btn-interpret" class="btn-analysis" style="background: #16a34a; margin-top: 1rem;" ${isRevealed ? '' : 'disabled title="最終テスト開示後に利用できます"'}>
+            <button id="btn-interpret" class="btn-analysis" style="margin-top: 1rem;" ${isRevealed ? '' : 'disabled title="最終テスト開示後に利用できます"'}>
                 <i class="fas fa-microscope"></i> interpret_model を実行
             </button>
             <div id="interpret-results" style="margin-top: 1rem;"></div>
         </div>
 
         <!-- Blend Models Section -->
-        <div style="margin-top: 2rem; padding: 1.5rem; background: linear-gradient(135deg, #faf5ff, #f3e8ff); border-radius: 12px;">
-            <h4><i class="fas fa-layer-group" style="color: #7c3aed;"></i> blend_models - モデルアンサンブル</h4>
-            <p style="color: #5b21b6; margin: 0.5rem 0;">
+        <div class="model-action">
+            <h4><i class="fas fa-layer-group"></i> blend_models - モデルアンサンブル</h4>
+            <p>
                 上位モデルの予測値を平均して、より安定した予測を実現します。
             </p>
             <div style="margin: 1rem 0;">
@@ -767,16 +750,16 @@ function showModelDetail(container, result, yTest, featureNames) {
                     <option value="7">全モデル (7)</option>
                 </select>
             </div>
-            <button id="btn-blend" class="btn-analysis" style="background: #7c3aed; margin-top: 0.5rem;" ${isRevealed ? '' : 'disabled title="現在の実装では最終テスト開示後の探索機能です"'}>
+            <button id="btn-blend" class="btn-analysis" style="margin-top: 0.5rem;" ${isRevealed ? '' : 'disabled title="現在の実装では最終テスト開示後の探索機能です"'}>
                 <i class="fas fa-blender"></i> blend_models を実行
             </button>
             <div id="blend-results" style="margin-top: 1rem;"></div>
         </div>
 
         <!-- Stack Models Section -->
-        <div style="margin-top: 2rem; padding: 1.5rem; background: linear-gradient(135deg, #fdf4ff, #fae8ff); border-radius: 12px;">
-            <h4><i class="fas fa-layer-group" style="color: #a855f7;"></i> stack_models - スタッキングアンサンブル</h4>
-            <p style="color: #6b21a8; margin: 0.5rem 0;">
+        <div class="model-action">
+            <h4><i class="fas fa-layer-group"></i> stack_models - スタッキングアンサンブル</h4>
+            <p>
                 上位モデルの予測値を特徴量として、メタモデル（線形回帰）で最終予測を行います。ブレンド（平均）より高度なアンサンブル手法です。
             </p>
             <div style="margin: 1rem 0;">
@@ -787,32 +770,32 @@ function showModelDetail(container, result, yTest, featureNames) {
                     <option value="7">全モデル (7)</option>
                 </select>
             </div>
-            <button id="btn-stack" class="btn-analysis" style="background: #a855f7; margin-top: 0.5rem;" ${isRevealed && _state.splitStrategy === 'random' ? '' : `disabled title="${_state.splitStrategy === 'random' ? '現在の実装では最終テスト開示後の探索機能です' : 'グループ・時系列分割ではOOF構築未対応のため利用できません'}"`}>
+            <button id="btn-stack" class="btn-analysis" style="margin-top: 0.5rem;" ${isRevealed && _state.splitStrategy === 'random' ? '' : `disabled title="${_state.splitStrategy === 'random' ? '現在の実装では最終テスト開示後の探索機能です' : 'グループ・時系列分割ではOOF構築未対応のため利用できません'}"`}>
                 <i class="fas fa-cubes"></i> stack_models を実行
             </button>
             <div id="stack-results" style="margin-top: 1rem;"></div>
         </div>
 
         <!-- Finalize Model Section -->
-        <div style="margin-top: 2rem; padding: 1.5rem; background: linear-gradient(135deg, #fef2f2, #fecaca); border-radius: 12px;">
-            <h4><i class="fas fa-check-double" style="color: #dc2626;"></i> finalize_model - モデル確定</h4>
-            <p style="color: #991b1b; margin: 0.5rem 0;">
+        <div class="model-action">
+            <h4><i class="fas fa-check-double"></i> finalize_model - モデル確定</h4>
+            <p>
                 全データ（訓練+テスト）で再学習し、本番用モデルとして確定します。
             </p>
-            <button id="btn-finalize" class="btn-analysis" style="background: #dc2626; margin-top: 1rem;" ${isRevealed ? '' : 'disabled title="最終テスト評価後に確定してください"'}>
+            <button id="btn-finalize" class="btn-analysis" style="margin-top: 1rem;" ${isRevealed ? '' : 'disabled title="最終テスト評価後に確定してください"'}>
                 <i class="fas fa-flag-checkered"></i> finalize_model を実行
             </button>
             <div id="finalize-results" style="margin-top: 1rem;"></div>
         </div>
 
         <!-- Predict Section -->
-        <div style="margin-top: 2rem; padding: 1.5rem; background: linear-gradient(135deg, #dbeafe, #bfdbfe); border-radius: 12px;">
-            <h4><i class="fas fa-calculator" style="color: #2563eb;"></i> predict_model - 新しいデータで予測</h4>
-            <p style="color: #1e40af; margin: 0.5rem 0;">
+        <div class="model-action">
+            <h4><i class="fas fa-calculator"></i> predict_model - 新しいデータで予測</h4>
+            <p>
                 各特徴量の値を入力して予測を実行します。
             </p>
             <div id="predict-inputs" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 1rem; margin: 1rem 0;"></div>
-            <button id="btn-predict" class="btn-analysis" style="background: #2563eb; margin-top: 0.5rem;">
+            <button id="btn-predict" class="btn-analysis" style="margin-top: 0.5rem;">
                 <i class="fas fa-play"></i> predict_model を実行
             </button>
             <div id="predict-result" style="margin-top: 1rem;"></div>
