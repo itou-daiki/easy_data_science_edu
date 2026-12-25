@@ -106,7 +106,7 @@ function showRoute(id, key) {
             ? t('回帰モデル比較', 'Regression model comparison')
             : t('分類モデル比較', 'Classification model comparison');
         const step = (name, title, alt) =>
-            `<div><b>${title}</b><img src="image/manual/${key}-${name}-${getLanguage()}.png?v=20261226-lab" alt="${alt}"></div>`;
+            `<div><b>${title}</b><img src="image/manual/${key}-${name}-${getLanguage()}.png?v=20261226-lab2" alt="${alt}"></div>`;
         node.innerHTML =
             step(
                 'demo',

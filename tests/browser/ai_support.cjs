@@ -43,6 +43,11 @@ test('ロゴを設定し、授業用ページにはキー入力を出さず、AI
     const p = await openApp(t, { hosted: true });
     assert.match(await p.locator('.app-brand').evaluate(el => getComputedStyle(el, '::before').backgroundImage), /favicon\.svg/);
     assert.equal(await p.locator('#ai-config-section').isVisible(), false);
+    // 公開版では設定行が非表示でも、ヘッダーと最初の操作の間に余白を残す。
+    const gap = await p.evaluate(() =>
+        document.querySelector('.suite-step-row').getBoundingClientRect().top -
+        document.querySelector('.app-bar').getBoundingClientRect().bottom);
+    assert.ok(gap >= 12);
     await data(p);
     assert.equal(await p.isVisible('#ai-generate-interpretation-btn'), false);
     await p.click('.ai-context-settings summary');

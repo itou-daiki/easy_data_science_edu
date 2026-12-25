@@ -1,5 +1,4 @@
 /* Table, media and saved-model entry points use the manual's own diagrams. */
-.app-utilities:has(> .ai-config-section[hidden]:only-child) { display: none; }
 #navigation-section .feature-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem clamp(1.5rem, 5vw, 5rem);
 }
@@ -14,7 +13,7 @@
 }
 #navigation-section .feature-card::after { top: 50%; transform: translateY(-50%); }
 #navigation-section .feature-card-title { display: block; font-weight: 700; }
-#navigation-section .feature-card-description { display: block; color: var(--suite-muted); }
+#navigation-section .feature-card-description { display: block; color: var(--suite-muted); text-wrap: balance; }
 .method-sketch { flex: 0 0 3.5rem; }
 .method-sketch svg { display: block; width: 100%; }
 .feature-card:disabled .method-sketch { filter: grayscale(1); opacity: .6; }
@@ -27,6 +26,10 @@
     .method-list:first-child { grid-row: auto; }
     #navigation-section .feature-card { gap: .8rem; padding-block: .85rem; }
     .method-sketch { flex-basis: 2.6rem; }
+}
+
+@media (max-width: 360px) {
+    .upload-info small { display: block; }
 }
 
 /* Analysis views extend the shared palette and type scale in easy-suite.css. */
