@@ -23,12 +23,12 @@ function highlightSection() {
 window.addEventListener('scroll', highlightSection, { passive: true });
 window.addEventListener('resize', highlightSection);
 window.addEventListener('load', highlightSection);
-document.addEventListener('easystat:localechange', highlightSection);
+window.addEventListener('easyDataScience:languagechange', highlightSection);
 highlightSection();
 
 // Copy the marked view into a native dialog so narrow screens can pan across it.
 document.addEventListener('click', event => {
-    const source = event.target.closest('.lab-shot');
+    const source = event.target.closest('.lab-shot, .result-shot, .result-hint');
     if (!source) return;
     const zoom = document.createElement('dialog');
     zoom.className = 'shot-zoom';
