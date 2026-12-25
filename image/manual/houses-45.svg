@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 60" width="300" height="60">
+<defs>
+  <pattern id="house" patternUnits="userSpaceOnUse" width="20" height="20">
+    <path d="M2 9 10 2 18 9H16V18H4V9Z" fill="#fff5e9" stroke="#aa4308" stroke-width="1.6" stroke-linejoin="round"/>
+    <path d="M10 18V12" stroke="#aa4308" stroke-width="3"/>
+  </pattern>
+</defs>
+<rect width="300" height="60" fill="url(#house)"/>
+</svg>

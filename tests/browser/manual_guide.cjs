@@ -13,6 +13,14 @@ test('住宅と解約の実習を狭い画面でも切り替え、日英で答�
         await page.click('[data-language-option="' + language + '"]');
         await page.waitForSelector('html[lang="' + language + '"]');
         assert.match(await page.innerText('#housing h2'), language === 'ja' ? /住宅価格/ : /house prices/);
+        assert.equal(await page.locator('#housing .lab-hero figure').isVisible(), true);
+        assert.equal(await page.locator('.lab-shot:visible').count(), 4);
+        await page.locator('.lab-shot:visible').first().click();
+        const zoom = page.getByRole('dialog');
+        assert.equal(await zoom.isVisible(), true);
+        assert.ok(await zoom.locator('img').evaluate(img => img.naturalWidth > 450));
+        await page.keyboard.press('Escape');
+        assert.equal(await zoom.isVisible(), false);
         assert.match(await page.textContent('#housing'), /107\.3566/);
         assert.match(await page.textContent('#housing'), /3410\.3208/);
         assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 320);
