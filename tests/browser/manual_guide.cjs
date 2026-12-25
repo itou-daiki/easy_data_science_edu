@@ -13,6 +13,13 @@ test('住宅と解約の実習を狭い画面でも切り替え、日英で答�
         await page.click('[data-language-option="' + language + '"]');
         await page.waitForSelector('html[lang="' + language + '"]');
         assert.match(await page.innerText('#housing h2'), language === 'ja' ? /住宅価格/ : /house prices/);
+        for (const section of ['#housing', '#churn']) {
+            const route = await page.innerText(section);
+            assert.match(route, language === 'ja' ? /分析を選ぶ/ : /Choose an analysis/);
+            assert.match(route, /Step 1/);
+            assert.match(route, language === 'ja' ? /自動|すでに/ : /automatically|already/);
+            assert.match(route, language === 'ja' ? /右端/ : /far right/);
+        }
         assert.equal(await page.locator('#housing .lab-hero figure').isVisible(), true);
         assert.equal(await page.locator('.lab-shot:visible').count(), 4);
         await page.locator('.lab-shot:visible').first().click();
@@ -22,6 +29,7 @@ test('住宅と解約の実習を狭い画面でも切り替え、日英で答�
         await page.keyboard.press('Escape');
         assert.equal(await zoom.isVisible(), false);
         assert.match(await page.textContent('#housing'), /107\.3566/);
+        assert.deepEqual(await page.locator('#housing details dd').allTextContents(), ['82', '20', '10', '3', '5', '3']);
         assert.match(await page.textContent('#housing'), /3410\.3208/);
         assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 320);
         assert.deepEqual(await page.evaluate(() =>

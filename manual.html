@@ -105,9 +105,9 @@
                 <div class="lab-pair">
                     <div>
                         <h3><b>1</b><span data-i18n-en="Open the housing demo">住宅のデモを開く</span></h3>
-                        <p><span data-i18n-en="Try demo data → Housing price data (recommended) → Regression model comparison">「デモデータを試す」→「住宅価格データ（推奨）」→「回帰モデル比較」</span></p>
-                        <p class="fix"><span data-i18n-en="Look for 150 rows and 7 columns. Only 105 rows? Reopen the demo above.">150行・7列が目印。105行ならデモを選び直そう。</span></p>
-                        <h3><b>2</b><span data-i18n-en="Predict the price">価格を予測する</span></h3>
+                        <p><span data-i18n-en="Try demo data → Housing price data (recommended) → Choose an analysis → Regression model comparison">「デモデータを試す」→「住宅価格データ（推奨）」→「分析を選ぶ」→「回帰モデル比較」</span></p>
+                        <p class="fix"><span data-i18n-en="150 rows, 7 columns. Only 105 rows? Restart from the app link above.">150行・7列。105行なら上のリンクからやり直そう。</span></p>
+                        <h3><b>2</b><span data-i18n-en="Scroll down to Step 1 and select the price">下へ進み「Step 1」で価格を選ぶ</span></h3>
                         <dl>
                             <dt><span data-i18n-en="Target">目的変数</span></dt><dd><strong><span data-i18n-en="価格（万円）, the price">価格（万円）</span></strong></dd>
                             <dt><span data-i18n-en="Inputs">特徴量</span></dt><dd><span data-i18n-en="All six other columns">ほかの6列すべて</span></dd>
@@ -130,18 +130,19 @@
                     <p><span data-i18n-en="Make five groups of 21. Learn from four groups and check the fifth. Rotate the check group for cross-validation (CV).">21件ずつ5組に分け、4組で学習、1組で答え合わせ。答え合わせの組を交代するのが交差検証（CV）。</span></p>
                     <p><span data-i18n-en="CV R² closer to 1 means a better fit. Linear regression at 0.9858 and Lasso at 0.9857 are nearly tied.">CV R² は1に近いほど当てはまりがよい。線形回帰の0.9858とLasso回帰の0.9857はほぼ同じ。</span></p>
                 </details>
-                <h3><b>3</b><span data-i18n-en="Compare models → Details for linear regression">「モデル比較を開始」→ 線形回帰の「詳細」</span></h3>
+                <h3><b>3</b><span data-i18n-en="Compare models → Check for linear regression">「モデル比較を開始」→ 線形回帰か確認</span></h3>
+                <p><span data-i18n-en="The top model opens automatically. Wrong model? Scroll up to the table and select Details at the far right of the linear regression row.">1位の詳細が自動で開く。違うモデルなら上の比較表を横に動かし、線形回帰の行の右端で「詳細」を押す。</span></p>
                     <div>
                         <button class="lab-shot" lang="ja" type="button" data-i18n-ignore aria-haspopup="dialog">
-                            <span class="shot-frame"><img src="image/manual/r-models-ja.png" alt="線形回帰の行の「詳細」を押す" width="1458" height="284"><i style="left:87.57%;top:40.95%;width:7.02%;height:15.39%" aria-hidden="true"></i></span>
+                            <span class="shot-frame"><img src="image/manual/r-models-ja.png" alt="別のモデルが開いたときは線形回帰の「詳細」へ" width="1458" height="284"><i style="left:87.57%;top:40.95%;width:7.02%;height:15.39%" aria-hidden="true"></i></span>
                             <span class="shot-caption">画面を拡大</span>
                         </button>
                         <button class="lab-shot" lang="en" type="button" data-i18n-ignore aria-haspopup="dialog">
-                            <span class="shot-frame"><img src="image/manual/r-models-en.png" alt="Open Details for linear regression" width="1616" height="284"><i style="left:86.53%;top:40.95%;width:9.52%;height:15.39%" aria-hidden="true"></i></span>
+                            <span class="shot-frame"><img src="image/manual/r-models-en.png" alt="If another model opened, select Details for linear regression" width="1616" height="284"><i style="left:86.53%;top:40.95%;width:9.52%;height:15.39%" aria-hidden="true"></i></span>
                             <span class="shot-caption">Enlarge screenshot</span>
                         </button>
                     </div>
-                <p><span data-i18n-en="Click “Reveal the final test set for this model” once. Find TEST MAE for the 45 test homes.">「このモデルで最終テストを開示」を1回だけ押す。45件の結果で「TEST MAE」を探そう。</span></p>
+                <p><span data-i18n-en="Scroll down and click “Reveal the final test set for this model” once. Read TEST MAE for 45 homes.">下の「このモデルで最終テストを開示」を1回押す。45件の「TEST MAE」を読む。</span></p>
                 <div class="lab-pair">
                     <div>
                         <h3><b>4</b><span data-i18n-en="Read the size of the error">ずれの大きさを読む</span></h3>
@@ -160,13 +161,16 @@
                 </details>
                 <details>
                     <summary><span data-i18n-en="Try one more home of 82 m², built 20 years ago">もう1軒を予測する　82㎡、築20年なら？</span></summary>
-                    <p><span data-i18n-en="Go to predict_model before finalizing. Finalizing retrains on all 150 homes and changes the prediction.">「モデル確定」は押さず「predict_model」へ。確定すると150件で学び直し、予測値が変わる。</span></p>
+                    <p><span data-i18n-en="Scroll to predict_model near the bottom. Skip Finalize model. Match each value to its field name.">ページ末尾の「predict_model」へ。「モデル確定」は押さず、項目名を見て半角数字を入力。</span></p>
                     <dl>
-                        <dt><span data-i18n-en="Area, age">面積・築年数</span></dt><dd>82 / 20</dd>
-                        <dt><span data-i18n-en="Walk (min), rooms">駅徒歩分・部屋数</span></dt><dd>10 / 3</dd>
-                        <dt><span data-i18n-en="Floor, sunlight">階数・日当たり</span></dt><dd>5 / 3</dd>
+                        <dt><span data-i18n-en="Area (m²)">面積（㎡）</span></dt><dd>82</dd>
+                        <dt><span data-i18n-en="Building age">築年数</span></dt><dd>20</dd>
+                        <dt><span data-i18n-en="Walk (min)">駅徒歩分</span></dt><dd>10</dd>
+                        <dt><span data-i18n-en="Rooms">部屋数</span></dt><dd>3</dd>
+                        <dt><span data-i18n-en="Floor">階数</span></dt><dd>5</dd>
+                        <dt><span data-i18n-en="Sunlight">日当たり</span></dt><dd>3</dd>
                     </dl>
-                    <p><span data-i18n-en="Run predict_model → 3410.3208, about ¥34.1 million. The actual price is unknown.">「predict_model を実行」→ 3410.3208。約3,410万円という予測で、実際の価格はまだ分からない。</span></p>
+                    <p><span data-i18n-en="Run predict_model → 3410.3208 (about ¥34.1 million). Near 3417? Check all six values. If you selected Finalize, restart Practice 1.">「predict_model を実行」→ 予測は3410.3208万円。約3,417万円なら入力値を確認。「モデル確定」を押したら実習1の最初から。</span></p>
                 </details>
                 <p><a href="#churn"><span data-i18n-en="Next · How many cancellations can we detect?">実習2へ　解約した人を何人見つけられる？</span></a></p>
             </section>
@@ -188,8 +192,8 @@
                 <div class="lab-pair">
                     <div>
                         <h3><b>1</b><span data-i18n-en="Find cancellations (1)">解約を「1」として探す</span></h3>
-                        <p><span data-i18n-en="Try demo data → Customer churn data → Classification model comparison">「デモデータを試す」→「顧客離反データ」→「分類モデル比較」</span></p>
-                        <p class="fix"><span data-i18n-en="Look for 200 rows and 7 columns. Seeing prices? Reopen the customer demo.">200行・7列。価格が出たらデモを選び直そう。</span></p>
+                        <p><span data-i18n-en="Try demo data → Customer churn data → Choose an analysis → Classification model comparison">「デモデータを試す」→「顧客離反データ」→「分析を選ぶ」→「分類モデル比較」</span></p>
+                        <p class="fix"><span data-i18n-en="200 rows, 7 columns. Scroll down to Step 1. Seeing prices? Restart from the app link above.">200行・7列なら「Step 1」まで下へ。価格が出たら上のリンクからやり直そう。</span></p>
                         <dl>
                             <dt><span data-i18n-en="Target">目的変数</span></dt><dd><strong><span data-i18n-en="解約 (cancellation)">解約</span></strong></dd>
                             <dt><span data-i18n-en="Positive class">陽性クラス</span></dt><dd><span data-i18n-en="1 (cancel)">1（解約）</span></dd>
@@ -208,18 +212,19 @@
                         </button>
                     </div>
                 </div>
-                <h3><b>2</b><span data-i18n-en="Compare models → Details for K-nearest neighbors">「モデル比較を開始」→ K近傍法の「詳細」</span></h3>
+                <h3><b>2</b><span data-i18n-en="Compare models → Check for K-nearest neighbors">「モデル比較を開始」→ K近傍法か確認</span></h3>
+                <p><span data-i18n-en="The top model opens automatically. Wrong model? Scroll up to the table and select Details at the far right of the K-nearest neighbors row.">1位の詳細が自動で開く。違うモデルなら上の比較表を横に動かし、K近傍法の行の右端で「詳細」を押す。</span></p>
                     <div>
                         <button class="lab-shot" lang="ja" type="button" data-i18n-ignore aria-haspopup="dialog">
-                            <span class="shot-frame"><img src="image/manual/c-models-ja.png" alt="K近傍法の行の「詳細」を押す" width="1616" height="284"><i style="left:88.65%;top:40.95%;width:6.34%;height:15.39%" aria-hidden="true"></i></span>
+                            <span class="shot-frame"><img src="image/manual/c-models-ja.png" alt="別のモデルが開いたときはK近傍法の「詳細」へ" width="1616" height="284"><i style="left:88.65%;top:40.95%;width:6.34%;height:15.39%" aria-hidden="true"></i></span>
                             <span class="shot-caption">画面を拡大</span>
                         </button>
                         <button class="lab-shot" lang="en" type="button" data-i18n-ignore aria-haspopup="dialog">
-                            <span class="shot-frame"><img src="image/manual/c-models-en.png" alt="Open Details for K-nearest neighbors" width="1616" height="284"><i style="left:87.79%;top:40.95%;width:9.52%;height:15.39%" aria-hidden="true"></i></span>
+                            <span class="shot-frame"><img src="image/manual/c-models-en.png" alt="If another model opened, select Details for K-nearest neighbors" width="1616" height="284"><i style="left:87.79%;top:40.95%;width:9.52%;height:15.39%" aria-hidden="true"></i></span>
                             <span class="shot-caption">Enlarge screenshot</span>
                         </button>
                     </div>
-                <p><span data-i18n-en="Compare models on 140 customers. Click “Reveal the final test set for this model” once and find the confusion matrix for 60 people.">140人で比較後、「このモデルで最終テストを開示」を1回だけ押す。60人の「混同行列」を探そう。</span></p>
+                <p><span data-i18n-en="After comparing on 140 people, scroll down and click “Reveal the final test set for this model” once. Scroll further to the Confusion matrix chart for 60 people.">140人で比較後、下の「このモデルで最終テストを開示」を1回押す。さらに下へ進み、ROC曲線の手前にある60人の「混同行列」を探そう。</span></p>
                 <div class="lab-pair">
                     <div>
                         <h3><b>3</b><span data-i18n-en="Read the actual cancellations row">実際に解約した人の行を読む</span></h3>
