@@ -11,388 +11,167 @@
     <link rel="apple-touch-icon" href="apple-touch-icon.png?v=ds1" sizes="180x180">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"
         integrity="sha384-iw3OoTErCYJJB9mCa8LNS2hbsQ7M3C0EpIsO/H5+EGAkPGc6rk+V8i04oW/K5xq0" crossorigin="anonymous">
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;900&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="css/style.css">
-
-    <style>
-        :root {
-            --manual-sidebar-width: 280px;
-            --manual-top-height: 60px;
-            --manual-accent: #1e90ff;
-        }
-
-        body {
-            background: #f8fafc;
-            min-height: 100vh;
-        }
-
-        .manual-top-nav {
-            position: fixed;
-            top: 0;
-            left: 0;
-            right: 0;
-            height: var(--manual-top-height);
-            background: #1e293b;
-            color: white;
-            display: flex;
-            align-items: center;
-            padding: 0 1.5rem;
-            box-shadow: var(--shadow-md);
-            z-index: 100;
-        }
-
-        .manual-top-nav a {
-            color: white;
-            text-decoration: none;
-            display: inline-flex;
-            align-items: center;
-            gap: 0.5rem;
-            font-weight: 600;
-        }
-
-        .manual-top-nav .language-switch {
-            margin-left: auto;
-            flex-shrink: 0;
-        }
-
-        .manual-title {
-            margin-left: 1.5rem;
-            padding-left: 1.5rem;
-            border-left: 1px solid #334155;
-            font-size: 1.15rem;
-            font-weight: 700;
-            display: flex;
-            align-items: center;
-            gap: 0.5rem;
-        }
-
-        .manual-layout {
-            display: flex;
-            padding-top: var(--manual-top-height);
-        }
-
-        .manual-sidebar {
-            position: fixed;
-            top: var(--manual-top-height);
-            bottom: 0;
-            left: 0;
-            width: var(--manual-sidebar-width);
-            background: white;
-            border-right: 1px solid var(--border-color);
-            overflow-y: auto;
-            padding: 1.25rem 0;
-        }
-
-        .manual-group {
-            margin-bottom: 1.25rem;
-        }
-
-        .manual-group-title {
-            padding: 0 1.4rem;
-            margin-bottom: 0.4rem;
-            color: #64748b;
-            font-size: 0.78rem;
-            font-weight: 800;
-            letter-spacing: 0.04em;
-        }
-
-        .manual-link {
-            display: flex;
-            align-items: center;
-            gap: 0.65rem;
-            padding: 0.55rem 1.4rem 0.55rem 1.8rem;
-            color: #334155;
-            text-decoration: none;
-            font-size: 0.92rem;
-            border-left: 3px solid transparent;
-            transition: all 0.2s ease;
-        }
-
-        .manual-link:hover,
-        .manual-link.active {
-            background: #eff6ff;
-            color: var(--manual-accent);
-            border-left-color: var(--manual-accent);
-            font-weight: 700;
-        }
-
-        .manual-link i {
-            width: 1rem;
-            color: #94a3b8;
-        }
-
-        .manual-content {
-            margin-left: var(--manual-sidebar-width);
-            width: min(980px, calc(100% - var(--manual-sidebar-width)));
-            padding: 2rem 3rem 4rem;
-        }
-
-        .manual-hero {
-            background: var(--manual-accent);
-            color: white;
-            border-radius: 18px;
-            padding: 2.5rem;
-            margin-bottom: 2rem;
-            box-shadow: var(--shadow-lg);
-        }
-
-        .manual-hero h1 {
-            font-size: 2.2rem;
-            margin-bottom: 0.75rem;
-        }
-
-        .manual-hero p {
-            max-width: 760px;
-            color: rgba(255, 255, 255, 0.92);
-            font-size: 1rem;
-        }
-
-        .manual-section {
-            background: white;
-            border: 1px solid var(--border-color);
-            border-radius: 12px;
-            padding: 2rem;
-            margin-bottom: 1.75rem;
-            box-shadow: var(--shadow-sm);
-            scroll-margin-top: calc(var(--manual-top-height) + 1.5rem);
-        }
-
-        .manual-section h2 {
-            font-size: 1.45rem;
-            color: #0f172a;
-            margin-bottom: 1.1rem;
-            padding-bottom: 0.5rem;
-            border-bottom: 3px solid var(--manual-accent);
-            display: flex;
-            align-items: center;
-            gap: 0.65rem;
-        }
-
-        .manual-section h3 {
-            margin-top: 1.6rem;
-            margin-bottom: 0.7rem;
-            padding-left: 0.7rem;
-            border-left: 4px solid #94a3b8;
-            font-size: 1.1rem;
-            color: #1e293b;
-        }
-
-        .manual-section p,
-        .manual-section li {
-            color: #475569;
-        }
-
-        .manual-section ul,
-        .manual-section ol {
-            padding-left: 1.35rem;
-            margin: 0.75rem 0;
-        }
-
-        .manual-section li {
-            margin-bottom: 0.35rem;
-        }
-
-        .manual-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
-            gap: 1rem;
-            margin-top: 1rem;
-        }
-
-        .manual-card {
-            background: #f8fafc;
-            border: 1px solid #e2e8f0;
-            border-radius: 10px;
-            padding: 1rem;
-        }
-
-        .manual-card h4 {
-            margin-bottom: 0.5rem;
-            color: #1e293b;
-            font-size: 1rem;
-        }
-
-        .manual-badge {
-            display: inline-flex;
-            align-items: center;
-            gap: 0.35rem;
-            background: #eff6ff;
-            color: #1d4ed8;
-            border: 1px solid #bfdbfe;
-            border-radius: 999px;
-            padding: 0.2rem 0.65rem;
-            font-size: 0.78rem;
-            font-weight: 700;
-            margin: 0.25rem 0.25rem 0.25rem 0;
-        }
-
-        .manual-alert {
-            background: #eff6ff;
-            border-left: 4px solid var(--manual-accent);
-            border-radius: 0 8px 8px 0;
-            padding: 1rem;
-            margin: 1rem 0;
-            color: #1e40af;
-        }
-
-        .manual-warning {
-            background: #fffbeb;
-            border-left-color: #f59e0b;
-            color: #92400e;
-        }
-
-        .manual-table {
-            width: 100%;
-            border-collapse: collapse;
-            margin: 1rem 0;
-            font-size: 0.9rem;
-        }
-
-        .manual-table-wrap {
-            max-width: 100%;
-            overflow-x: auto;
-        }
-
-        .manual-table th,
-        .manual-table td {
-            border: 1px solid #cbd5e1;
-            padding: 0.55rem;
-            text-align: left;
-        }
-
-        .manual-table th {
-            background: #f1f5f9;
-            color: #1e293b;
-        }
-
-        .manual-code {
-            background: #0f172a;
-            color: #e2e8f0;
-            border-radius: 8px;
-            padding: 1rem;
-            overflow-x: auto;
-            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-            font-size: 0.9rem;
-        }
-
-        @media (max-width: 860px) {
-            .manual-sidebar {
-                display: none;
-            }
-
-            .manual-content {
-                margin-left: 0;
-                width: 100%;
-                padding: 1rem;
-            }
-
-            .manual-top-nav {
-                gap: 0.5rem;
-                padding: 0 0.75rem;
-            }
-
-            .manual-title {
-                display: none;
-            }
-
-            .manual-top-nav > a {
-                width: 2.25rem;
-                height: 2.25rem;
-                flex: 0 0 2.25rem;
-                justify-content: center;
-            }
-
-            .manual-back-label {
-                display: none;
-            }
-
-            .manual-top-nav .language-option {
-                min-height: 30px;
-                margin: 0;
-                padding: 0.25rem 0.55rem;
-                font-size: 0.78rem;
-            }
-
-            .manual-hero,
-            .manual-section {
-                padding: 1.35rem;
-            }
-        }
-
-        @media (max-width: 480px) {
-            .manual-hero h1 {
-                font-size: 1.6rem;
-            }
-        }
-    </style>
+    <link href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&amp;display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/easy-suite.css?v=20261225-classroom">
+    <link rel="stylesheet" href="css/manual-guide.css?v=20261225-practice">
+    <script src="js/manual_guide.js?v=20261225-practice" defer></script>
 </head>
-
-<body>
-    <header class="manual-top-nav">
-        <a href="index.html" aria-label="アプリへ戻る" title="アプリへ戻る">
-            <i class="fas fa-arrow-left" aria-hidden="true"></i><span class="manual-back-label">アプリへ戻る</span>
+<body data-suite="ml">
+    <header class="guide-bar">
+        <h1 class="app-brand">
+            <span class="hero-title">easyDataScience</span>
+            <small>使い方マニュアル</small>
+        </h1>
+        <a href="index.html" class="open-app" target="_blank" rel="noopener">
+            <i class="fas fa-arrow-up-right-from-square" aria-hidden="true"></i>
+            <span data-i18n-en="Open app in a new tab">アプリを別タブで開く</span>
         </a>
-        <div class="manual-title"><img src="favicon.svg?v=ds1" width="32" height="32" alt=""> easyDataScience 使い方マニュアル</div>
-        <div class="language-switch language-switch-on-dark" role="group"
+        <div class="language-switch" role="group"
             data-language-switch data-i18n-ignore aria-label="表示言語">
-            <i class="fas fa-language" aria-hidden="true"></i>
             <button type="button" class="language-option active" data-language-option="ja"
                 aria-pressed="true">JP</button>
             <button type="button" class="language-option" data-language-option="en"
                 aria-pressed="false">EN</button>
         </div>
     </header>
-
-    <div class="manual-layout">
-        <nav class="manual-sidebar">
-            <div class="manual-group">
-                <div class="manual-group-title">はじめに</div>
-                <a class="manual-link" href="#overview"><i class="fas fa-circle-info"></i> できること</a>
-                <a class="manual-link" href="#startup"><i class="fas fa-play"></i> 起動方法</a>
-                <a class="manual-link" href="#basic-flow"><i class="fas fa-route"></i> 基本操作</a>
-            </div>
-            <div class="manual-group">
-                <div class="manual-group-title">データ準備</div>
-                <a class="manual-link" href="#data-rules"><i class="fas fa-table"></i> 表の作り方</a>
-                <a class="manual-link" href="#data-types"><i class="fas fa-shapes"></i> データ型</a>
-                <a class="manual-link" href="#demo-data"><i class="fas fa-database"></i> デモデータ</a>
-            </div>
-            <div class="manual-group">
-                <div class="manual-group-title">表データ分析</div>
-                <a class="manual-link" href="#eda"><i class="fas fa-search"></i> EDA・前処理</a>
-                <a class="manual-link" href="#regression"><i class="fas fa-chart-line"></i> 回帰AutoML</a>
-                <a class="manual-link" href="#classification"><i class="fas fa-tags"></i> 分類AutoML</a>
-                <a class="manual-link" href="#workflow"><i class="fas fa-layer-group"></i> AutoML手順</a>
-            </div>
-            <div class="manual-group">
-                <div class="manual-group-title">モデル活用</div>
-                <a class="manual-link" href="#ai-assist"><i class="fas fa-wand-magic-sparkles"></i> 生成AI支援</a>
-                <a class="manual-link" href="#prediction-mode"><i class="fas fa-crosshairs"></i> 予測モード</a>
-                <a class="manual-link" href="#image"><i class="fas fa-image"></i> 画像分類</a>
-                <a class="manual-link" href="#audio"><i class="fas fa-microphone"></i> 音声分類</a>
-                <a class="manual-link" href="#video"><i class="fas fa-video"></i> 動画・画像分析</a>
-            </div>
-            <div class="manual-group">
-                <div class="manual-group-title">困ったとき</div>
-                <a class="manual-link" href="#reading"><i class="fas fa-chart-bar"></i> 結果の見方</a>
-                <a class="manual-link" href="#trouble"><i class="fas fa-triangle-exclamation"></i> FAQ</a>
-                <a class="manual-link" href="#checklist"><i class="fas fa-list-check"></i> チェックリスト</a>
-                <a class="manual-link" href="#sources"><i class="fas fa-link"></i> <span data-i18n-en="References">参考資料</span></a>
-            </div>
-        </nav>
+    <div class="guide-layout">
+        <details class="contents" open>
+            <summary data-i18n-en="Contents">目次</summary>
+            <nav class="manual-sidebar">
+                <div class="manual-group">
+                    <div class="manual-group-title"><span data-i18n-en="Practice">実習</span></div>
+                    <a class="manual-link" href="#housing"><span data-i18n-en="Predict a house price">住宅価格を予測する</span></a>
+                    <a class="manual-link" href="#churn"><span data-i18n-en="Count missed cancellations">解約の見逃しを数える</span></a>
+                </div>
+                <div class="manual-group">
+                    <div class="manual-group-title"><span data-i18n-en="Reference">機能別ガイド</span></div>
+        <a class="manual-link" href="#overview"><i class="fas fa-circle-info"></i> できること</a>
+                    <a class="manual-link" href="#startup"><i class="fas fa-play"></i> 起動方法</a>
+                    <a class="manual-link" href="#basic-flow"><i class="fas fa-route"></i> 基本操作</a>
+                </div>
+                <div class="manual-group">
+                    <div class="manual-group-title">データ準備</div>
+                    <a class="manual-link" href="#data-rules"><i class="fas fa-table"></i> 表の作り方</a>
+                    <a class="manual-link" href="#data-types"><i class="fas fa-shapes"></i> データ型</a>
+                    <a class="manual-link" href="#demo-data"><i class="fas fa-database"></i> デモデータ</a>
+                </div>
+                <div class="manual-group">
+                    <div class="manual-group-title">表データ分析</div>
+                    <a class="manual-link" href="#eda"><i class="fas fa-search"></i> EDA・前処理</a>
+                    <a class="manual-link" href="#regression"><i class="fas fa-chart-line"></i> 回帰AutoML</a>
+                    <a class="manual-link" href="#classification"><i class="fas fa-tags"></i> 分類AutoML</a>
+                    <a class="manual-link" href="#workflow"><i class="fas fa-layer-group"></i> AutoML手順</a>
+                </div>
+                <div class="manual-group">
+                    <div class="manual-group-title">モデル活用</div>
+                    <a class="manual-link" href="#ai-assist"><i class="fas fa-wand-magic-sparkles"></i> 生成AI支援</a>
+                    <a class="manual-link" href="#prediction-mode"><i class="fas fa-crosshairs"></i> 予測モード</a>
+                    <a class="manual-link" href="#image"><i class="fas fa-image"></i> 画像分類</a>
+                    <a class="manual-link" href="#audio"><i class="fas fa-microphone"></i> 音声分類</a>
+                    <a class="manual-link" href="#video"><i class="fas fa-video"></i> 動画・画像分析</a>
+                </div>
+                <div class="manual-group">
+                    <div class="manual-group-title">困ったとき</div>
+                    <a class="manual-link" href="#reading"><i class="fas fa-chart-bar"></i> 結果の見方</a>
+                    <a class="manual-link" href="#trouble"><i class="fas fa-triangle-exclamation"></i> FAQ</a>
+                    <a class="manual-link" href="#checklist"><i class="fas fa-list-check"></i> チェックリスト</a>
+                    <a class="manual-link" href="#sources"><i class="fas fa-link"></i> <span data-i18n-en="References">参考資料</span></a>
+                </div>
+            </nav>
+        </details>
 
         <main class="manual-content">
-            <section class="manual-hero">
-                <h1>easyDataScience 使い方マニュアル</h1>
-                <p>
-                    CSV / Excel の表データによる回帰・分類 AutoML、画像・音声分類、動画分析、保存済みモデルによる予測までを、
-                    初学者でも迷わず進められるように整理したマニュアルです。
-                </p>
+            <section id="housing" class="manual-section lab">
+                <p class="subject"><span data-i18n-en="Practice 1 · Predict a number with regression">実習 1　数値を予測する（回帰）</span></p>
+                <h2><span data-i18n-en="How far off are the house prices,">住宅価格の予測は、</span><wbr><span data-i18n-en=" on average?">平均で何万円ずれる？</span></h2>
+                <p><span data-i18n-en="Use 150 fictional homes. Compare ways to predict prices using 105 of them. Save the other 45 for a final check.">架空の住宅150件のうち、105件で予測方法を比べます。残り45件は最後の答え合わせ用です。</span></p>
+                <div class="actions">
+                    <a href="index.html" target="_blank" rel="noopener"><span data-i18n-en="Open app in a new tab">easyDataScienceを別タブで開く</span> <i class="fas fa-arrow-up-right-from-square" aria-hidden="true"></i></a>
+                    <a href="#churn"><span data-i18n-en="Go to the cancellation exercise">実習2の解約予測へ</span></a>
+                </div>
+                <h3><b>1</b><span data-i18n-en="Open the housing demo">住宅のデモを開く</span></h3>
+                <p><span data-i18n-en="Choose “Try demo data” → “Housing price data (recommended)”. Check for 150 rows and 7 columns, then open “Regression model comparison (AutoML)”.">「デモデータを試す」→「住宅価格データ (推奨)」を選びます。150行・7列と表示されたら「回帰モデル比較（AutoML）」を押します。</span></p>
+                <p class="fix"><span data-i18n-en="Only 105 rows? That file is for the statistics exercise. Open a fresh tab using the link above and choose the housing demo.">105行なら、統計の実習用の表です。「easyDataScienceを別タブで開く」を押し、住宅のデモを選び直します。</span></p>
+                <h3><b>2</b><span data-i18n-en="Choose the value to predict">予測する列を決める</span></h3>
+                <dl>
+                    <dt><span data-i18n-en="Target">目的変数</span></dt><dd><strong><span data-i18n-en="Price, the last column">価格（万円）</span></strong></dd>
+                    <dt><span data-i18n-en="Features">特徴量</span></dt><dd><span data-i18n-en="All six remaining columns. These include floor area and building age.">予測の手がかり。面積や築年数など、残り6列すべてにチェック</span></dd>
+                    <dt><span data-i18n-en="Split">分け方</span></dt><dd><span data-i18n-en="30% test, Random (independent rows), 5-Fold">テスト30％、無作為（独立な行）、5-Fold</span></dd>
+                </dl>
+                <p><span data-i18n-en="Click “Compare models”. Wait for the table of seven models, each a different way to predict prices.">「モデル比較を開始」を押し、7通りの予測方法（モデル）が並ぶのを待ちます。</span></p>
+                <details>
+                    <summary><span data-i18n-en="What does 5-Fold do with 105 homes?">5-Foldでは105件をどう使う？</span></summary>
+                    <p><span data-i18n-en="Split 105 homes into five groups of 21. Learn from four groups (84 homes) and check predictions on the fifth. Repeat until each group has served as the check once. This is cross-validation (CV).">105件を21件ずつ5組に分けます。4組の84件から予測のルールを作り、残りの21件で試します。試す組を入れ替えて5回行うのが交差検証（CV）です。</span></p>
+                </details>
+                <h3><b>3</b><span data-i18n-en="Choose linear regression and test on 45 homes">線形回帰を選び、45件で試す</span></h3>
+                <p><span data-i18n-en="The “CV R² (mean)” column averages five scores. Closer to 1 means a better fit. Linear regression scored 0.9858 and Lasso scored 0.9857, a very small difference.">比較表の「CV R² (mean)」は、5回の評価の平均です。1に近いほど予測が実際の価格に近く、線形回帰は0.9858、Lasso回帰は0.9857でした。差はわずかです。</span></p>
+                <p><span data-i18n-en="Use linear regression for this exercise. It combines weighted inputs such as area and age. In that row click “Details” → “Reveal the final test set for this model”.">今回は、面積や築年数にそれぞれ重みをかけて足し合わせる「線形回帰」を使います。その行の「詳細」→「このモデルで最終テストを開示」を押します。</span></p>
+                <p class="fix"><span data-i18n-en="Reveal once. If you already revealed a different model, record its name and result. Choosing again based on those 45 homes would mean they no longer provide an independent check.">開示は1回です。別のモデルで開示したら、そのモデル名と結果を記録します。同じ45件で何度も選び直すと、初めて見る家での実力を確かめられません。</span></p>
+                <h3><b>4</b><span data-i18n-en="Read the TEST MAE in price units">「TEST MAE」を万円で読む</span></h3>
+                <p><span data-i18n-en="Find TEST MAE for the 45 homes. A prediction 100 units too high and one 100 too low each count as an error of 100. What is the average size of the error?">45件の結果で「TEST MAE」を探しましょう。100万円高く予測しても、100万円低く予測しても、ずれは100万円と数えます。このずれの平均はいくらですか。</span></p>
+                <details>
+                    <summary><span data-i18n-en="Check your answer. Is this a limit for every home?">答え合わせ　すべての家がこの金額以内に収まる？</span></summary>
+                    <p><strong><span data-i18n-en="107.3566 units of ¥10,000, or about ¥1.07 million.">107.3566万円、平均で約107万円です。</span></strong> <span data-i18n-en="Some predictions miss by more. This average gives no guarantee for an individual home.">平均より大きく外れる家もあります。1軒ごとの誤差の上限は、この数字からは分かりません。</span></p>
+                </details>
+                <details>
+                    <summary><span data-i18n-en="Try one more home of 82 m², built 20 years ago">もう1軒を予測する　面積82㎡、築20年なら？</span></summary>
+                    <p><span data-i18n-en="Stay on linear regression and use predict_model before finalizing. Finalizing retrains on all 150 homes, including the 45 test homes, so your prediction can change.">「モデル確定」はまだ押さず、線形回帰のまま「predict_model」の入力欄に次の値を入れます。確定すると、45件も含む全150件で学び直すため予測値が変わります。</span></p>
+                    <dl>
+                        <dt data-i18n-en="Area">面積</dt><dd>82</dd>
+                        <dt data-i18n-en="Age">築年数</dt><dd>20</dd>
+                        <dt data-i18n-en="Walk (min)">駅徒歩分</dt><dd>10</dd>
+                        <dt data-i18n-en="Rooms">部屋数</dt><dd>3</dd>
+                        <dt data-i18n-en="Floor">階数</dt><dd>5</dd>
+                        <dt data-i18n-en="Sunlight">日当たり</dt><dd>3</dd>
+                    </dl>
+                    <p><span data-i18n-en="Click “Run predict_model”. The result, 3410.3208, means about ¥34.1 million. We still do not know the actual price of this home.">「predict_model を実行」を押すと3410.3208と表示されます。予測は約3,410万円です。この家の実際の価格はまだ分かりません。</span></p>
+                </details>
+                <p><a href="#churn"><span data-i18n-en="Next · How many cancellations can we detect?">実習2へ　解約した人を何人見つけられる？</span></a></p>
             </section>
+
+            <section id="churn" class="manual-section lab">
+                <p class="subject"><span data-i18n-en="Practice 2 · Predict a category with classification">実習 2　種類を予測する（分類）</span></p>
+                <h2><span data-i18n-en="How many cancellations did the model miss?">解約した人を何人見逃した？</span></h2>
+                <p><span data-i18n-en="Predict whether each of 200 fictional customers will stay (0) or cancel (1). Could you use this model to reach out to people likely to cancel?">架空の利用者200人を「0＝継続」「1＝解約」に分けて予測します。解約しそうな人に声をかけたいとき、この予測を使えそうでしょうか。</span></p>
+                <div class="actions"><a href="index.html" target="_blank" rel="noopener"><span data-i18n-en="Start in a new tab">新しいタブで実習を始める</span> <i class="fas fa-arrow-up-right-from-square" aria-hidden="true"></i></a></div>
+                <h3><b>1</b><span data-i18n-en="Open the customer churn demo">顧客離反のデモを開く</span></h3>
+                <p><span data-i18n-en="Choose “Try demo data” → “Customer churn data”. Check for 200 rows and 7 columns, then click “Classification model comparison (AutoML)”.">「デモデータを試す」→「顧客離反データ」を選びます。200行・7列なら「分類モデル比較（AutoML）」を押します。</span></p>
+                <dl>
+                    <dt><span data-i18n-en="Target">目的変数</span></dt><dd><span data-i18n-en="Cancellation, the last column. Use all six other columns as features.">解約。ほかの6列を予測の手がかりにする</span></dd>
+                    <dt><span data-i18n-en="Positive class">陽性クラス</span></dt><dd><span data-i18n-en="1 (people who cancel)">1（見つけたいのは解約する人）</span></dd>
+                    <dt><span data-i18n-en="Split">分け方</span></dt><dd><span data-i18n-en="30% test, Random stratified (independent rows), 5-Fold">テスト30％、無作為層化（独立な行）、5-Fold</span></dd>
+                </dl>
+                <p class="fix"><span data-i18n-en="Seeing prices or R²? Reopen the app above and select customer churn and classification.">価格やR²が出たら住宅の実習の画面です。上のリンクから開き直し、「顧客離反データ」と「分類」を選びます。</span></p>
+                <h3><b>2</b><span data-i18n-en="Try a model that uses similar customers">似た人を参考にする方法を試す</span></h3>
+                <p><span data-i18n-en="Click “Compare models”. Compare candidates using 140 people and save 60 for the final test. K-nearest neighbors looks at similar customers and counts which group is more common.">「モデル比較を開始」を押します。140人で候補を比べ、60人は最後に使います。K近傍法は、特徴が近い人たちの中で継続と解約のどちらが多いかを見ます。</span></p>
+                <p><span data-i18n-en="The CV Macro F1 score of 0.6041 gives equal weight to both groups. Use it to compare models. We will calculate accuracy separately on the 60 test cases.">K近傍法の「CV Macro F1」は0.6041です。見逃しや誤った予測をもとに継続と解約のそれぞれに点数を付け、平均した値です。正解率は、次の60人で別に確かめます。</span></p>
+                <p><span data-i18n-en="In the “K-nearest neighbors” row, click “Details” → “Reveal the final test set for this model” once. Scroll to the confusion matrix.">「K近傍法」の行で「詳細」→「このモデルで最終テストを開示」を1回だけ押し、下の「混同行列」を探します。</span></p>
+                <h3><b>3</b><span data-i18n-en="Read the row of actual cancellations">実際に解約した人の行を読む</span></h3>
+                <p><span data-i18n-en="Rows show actual outcomes. Columns show predictions. In the “Actual 1” row, did the model miss 13 people or 5?">行が実際の結果、列が予測です。「実際1」の行で、見逃した人は13人と5人のどちらですか。</span></p>
+                <table>
+                    <thead><tr><th scope="col"><span data-i18n-en="60 people">60人</span></th><th scope="col"><span data-i18n-en="Predict 0 Stay">予測0 継続</span></th><th scope="col"><span data-i18n-en="Predict 1 Cancel">予測1 解約</span></th></tr></thead>
+                    <tbody>
+                        <tr><th scope="row"><span data-i18n-en="Actual 0 Stay">実際0 継続</span></th><td>31</td><td>11</td></tr>
+                        <tr><th scope="row"><span data-i18n-en="Actual 1 Cancel">実際1 解約</span></th><td><strong>13</strong></td><td><strong>5</strong></td></tr>
+                    </tbody>
+                </table>
+                <details>
+                    <summary><span data-i18n-en="Check your answer and the percentage detected">答え合わせ　解約した人の何％を見つけた？</span></summary>
+                    <p><span data-i18n-en="The 13 people predicted to stay who actually cancelled were missed. Of 18 cancellations (13 + 5), the model found 5. Its recall for cancellations was 5 ÷ 18 ≈ 28%.">実際は解約したのに継続と予測した13人が見逃しです。解約した18人（13＋5）のうち、見つけたのは5人。5 ÷ 18 ≈ 28％です。これを解約の再現率（Recall）といいます。</span></p>
+                    <p><span data-i18n-en="Read down the “Predict 1” column. Of 16 customers you would contact (11 + 5), only 5 cancelled. Precision for cancellations was 5 ÷ 16 ≈ 31%.">反対に「予測1」の列を見ると、声をかける16人（11＋5）のうち実際に解約したのは5人。5 ÷ 16 ≈ 31％で、これが解約の適合率（Precision）です。</span></p>
+                </details>
+                <details>
+                    <summary><span data-i18n-en="Would predicting “stay” for everyone improve accuracy?">全員を「継続」と予測したら、正解率は上がる？</span></summary>
+                    <p><span data-i18n-en="K-nearest neighbors got (31 + 5) ÷ 60 = 60% right. Always predicting “stay” gives (31 + 11) ÷ 60 = 70%, but misses all 18 cancellations.">K近傍法は（31＋5）÷ 60 ＝ 60％。全員を継続と予測すると（31＋11）÷ 60 ＝ 70％に上がりますが、解約した18人全員を見逃します。</span></p>
+                    <p><span data-i18n-en="Which would you choose to reduce missed cancellations? Give two counts to explain your choice — missed cancellations and people you would contact who would have stayed.">解約の見逃しを減らしたいなら、どちらを使いますか。選んだ方法で見逃す人数と、継続する人に声をかける人数の両方を挙げて説明してみましょう。</span></p>
+                </details>
+            </section>
+
+            <h2 id="reference"><span data-i18n-en="Reference">機能別ガイド</span></h2>
 
             <section id="overview" class="manual-section">
                 <h2><i class="fas fa-circle-info"></i> 1. できること</h2>
-                <p>easyDataScience は、PyCaret のような機械学習ワークフローをブラウザ上で体験できる教育用アプリです。</p>
+                <p><span data-i18n-en="Choose regression to predict a number such as price, or classification for a category such as cancellation.">価格のような数値には回帰、解約するかどうかのような種類には分類を選びます。</span></p>
                 <div class="manual-grid">
                     <div class="manual-card">
                         <h4><i class="fas fa-graduation-cap"></i> 学ぶ</h4>
@@ -719,7 +498,7 @@
                 <h3>分析カードが押せない</h3>
                 <p>カードごとに必要なデータ条件があります。回帰は数値の目的変数と別の特徴量、分類は2〜20種類の値を持つ目的変数候補と別の特徴量が必要です。</p>
                 <h3>数値列が特徴量として使えない</h3>
-                <p><code>80点</code>、<code>約60</code>、<code>1,000</code>、全角数字などが混ざっていないか確認してください。</p>
+                <p><span data-i18n-en="Check the column for entries like “80 points” or “about 60”. Keep units in the header and type the numbers alone in the cells.">「80点」「約60」などの文字が混ざっていないか確かめます。単位は列名に入れ、セルには数値だけを入力します。</span></p>
                 <h3>画像・音声分類がうまく学習しない</h3>
                 <p>各クラスのサンプル数、クラス間の偏り、撮影・録音条件、背景や雑音の違いを確認してください。</p>
             </section>
@@ -757,33 +536,6 @@
         </main>
     </div>
 
-    <script>
-        document.querySelectorAll('.manual-link').forEach(anchor => {
-            anchor.addEventListener('click', function (event) {
-                event.preventDefault();
-                const target = document.querySelector(this.getAttribute('href'));
-                if (target) {
-                    window.scrollTo({
-                        top: target.offsetTop - 70,
-                        behavior: 'smooth'
-                    });
-                }
-            });
-        });
-
-        window.addEventListener('scroll', () => {
-            let current = '';
-            document.querySelectorAll('.manual-section').forEach(section => {
-                if (window.scrollY >= section.offsetTop - 90) {
-                    current = section.id;
-                }
-            });
-
-            document.querySelectorAll('.manual-link').forEach(link => {
-                link.classList.toggle('active', link.getAttribute('href') === `#${current}`);
-            });
-        });
-    </script>
     <script type="module">
         import { initializeI18n } from './js/i18n.js';
         initializeI18n();
