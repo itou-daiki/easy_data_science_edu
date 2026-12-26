@@ -688,9 +688,9 @@ async function runTraining(container, state) {
     });
 
     const xs = tf.tensor2d(trainFeatures);
-    const ys = tf.tensor1d(split.yTrain, 'int32');
+    const ys = tf.tensor1d(split.yTrain, 'float32');
     const validationXs = tf.tensor2d(validationFeatures);
-    const validationYs = tf.tensor1d(split.yTest, 'int32');
+    const validationYs = tf.tensor1d(split.yTest, 'float32');
 
     const totalEpochs = 100;
     const epochInfo = progressEl.querySelector('#ac-epoch-info');
