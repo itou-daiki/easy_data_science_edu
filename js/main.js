@@ -1,7 +1,8 @@
 // ==========================================
 // easyDataScience - Main Entry Point
 // ==========================================
-import { showError, showLoadingMessage, hideLoadingMessage, toggleCollapsible, renderDataPreview, renderSummaryStatistics, escapeHtml } from './utils.js';
+import { clearLoadError, reportLoadError } from './data_feedback.js';
+import { showLoadingMessage, hideLoadingMessage, toggleCollapsible, renderDataPreview, renderSummaryStatistics, escapeHtml } from './utils.js';
 import { setupAIAssistSettingsUI, clearAIAssistPanelContext } from './ai_assistant.js';
 import { icon } from './method_diagrams.js';
 import { mountAnalysisIntro } from './analysis_intro.js';
@@ -16,6 +17,8 @@ export let currentData = null;
 export let dataCharacteristics = null;
 let activeAnalysisModule = null;
 let lastAnalysisTrigger = null;
+let dataRequest = 0;
+let viewVersion = 0;
 
 // ==========================================
 // DOM Elements
@@ -55,6 +58,8 @@ function setupEventListeners() {
     uploadBtn.addEventListener('click', () => fileInput.click());
     fileInput.addEventListener('change', (event) => {
         const file = event.target.files[0];
+        // Let the browser fire change again after a failed import of the same file.
+        event.target.value = '';
         if (file) handleFile(file);
     });
     uploadArea.addEventListener('dragover', (event) => {
@@ -217,45 +222,42 @@ function readDataRows(source, isCsv) {
 }
 
 async function handleFile(file) {
+    const request = ++dataRequest;
+    hideLoadingMessage();
     const lowerName = file.name.toLowerCase();
     const isCsv = lowerName.endsWith('.csv');
     const isSpreadsheet = lowerName.endsWith('.xlsx') || lowerName.endsWith('.xls');
     if (!isCsv && !isSpreadsheet) {
-        showError('CSVまたはExcelファイルを選択してください。');
+        reportLoadError('CSVまたはExcelファイル（.csv、.xlsx、.xls）を選んでください。',
+            'Choose a CSV or Excel file (.csv, .xlsx or .xls).');
         return;
     }
     if (file.size > MAX_DATA_FILE_SIZE) {
-        showError('ファイルが大きすぎます（上限25 MiB）。');
+        reportLoadError('ファイルが大きすぎます（上限25 MiB）。', 'The file exceeds 25 MiB.');
         return;
     }
 
     try {
         await ensureSpreadsheetLibrary();
-    } catch (error) {
-        console.error(error);
-        showError(error.message);
-        return;
-    }
-
-    const reader = new FileReader();
-    reader.onload = (e) => {
-        try {
-            const jsonData = readDataRows(isCsv ? decodeCsv(e.target.result) : e.target.result, isCsv);
-            if (jsonData.length === 0) {
-                showError('ファイルにデータが含まれていません。');
-                return;
-            }
-            processData(file.name, jsonData);
-        } catch (error) {
-            console.error(error);
-            showError(error.message || 'ファイルの読み込みに失敗しました。');
+        if (request !== dataRequest) return;
+        const bytes = await file.arrayBuffer();
+        if (request !== dataRequest) return;
+        const jsonData = readDataRows(isCsv ? decodeCsv(bytes) : bytes, isCsv);
+        if (!jsonData.length) {
+            reportLoadError('最初のシートの1行目に列名、2行目以降にデータを入れてください。',
+                'On the first sheet, put column names in row 1 and data in row 2 and below.');
+            return;
         }
-    };
-    reader.onerror = () => showError('ファイルを読み取れませんでした。');
-    reader.readAsArrayBuffer(file);
+        processData(file.name, jsonData);
+    } catch (error) {
+        if (request !== dataRequest) return;
+        reportLoadError(error.message || 'ファイルを読み込めませんでした。',
+            'Could not read this file. Check the first sheet, file size and CSV encoding.');
+    }
 }
 
 async function loadDemoData(fileName, requestedCard) {
+    const request = ++dataRequest;
     showLoadingMessage(`デモデータ (${fileName}) を読み込み中...`);
     try {
         await ensureSpreadsheetLibrary();
@@ -263,16 +265,20 @@ async function loadDemoData(fileName, requestedCard) {
         if (!response.ok) throw new Error(`Server responded with ${response.status}`);
 
         const text = await response.text();
+        if (request !== dataRequest) return;
         const jsonData = readDataRows(text, true);
         processData(fileName, jsonData);
         if (requestedCard && !requestedCard.disabled) showAnalysisView(requestedCard.dataset.analysis);
     } catch (error) {
-        console.error(error);
-        showError(`デモデータ (${fileName}) の読み込みに失敗しました。`);
+        if (request !== dataRequest) return;
+        hideLoadingMessage();
+        reportLoadError('デモデータを読み込めませんでした。通信状態を確認してもう一度選んでください。',
+            'Could not load the demo. Check the connection and choose the dataset again.');
     }
 }
 
 function processData(fileName, jsonData) {
+    clearLoadError();
     clearAIAssistPanelContext();
     currentData = jsonData;
 
@@ -314,6 +320,7 @@ function updateFileInfo(fileName, data) {
         </dl>
     `;
     fileInfo.style.display = 'block';
+    document.getElementById('table-demo-tip').hidden = true;
     document.getElementById('go-to-analysis').hidden = false;
 }
 
@@ -381,6 +388,10 @@ function disableCard(card) {
 }
 
 async function showAnalysisView(analysisType) {
+    const version = ++viewVersion;
+    // A pending replacement must not change the data behind an already-open analysis.
+    ++dataRequest;
+    hideLoadingMessage();
     const focusedCard = document.activeElement?.closest?.('.feature-card');
     lastAnalysisTrigger = focusedCard || featureGrid.querySelector(`.feature-card[data-analysis="${CSS.escape(analysisType)}"]`);
     clearAIAssistPanelContext();
@@ -400,8 +411,10 @@ async function showAnalysisView(analysisType) {
         if (activeAnalysisModule?.dispose) activeAnalysisModule.dispose();
         activeAnalysisModule = null;
         await ensureAnalysisDependencies(analysisType);
+        if (version !== viewVersion) return;
         const modulePath = `./analyses/${analysisType}.js`;
         const analysisModule = await import(modulePath);
+        if (version !== viewVersion) return;
         activeAnalysisModule = analysisModule;
         analysisModule.render(analysisContent, currentData, dataCharacteristics);
         mountAnalysisIntro(analysisContent, analysisType);
@@ -411,12 +424,14 @@ async function showAnalysisView(analysisType) {
             heading.focus({ preventScroll: true });
         }
     } catch (error) {
+        if (version !== viewVersion) return;
         console.error(error);
         analysisContent.innerHTML = `<p class="error-message" role="alert">分析機能の読み込みに失敗しました。(${escapeHtml(analysisType)}.js)<br>エラー詳細: ${escapeHtml(error.message)}</p>`;
     }
 }
 
 window.backToHome = () => {
+    ++viewVersion;
     if (activeAnalysisModule?.dispose) activeAnalysisModule.dispose();
     activeAnalysisModule = null;
     clearAIAssistPanelContext();

@@ -149,3 +149,39 @@ test('読込後の情報は小さい画面でも一列に収まり、キーボ�
     await page.click('[data-language-option="en"]');
     assert.equal((await next.innerText()).trim(), 'Choose an analysis');
 });
+
+test('先に選んだデモの応答が遅れても、後から選んだファイルを上書きしない', async t => {
+    const page = await browser.newPage();
+    t.after(() => page.close());
+    await page.goto(base);
+    const delayed = new Promise(resolve => page.route('**/datasets/iris.csv', resolve));
+    await page.click('#load-demo-btn');
+    await page.click('[data-demo="iris.csv"]');
+    const request = await delayed;
+    await upload(page, 'last.csv', Buffer.from('x,y\n1,2\n3,4\n'));
+    const completed = page.waitForEvent('requestfinished', req => req.url().endsWith('/iris.csv'));
+    await request.fulfill({ contentType: 'text/csv', body: 'old,values\nA,B\n' });
+    await completed;
+    // Let the response body and any resulting DOM updates settle.
+    await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+    assert.equal(await page.locator('#main-file-info dd').first().textContent(), 'last.csv');
+    assert.deepEqual(await page.locator('#dataframe-container th').allTextContents(), ['#', 'x', 'y']);
+});
+
+test('空の表を選んだときに、分析対象のファイルを誤認させず、修正後に読み直せる', async t => {
+    const page = await openCsv(t, 'x,y\n1,2\n3,4\n');
+    await page.setViewportSize({ width: 360, height: 770 });
+    const input = page.locator('#main-data-file');
+    const warning = page.locator('#data-load-error');
+    await input.setInputFiles({ name: 'empty.csv', mimeType: 'text/csv', buffer: Buffer.from('x,y\n') });
+    await warning.waitFor({ timeout: 3000 });
+    assert.match(await warning.innerText(), /2行目/);
+    assert.match(await warning.innerText(), /test\.csv/);
+    await page.click('[data-language-option="en"]');
+    assert.match(await warning.innerText(), /test\.csv/);
+    assert.doesNotMatch(await warning.innerText(), /[ぁ-ん]/u);
+    await input.setInputFiles({ name: 'empty.csv', mimeType: 'text/csv', buffer: Buffer.from('x,y\n3,6\n') });
+    await warning.waitFor({ state: 'hidden' });
+    await page.waitForFunction(() => document.querySelector('#main-file-info dd').textContent === 'empty.csv');
+    assert.equal(await input.inputValue(), '');
+});

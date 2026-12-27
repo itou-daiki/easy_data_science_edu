@@ -30,6 +30,7 @@ test('EDAの分布と相関が初回から親要素に収まり、タブを戻�
     for (const [width, tab] of [[390, 'distribution'], [390, 'correlation'], [1280, 'distribution']]) {
         await page.setViewportSize({ width, height: 844 });
         await page.click(`#eda-tab-${tab}`);
+        assert.equal(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0);
         await page.waitForFunction(id => {
             const plot = document.getElementById(id);
             return Math.abs(plot.clientWidth - plot.querySelector('.svg-container')?.clientWidth) <= 1;
@@ -106,6 +107,8 @@ test('表の分析とメディアの入口が分かれ、ファイルがなく�
     t.after(() => p.close());
     await p.goto(process.env.APP_URL || 'http://127.0.0.1:8766/');
     const nav = p.locator('#navigation-section');
+    assert.match(await nav.innerText(), /デモデータ/);
+    assert.match(await nav.innerText(), /CSVは不要/);
     assert.equal(await nav.locator('[data-analysis]').count(), 9);
     assert.equal(await nav.getByRole('button', { name: /回帰モデル比較/ }).count(), 1);
     assert.equal(await nav.getByRole('heading', { name: '表のデータ' }).count(), 1);
@@ -154,4 +157,25 @@ test('回帰と分類の比較表は、いま詳細を開いているモデル�
         assert.equal(await rows.first().locator('td').first().innerText(), '1');
         await p.close();
     }
+});
+
+test('モジュール待機中に戻って別の分析を選んでも、後から前の画面に戻らない', async t => {
+    const page = await browser.newPage();
+    t.after(() => page.close());
+    page.setDefaultTimeout(14000);
+    await page.goto(process.env.APP_URL || 'http://127.0.0.1:8766/');
+    await page.setInputFiles('#main-data-file', path.resolve(__dirname, '../../datasets/regression_demo.csv'));
+    await page.waitForSelector('#go-to-analysis');
+    const delayed = new Promise(resolve => page.route(/\/analyses\/eda\.js(\?|$)/, resolve));
+    await page.click('[data-analysis="eda"]');
+    const request = await delayed;
+    await page.click('.btn-back');
+    await page.click('[data-analysis="preprocessing"]');
+    await page.waitForSelector('#pre-tab-outliers');
+    const restored = page.waitForEvent('requestfinished', r => r.url().includes('/analyses/eda.js'));
+    await request.continue();
+    await restored;
+    await page.evaluate(url => import(url).then(() => new Promise(requestAnimationFrame)), request.request().url());
+    assert.ok(await page.locator('#pre-tab-outliers').isVisible());
+    assert.equal(await page.locator('#eda-tab-distribution').count(), 0);
 });

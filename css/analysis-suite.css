@@ -3,6 +3,9 @@
     grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem clamp(1.5rem, 5vw, 5rem);
 }
 .method-list:first-child { grid-row: span 2; }
+.method-list .input-hint { margin: .65rem 0 0; font-size: .875rem; line-height: 1.65; color: var(--suite-muted); }
+/* Keep the initial fallback width inside the plot during the first tab resize. */
+.eda-tabs .js-plotly-plot { overflow: clip; }
 .method-list h3 {
     color: var(--suite-ink); font: 700 1.05rem/1.5 var(--suite-type);
     padding-bottom: .5rem; border-bottom: 2px solid var(--suite-blue); margin: 0;

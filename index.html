@@ -20,8 +20,8 @@
 
     <!-- Custom CSS -->
     <link rel="stylesheet" href="css/style.css?v=20261226-lab">
-    <link rel="stylesheet" href="css/easy-suite.css?v=20261225-classroom">
-    <link rel="stylesheet" href="css/analysis-suite.css?v=20261226-lab2">
+    <link rel="stylesheet" href="css/easy-suite.css?v=20261227-data">
+    <link rel="stylesheet" href="css/analysis-suite.css?v=20261227-data">
 </head>
 
 <body>
@@ -218,6 +218,7 @@
                     <button class="btn-demo" id="load-demo-btn">デモデータを試す</button>
                 </div>
             </div>
+            <div id="data-load-error" role="alert" data-i18n-ignore hidden></div>
             <div class="data-ready">
                 <div id="main-file-info" class="file-info" style="display: none;"></div>
                 <button type="button" id="go-to-analysis" hidden>
@@ -255,6 +256,7 @@
             <div class="feature-grid">
                 <section class="method-list">
                     <h3 data-i18n-en="Tabular data">表のデータ</h3>
+                    <p id="table-demo-tip" class="input-hint" data-i18n-en="No file? Choose an analysis below to try it with a demo dataset.">手元に表がなくても、下の分析を選ぶとデモデータで試せます。</p>
                     <button type="button" class="feature-card" data-analysis="regression" data-requires="regression">
                         <span class="method-sketch" data-diagram="regression" aria-hidden="true"></span>
                         <span>
@@ -290,6 +292,7 @@
                 </section>
                 <section class="method-list">
                     <h3 data-i18n-en="Images, audio and video">画像・音声・動画</h3>
+                    <p class="input-hint" data-i18n-en="Choose a tool and add your media on the next screen. No CSV file is needed.">CSVは不要です。使う機能を選び、次の画面で画像や音声、動画を用意します。</p>
                     <button type="button" class="feature-card" data-analysis="image_classification" data-requires="none">
                         <span class="method-sketch" data-diagram="image" aria-hidden="true"></span>
                         <span>
@@ -469,9 +472,12 @@
         <!-- Footer -->
         <footer class="footer">
             <div class="footer-content">
-                <p>&copy; 2022-2026 Dit-Lab.(Daiki Ito). All Rights Reserved.</p>
+                <a class="dit-lab-link" href="https://dit-lab.jp/" target="_blank" rel="noopener noreferrer">
+                    <img src="image/dit-lab.png" width="80" height="80" loading="lazy" alt="Dit-Lab">
+                </a>
+                <p>&copy; 2022-2026 Dit-Lab (Daiki Ito). All Rights Reserved.</p>
                 <div class="footer-links">
-                    <a href="https://github.com/itou-daiki/easy_data_science_edu" target="_blank">
+                    <a href="https://github.com/itou-daiki/easy_data_science_edu" target="_blank" rel="noopener noreferrer">
                         <i class="fab fa-github"></i> GitHub
                     </a>
                 </div>
@@ -489,12 +495,12 @@
             "./js/analyses/prediction_mode.js": "./js/analyses/prediction_mode.js?v=20261226",
             "./js/analyses/eda.js": "./js/analyses/eda.js?v=20261226-analysis",
             "./js/analyses/audio_classification.js": "./js/analyses/audio_classification.js?v=20261226-audio",
-            "./js/analyses/model_workflow.js": "./js/analyses/model_workflow.js?v=20261226-lab",
+            "./js/analyses/model_workflow.js": "./js/analyses/model_workflow.js?v=20261227-data",
             "./js/analyses/regression.js": "./js/analyses/regression.js?v=20261226-lab",
             "./js/analyses/classification.js": "./js/analyses/classification.js?v=20261226-lab"
         }}
     </script>
-    <script type="module" src="js/main.js?v=20261226-lab"></script>
+    <script type="module" src="js/main.js?v=20261227-data"></script>
 </body>
 
 </html>

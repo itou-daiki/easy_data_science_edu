@@ -136,6 +136,13 @@ test('確定後はテスト側だけにあったカテゴリも選んで予測�
     await p.selectOption('#pred-1', '北');
     await p.click('#btn-predict');
     assert.match(await p.innerText('#predict-result'), /確定済み/);
+    await p.selectOption('#pred-1', '南');
+    assert.equal(await p.locator('#dl-predict-csv').count(), 0);
+    assert.equal(await p.innerText('#predict-result'), '');
+    await p.click('#btn-predict');
+    assert.match(await p.innerText('#predict-result'), /確定済み/);
+    await p.fill('#pred-0', '80');
+    assert.equal(await p.innerText('#predict-result'), '');
 });
 
 test('ブレンドの予測クラスと表示確率が一致する', async t => {
@@ -150,6 +157,7 @@ test('ブレンドの予測クラスと表示確率が一致する', async t => 
     for (let i = 0; i < 100; i++) inputs.push([20, 1, 2000, 0, 1, 1].map((min, j) => min + Math.floor(next() * [55, 70, 10000, 10, 10, 5][j])));
     for (const values of inputs) {
         for (const [i, value] of values.entries()) await p.fill('#pred-' + i, String(value));
+        if (values === inputs[1]) assert.equal(await p.innerText('#predict-result'), '');
         await p.click('#btn-predict');
         const text = (await p.innerText('#predict-result')).replace(/\s+/g, ' ');
         const [, label, no, yes] = text.match(/モデル\) (\d) .*?確率: 0 ([\d.]+)% 1 ([\d.]+)%/);

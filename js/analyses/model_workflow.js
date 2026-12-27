@@ -163,7 +163,11 @@ export function setPredictor(container, state, predictor) {
     names.forEach((name, i) => {
         if (typed.has(name)) form.querySelector(`#pred-${i}`).value = typed.get(name);
     });
-    container.querySelector('#predict-result').replaceChildren();
+    const output = container.querySelector('#predict-result');
+    output.replaceChildren();
+    // The point estimate, chart and CSV describe only the exact values used.
+    form.oninput = () => output.replaceChildren();
+    output.setAttribute('role', 'status');
 }
 
 /** Read the active form. Categorical values stay strings. */
