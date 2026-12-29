@@ -2,14 +2,14 @@
 // 分類モデル比較 (AutoML) Module
 // PyCaret-style: setup → compare_models (CV) → tune_model → predict_model
 // ==========================================
-import { createSelect, createVariableChips, createStepIndicator, createBeginnerGuide, escapeHtml, formatNumber, renderClassificationCurve, renderConfusionMatrix, renderROCCurve, renderFeatureImportance, createMetricCard, renderPermutationImportance, renderPDP, renderLearningCurve, renderSHAPSummary, renderSHAPBeeswarm, renderSHAPWaterfall, toCSV, downloadCSV, createDownloadButton, makeExportFileName, renderDataPreview, renderSummaryStatistics, downloadJSON, serializeModel, makeModelFileName } from '../utils.js';
-import { MODEL_STEPS as STEPS, markModelDetail, modelDataOverview, comparisonForAI, summarizeCv, showSetupError, validateFolds, requireSuccessfulModel, comparisonGap, comparisonTable, readRevealHistory, revealHoldout, testStatus, renderHoldoutPanel, activePipeline, predictFeatureNames, setPredictor, collectPredictInputs } from './model_workflow.js';
-import { mountTestCases } from './test_cases.js';
+import { createSelect, createStepIndicator, createBeginnerGuide, escapeHtml, formatNumber, renderClassificationCurve, renderConfusionMatrix, renderROCCurve, renderFeatureImportance, createMetricCard, renderPermutationImportance, renderPDP, renderLearningCurve, renderSHAPSummary, renderSHAPBeeswarm, renderSHAPWaterfall, toCSV, downloadCSV, createDownloadButton, makeExportFileName, renderDataPreview, renderSummaryStatistics, downloadJSON, serializeModel, makeModelFileName } from '../utils.js';
+import { MODEL_STEPS as STEPS, featureSelectionFor, trainingMissingSummary, markModelDetail, modelDataOverview, comparisonForAI, summarizeCv, showSetupError, validateFolds, requireSuccessfulModel, comparisonGap, comparisonTable, readRevealHistory, revealHoldout, testStatus, renderHoldoutPanel, activePipeline, predictFeatureNames, setPredictor, collectPredictInputs } from './model_workflow.js?v=20261229-compare';
+import { mountTestCases } from './test_cases.js?v=20261229-compare';
 import { tr } from '../i18n.js';
-import { buildAnalysisContext, renderAIAssistPanel } from '../ai_assistant.js';
+import { buildAnalysisContext, renderAIAssistPanel } from '../ai_assistant.js?v=20261229-compare';
 import { buildAnalysisQualityReport, getAnalysisQualityNotes, renderAnalysisQualityPanel } from '../analysis_quality.js';
 import { kernelSHAP, shapSummary } from '../ml/shap.js';
-import { prepareTrainTestFeatures, prepareTrainValidationFeatures } from '../ml/preprocessing.js?v=20261229-cases';
+import { prepareTrainTestFeatures, prepareTrainValidationFeatures } from '../ml/preprocessing.js?v=20261229-compare';
 import { StratifiedKFold, crossValidateWithPreprocessing, gridSearchWithPreprocessing, permutationImportance, learningCurveWithPreprocessing } from '../ml/model_selection.js';
 import { accuracy, precisionScore, recallScore, f1Score, confusionMatrix, logLoss, rocAucScore, multiclassRocAucScore, averagePrecisionScore, matthewsCorrelationCoefficient, bootstrapMetricInterval } from '../ml/metrics.js';
 import { LogisticRegression } from '../ml/classification/logistic.js';
@@ -142,10 +142,10 @@ export function render(container, data, characteristics) {
                 </div>
                 <div id="positive-class-wrapper" style="display: none;">
                     <label for="positive-class-select" style="font-weight: 600; display: block; margin-bottom: 0.5rem;">
-                        陽性クラス（PR/AP）:
+                        <span data-i18n-en="Class to detect (positive class)">見つけたいクラス（陽性）</span>
                     </label>
                     <select id="positive-class-select" class="form-select"></select>
-                    <p style="color: var(--text-secondary); font-size: 0.8rem; margin-top: 0.4rem;">二値分類では少数クラスを初期選択します。</p>
+                    <p style="color: var(--text-secondary); font-size: 0.8rem; margin-top: 0.4rem;" data-i18n-en="The less frequent class is selected by default. Missing this class counts as a miss.">初期設定は少数クラスです。このクラスを見つけられなかった件数を「見逃し」と数えます。</p>
                 </div>
                 <div>
                     <label for="test-size-select" style="font-weight: 600; display: block; margin-bottom: 0.5rem;">
@@ -188,6 +188,7 @@ export function render(container, data, characteristics) {
                 <label style="font-weight: 600; display: block; margin-bottom: 0.5rem;">
                     使用する特徴量（数値・カテゴリ変数）:
                 </label>
+                <p class="feature-hint" data-i18n-en="Keep only information available when predicting. Exclude IDs and columns derived from the answer.">予測する時点で分かる列だけを選びます。IDや答えから計算した列は外しましょう。</p>
                 <div id="feature-chips"></div>
             </div>
             <p id="cls-next-step-status" class="beginner-next-status" role="status" aria-live="polite" data-i18n-en="First, choose one target variable.">まず目的変数を1つ選んでください。</p>
@@ -215,6 +216,7 @@ export function render(container, data, characteristics) {
     const btnCompare = container.querySelector('#btn-compare');
     const featureSelection = container.querySelector('#feature-selection');
     const featureChips = container.querySelector('#feature-chips');
+    const updateFeatures = featureSelectionFor(featureChips);
     const targetInfo = container.querySelector('#target-info');
     const positiveClassWrapper = container.querySelector('#positive-class-wrapper');
     const positiveClassSelect = container.querySelector('#positive-class-select');
@@ -243,9 +245,11 @@ export function render(container, data, characteristics) {
         targetInfo.textContent = `クラス数: ${unique.length} (${unique.slice(0, 5).join(', ')}${unique.length > 5 ? '...' : ''})`;
         if (unique.length === 2) {
             const counts = new Map(unique.map(value => [value, values.filter(item => item === value).length]));
+            const previous = positiveClassSelect.dataset.target === target ? positiveClassSelect.value : null;
+            positiveClassSelect.dataset.target = target;
             const minority = [...unique].sort((a, b) => counts.get(a) - counts.get(b))[0];
             positiveClassSelect.innerHTML = unique.map(value =>
-                `<option value="${_escapeHtml(String(value))}" ${value === minority ? 'selected' : ''} data-i18n-ignore>${_escapeHtml(String(value))}</option>`
+                `<option value="${_escapeHtml(String(value))}" ${String(value) === (previous ?? String(minority)) ? 'selected' : ''} data-i18n-ignore>${_escapeHtml(String(value))}</option>`
             ).join('');
             positiveClassWrapper.style.display = 'block';
         } else {
@@ -278,7 +282,7 @@ export function render(container, data, characteristics) {
             return;
         }
 
-        featureChips.innerHTML = createVariableChips('feature', features, features);
+        updateFeatures(features);
         featureSelection.style.display = 'block';
         btnCompare.disabled = false;
         btnCompare.removeAttribute('title');
@@ -324,7 +328,7 @@ async function runComparison(container, data, characteristics) {
     const selectedFeatures = Array.from(container.querySelectorAll('#feature-chips input:checked')).map(cb => cb.value);
 
     if (selectedFeatures.length === 0) {
-        alert('特徴量を1つ以上選択してください。');
+        showSetupError(container, '特徴量を1つ以上選択してください。');
         return;
     }
 
@@ -412,9 +416,6 @@ async function runComparison(container, data, characteristics) {
         _state.qualityReport = createClassificationQualityReport();
 
         // Compute preprocessing info
-        const missingCount = selectedFeatures.reduce((sum, col) => {
-            return sum + data.filter(row => row[col] == null || row[col] === '').length;
-        }, 0);
         const categoricalCount = encoders ? encoders.size : 0;
         const scalingApplied = scaler !== null;
         const outlierRows = preprocessInfo?.outlierRows || 0;
@@ -439,7 +440,7 @@ async function runComparison(container, data, characteristics) {
                     </div>
                     <div class="preprocess-summary-item">
                         <i class="fas fa-check-circle"></i>
-                        <span>欠損値処理: ${missingCount > 0 ? missingCount + '個を平均値で補完' : '欠損値なし'}</span>
+                        ${trainingMissingSummary(preprocessInfo)}
                     </div>
                     <div class="preprocess-summary-item">
                         <i class="fas fa-check-circle"></i>
@@ -626,7 +627,7 @@ function renderComparisonResults(container, results, yTest, featureNames, classe
 
 function createClassificationQualityReport(result = null) {
     return buildAnalysisQualityReport({
-        data: _state.rawData,
+        data: _state.trainRows,
         characteristics: _state.characteristics,
         task: 'classification',
         targetCol: _state.targetCol,
@@ -652,6 +653,7 @@ function evaluateClassificationHoldout(result) {
     const probabilityMetrics = computeProbabilityMetrics(
         result.model, result.badge, _state.yTest, rawProba, _state.classes, _state.positiveClass
     );
+    result.trainScore = f1Score(_state.yTrain, result.model.predict(_state.XTrain));
     result.yPred = yPred;
     result.yProba = probabilityMetrics.yProba;
     result.acc = accuracy(_state.yTest, yPred);
@@ -752,6 +754,7 @@ function showModelDetail(container, result, yTest, featureNames, classes, classL
             ]
         })}
 
+        ${isRevealed ? '<div class="case-host"></div>' : ''}
         <div class="metrics-grid" style="margin: 1.5rem 0;">
             ${createMetricCard('CV Macro F1', result.cvMean, `${_state.cvFolds}-Fold 前処理込みCV平均`)}
             ${createMetricCard('fold間SD', result.cvStd, 'foldスコアの標準偏差（信頼区間ではない）')}
@@ -759,14 +762,16 @@ function showModelDetail(container, result, yTest, featureNames, classes, classL
         </div>
 
         ${holdoutPanel}
-        ${isRevealed ? '<div class="case-host"></div>' : ''}
 
         ${isRevealed ? renderClassificationPerformanceDiagnostics(result, yTest, classLabels) : ''}
 
         ${renderAnalysisQualityPanel(createClassificationQualityReport(result), { title: '評価信頼性チェック', maxItems: 10 })}
 
         ${isRevealed ? `<div class="evaluation-plots">
-            <div id="confusion-matrix-plot"></div>
+            <div>
+                <p class="matrix-guide" data-i18n-en="Rows show the actual class and columns the prediction. Select a cell to inspect those cases.">混同行列の行は実際のクラス、列は予測です。マスを選ぶと該当する行を確認できます。</p>
+                <div id="confusion-matrix-plot"></div>
+            </div>
             ${result.auc != null ? '<div id="roc-curve-plot"></div>' : '<div></div>'}
             ${result.ap != null ? '<div id="pr-curve-plot"></div>' : ''}
         </div>` : ''}
@@ -901,11 +906,15 @@ function showModelDetail(container, result, yTest, featureNames, classes, classL
             <div id="predict-result" style="margin-top: 1rem;"></div>
         </div>
     `;
-    if (isRevealed) mountTestCases(evalContent.querySelector('.case-host'), _state, result);
+    const showPair = isRevealed && mountTestCases(evalContent.querySelector('.case-host'), _state, result);
     setPredictor(container, _state, result.finalized ?? { model: result.model, label: result.name });
 
     if (isRevealed && result.cm) {
         renderConfusionMatrix('confusion-matrix-plot', result.cm, classLabels);
+        evalContent.querySelector('#confusion-matrix-plot').on('plotly_click', event => {
+            const cell = event.points[0]?.pointNumber;
+            if (Array.isArray(cell)) showPair(cell[0], cell[1]);
+        });
     }
 
     if (isRevealed && result.auc != null && result.yProba && classes.length === 2) {
@@ -988,8 +997,9 @@ function showModelDetail(container, result, yTest, featureNames, classes, classL
                 cvFolds: _state.cvFolds,
                 trainRows: _state.XTrain?.length || 0,
                 testRows: _state.XTest?.length || 0,
-                featureCount: featureNames.length,
-                features: featureNames,
+                // One-hot column names contain raw category values.
+                featureCount: _state.preprocessor.inputFeatureNames.length,
+                features: _state.preprocessor.inputFeatureNames,
                 cvF1Mean: result.cvMean,
                 cvF1Std: result.cvStd,
                 holdoutStatus: otherTest ? '別モデルで開示済み（この候補はCVのみ）'

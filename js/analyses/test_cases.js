@@ -1,3 +1,109 @@
+import { escapeHtml, formatNumber } from '../utils.js';
+
+const bilingual = (ja, en) =>
+    `<span data-i18n-en="${escapeHtml(en)}">${escapeHtml(ja)}</span>`;
+
+function classificationComparison(state, result, labels) {
+    const { classes, yTest, positiveClass } = state;
+    const { cm, baseline } = result;
+    const correct = cm.reduce((sum, row, i) => sum + row[i], 0);
+    const baseCorrect = yTest.filter(y => y === baseline.majorityClass).length;
+    const majority = labels.get(baseline.majorityClass);
+    const p = classes.indexOf(positiveClass);
+    const binary = classes.length === 2 && p >= 0;
+    const n = 1 - p;
+    const positives = binary ? cm[p][p] + cm[p][n] : 0;
+    const alwaysPositive = baseline.majorityClass === positiveClass;
+    const errorCell = (key, count) => count
+        ? `<td><button type="button" id="count-${key}" aria-labelledby="label-${key} count-${key}" data-error="${key}">${count}</button></td>`
+        : '<td>0</td>';
+    return `
+        <p>${bilingual(`基準では、訓練データで最も多い「${majority}」を全件の予測に使います。`,
+            `The baseline always predicts “${majority}”, the most frequent training class.`)}</p>
+        <table>
+            <thead><tr><th scope="col">${bilingual('予測方法', 'Method')}</th><th scope="col">${bilingual('正解', 'Correct')}</th>
+            ${binary ? `<th scope="col" id="label-miss">${bilingual('見逃し', 'Misses')}<small data-i18n-ignore>${escapeHtml(labels.get(classes[p]))} → ${escapeHtml(labels.get(classes[n]))}</small></th>
+                <th scope="col" id="label-false">${bilingual('誤警報', 'False alarms')}<small data-i18n-ignore>${escapeHtml(labels.get(classes[n]))} → ${escapeHtml(labels.get(classes[p]))}</small></th>`
+                : `<th scope="col">${bilingual('誤判定', 'Incorrect')}</th>`}</tr></thead>
+            <tbody>
+                <tr><th scope="row">${bilingual('基準', 'Baseline')}</th><td>${baseCorrect}</td>
+                    ${binary ? `<td>${alwaysPositive ? 0 : positives}</td><td>${alwaysPositive ? yTest.length - positives : 0}</td>`
+                        : `<td>${yTest.length - baseCorrect}</td>`}</tr>
+                <tr><th scope="row">${result.badge === 'KNN' ? bilingual(result.name, 'KNN') : escapeHtml(result.name)}</th><td>${correct}</td>
+                    ${binary ? errorCell('miss', cm[p][n]) + errorCell('false', cm[n][p]) : `<td>${yTest.length - correct}</td>`}</tr>
+            </tbody>
+        </table>
+        <p>${binary
+            ? bilingual(`実際に「${labels.get(positiveClass)}」だった${positives}件のうち、何件を見つけ、何件を見逃しましたか。`,
+                `Of the ${positives} actual “${labels.get(positiveClass)}” cases, how many did the model find or miss?`)
+            : bilingual('どのクラス同士を取り違えましたか。', 'Which classes were confused?')}</p>`;
+}
+
+// Only explicit units, never infer a currency or treat e.g. "(tax included)" as a unit.
+export function targetUnit(target) {
+    return String(target).match(/[（(]\s*(万円|千円|億円|円|点|分|秒|時間|日|回|歳|人|個|件|年|㎡|m²|cm|mm|km|m|kg|g|℃|%|％)\s*[）)]\s*$/u)?.[1] ?? '';
+}
+
+function regressionComparison(state, result) {
+    const { baseline, mae, rmse } = result;
+    const unit = targetUnit(state.targetCol);
+    const difference = baseline.mae - mae;
+    const amount = formatNumber(Math.abs(difference)) + unit;
+    const change = difference === 0
+        ? bilingual('平均絶対誤差は基準と同じです。', 'The mean absolute error matches the baseline.')
+        : bilingual(`平均絶対誤差は基準より${amount}${difference > 0 ? '小さく' : '大きく'}なりました。`,
+            `The mean absolute error is ${amount} ${difference > 0 ? 'lower' : 'higher'} than the baseline.`);
+    return `
+        <p>${bilingual(`基準はどの行にも訓練データの平均（${formatNumber(baseline.prediction)}${unit}）を使います。`,
+            `The baseline predicts the training mean (${formatNumber(baseline.prediction)}${unit}) for every row.`)}</p>
+        <table>
+            <thead><tr><th scope="col">${bilingual('予測方法', 'Method')}</th>
+                <th scope="col">MAE</th><th scope="col">RMSE</th></tr></thead>
+            <tbody>
+                <tr><th scope="row">${bilingual('基準', 'Baseline')}</th><td>${formatNumber(baseline.mae)}</td><td>${formatNumber(baseline.rmse)}</td></tr>
+                <tr><th scope="row">${result.badge === 'KNN' ? bilingual(result.name, 'KNN') : escapeHtml(result.name)}</th><td>${formatNumber(mae)}</td><td>${formatNumber(rmse)}</td></tr>
+            </tbody>
+        </table>
+        <p>${bilingual(`MAE・RMSE・残差の単位は${unit || '目的変数と同じ'}です。`,
+            `MAE, RMSE and residuals use ${unit || 'the target’s unit'}.`)} <strong>${change}</strong></p>
+        <p>${bilingual('最も外れた行では、実際よりどれだけ高く、または低く予測しましたか。', 'For the largest miss, how far above or below the actual value was the prediction?')}</p>`;
+}
+
+function unknownCategories({ preprocessInfo }) {
+    const unknowns = preprocessInfo.unknownCategories.map(({name, count}) =>
+        bilingual(`「${name}」${count}件`, `“${name}” (${count})`));
+    if (!unknowns.length) return '';
+    return `<p class="unknown-cases"><strong>${bilingual('訓練になかったカテゴリ', 'Categories unseen in training')}</strong>　${unknowns.join(' / ')}<br>
+        ${bilingual('該当する列の One-Hot 表現は標準化前にすべて0です。「一緒に見る入力列」で値と誤りを確かめましょう。',
+            'The corresponding one-hot columns were all zero before scaling. Compare the original input with the errors below.')}</p>`;
+}
+
+function scoreCheck(result, classification) {
+    const metric = classification ? 'Macro F1' : 'R²';
+    const train = formatNumber(result.trainScore);
+    const cv = formatNumber(result.cvMean);
+    const test = formatNumber(classification ? result.f1 : result.r2);
+    return `<div class="score-check">
+        <strong>${bilingual(`${metric}　訓練 ${train} ／ CV ${cv} ／ 最終テスト ${test}`,
+            `${metric}　Training ${train} / CV ${cv} / Final test ${test}`)}</strong>
+        ${bilingual('訓練だけで高いときは過学習を疑います。最終テストで下がったときは、時期やグループの違いも確かめましょう。',
+            'A high score only on training data can signal overfitting. If the final score drops, also check for differences across times or groups.')}
+    </div>`;
+}
+
+function mountComparison(host, state, result, labels) {
+    const region = document.createElement('section');
+    region.className = 'holdout-comparison';
+    const count = state.yTest.length;
+    region.innerHTML = `
+        <h4><span data-i18n-ignore>${escapeHtml(state.targetCol)}</span>　${bilingual(
+            `最終テスト${count}件で基準と比べる${state.previousReveal ? '（参考値）' : ''}`,
+            `Compare with the baseline on ${count} test cases${state.previousReveal ? ' (previously revealed)' : ''}`)}</h4>
+        ${labels ? classificationComparison(state, result, labels) : regressionComparison(state, result)}
+        ${unknownCategories(state)}`;
+    host.append(region);
+}
+
 // Read-only drill-down on predictions already computed by the selected holdout model.
 // No model fitting, threshold optimization, uploads or persistence here.
 export function mountTestCases(host, state, result) {
@@ -12,6 +118,9 @@ export function mountTestCases(host, state, result) {
     });
     if (!classification) rows.sort((a,b) => Math.abs(b.residual) - Math.abs(a.residual));
 
+    mountComparison(host, state, result, labels);
+    const unit = !classification && targetUnit(state.targetCol);
+    const unitHint = unit ? '（' + unit + '）' : '';
     const panel = document.createElement('details');
     panel.className = 'test-cases ' + (classification ? 'case-classification' : 'case-regression');
     panel.innerHTML = `
@@ -23,7 +132,7 @@ export function mountTestCases(host, state, result) {
         <div class="case-filters">
             ${classification
                 ? '<label><span data-i18n-en="Actual → predicted">実際 → 予測</span><select class="case-filter"><option value="errors" data-i18n-en="All mistakes">誤判定のみ</option><option value="all" data-i18n-en="All test cases">正解も含める</option></select></label>'
-                : '<label><span data-i18n-en="Show absolute errors greater than">誤差の絶対値が次の値を超える行</span><input class="case-filter" type="number" min="0" step="any"><small data-i18n-en="Leave blank to show all. Filter uses unrounded values.">空欄で全件。丸める前の値で判定します。</small></label>'}
+                : `<label>${bilingual('誤差の絶対値が次の値を超える行' + unitHint, 'Show absolute errors greater than' + unitHint)}<input class="case-filter" type="number" min="0" step="any"><small data-i18n-en="Leave blank to show all. Filter uses unrounded values.">空欄で全件。丸める前の値で判定します。</small></label>`}
             <label><span data-i18n-en="Compare an input column">一緒に見る入力列</span><select class="case-column"><option value="" data-i18n-en="None">表示しない</option></select></label>
         </div>
         <p role="status"></p>
@@ -50,7 +159,7 @@ export function mountTestCases(host, state, result) {
     if (classification) {
         const directions = new Map();
         for (const {actual, predicted} of rows) {
-            if (actual !== predicted) directions.set(JSON.stringify([actual,predicted]),
+            directions.set(JSON.stringify([actual,predicted]),
                 labels.get(actual)+' → '+labels.get(predicted));
         }
         for (const [key, text] of directions) option(filter,text,key);
@@ -114,4 +223,27 @@ export function mountTestCases(host, state, result) {
     next.onclick = () => { start += size; paint(); };
     panel.addEventListener('toggle', () => { if (panel.open) refresh(); });
     host.append(panel);
+    host.insertAdjacentHTML('beforeend', scoreCheck(result, classification));
+    if (!classification) return;
+
+    // The matrix and the keyboard-accessible table use the same class order.
+    const showPair = (i, j) => {
+        const actual = classes[i], predicted = classes[j];
+        if (!labels.has(actual) || !labels.has(predicted)) return;
+        const key = JSON.stringify([actual, predicted]);
+        if (![...filter.options].some(item => item.value === key)) {
+            option(filter, labels.get(actual) + ' → ' + labels.get(predicted), key);
+        }
+        filter.value = key;
+        panel.open = true;
+        refresh();
+        filter.focus({ preventScroll: true });
+        panel.scrollIntoView({ block: 'start' });
+    };
+    const positive = classes.indexOf(state.positiveClass);
+    host.querySelectorAll('[data-error]').forEach(button => {
+        button.onclick = () => button.dataset.error === 'miss'
+            ? showPair(positive, 1 - positive) : showPair(1 - positive, positive);
+    });
+    return showPair;
 }

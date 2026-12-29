@@ -2,14 +2,14 @@
 // 回帰モデル比較 (AutoML) Module
 // PyCaret-style: setup → compare_models (CV) → tune_model → predict_model
 // ==========================================
-import { createSelect, createVariableChips, createStepIndicator, createBeginnerGuide, formatNumber, renderPlot, renderActualVsPredicted, renderResidualPlot, renderFeatureImportance, createMetricCard, renderPermutationImportance, renderPDP, renderLearningCurve, renderSHAPSummary, renderSHAPBeeswarm, renderSHAPWaterfall, toCSV, downloadCSV, createDownloadButton, makeExportFileName, renderDataPreview, renderSummaryStatistics, downloadJSON, serializeModel, makeModelFileName } from '../utils.js';
-import { MODEL_STEPS as STEPS, markModelDetail, modelDataOverview, comparisonForAI, summarizeCv, showSetupError, validateFolds, requireSuccessfulModel, comparisonGap, comparisonTable, readRevealHistory, revealHoldout, testStatus, renderHoldoutPanel, activePipeline, predictFeatureNames, setPredictor, collectPredictInputs } from './model_workflow.js';
-import { mountTestCases } from './test_cases.js';
+import { createSelect, createStepIndicator, createBeginnerGuide, formatNumber, renderPlot, renderActualVsPredicted, renderResidualPlot, renderFeatureImportance, createMetricCard, renderPermutationImportance, renderPDP, renderLearningCurve, renderSHAPSummary, renderSHAPBeeswarm, renderSHAPWaterfall, toCSV, downloadCSV, createDownloadButton, makeExportFileName, renderDataPreview, renderSummaryStatistics, downloadJSON, serializeModel, makeModelFileName } from '../utils.js';
+import { MODEL_STEPS as STEPS, featureSelectionFor, trainingMissingSummary, markModelDetail, modelDataOverview, comparisonForAI, summarizeCv, showSetupError, validateFolds, requireSuccessfulModel, comparisonGap, comparisonTable, readRevealHistory, revealHoldout, testStatus, renderHoldoutPanel, activePipeline, predictFeatureNames, setPredictor, collectPredictInputs } from './model_workflow.js?v=20261229-compare';
+import { mountTestCases, targetUnit } from './test_cases.js?v=20261229-compare';
 import { tr } from '../i18n.js';
-import { buildAnalysisContext, renderAIAssistPanel } from '../ai_assistant.js';
+import { buildAnalysisContext, renderAIAssistPanel } from '../ai_assistant.js?v=20261229-compare';
 import { buildAnalysisQualityReport, getAnalysisQualityNotes, renderAnalysisQualityPanel } from '../analysis_quality.js';
 import { linearSHAP, kernelSHAP, shapSummary } from '../ml/shap.js';
-import { prepareTrainTestFeatures, prepareTrainValidationFeatures } from '../ml/preprocessing.js?v=20261229-cases';
+import { prepareTrainTestFeatures, prepareTrainValidationFeatures } from '../ml/preprocessing.js?v=20261229-compare';
 import { KFold, crossValidateWithPreprocessing, gridSearchWithPreprocessing, permutationImportance, learningCurveWithPreprocessing } from '../ml/model_selection.js';
 import { meanAbsoluteError, meanSquaredError, rootMeanSquaredError, rSquared, adjustedRSquared, bootstrapMetricInterval } from '../ml/metrics.js';
 import { LinearRegression } from '../ml/regression/linear.js';
@@ -132,6 +132,7 @@ export function render(container, data, characteristics) {
                 <label style="font-weight: 600; display: block; margin-bottom: 0.5rem;">
                     使用する特徴量（チェックを外すと除外）:
                 </label>
+                <p class="feature-hint" data-i18n-en="Keep only information available when predicting. Exclude IDs and columns derived from the answer.">予測する時点で分かる列だけを選びます。IDや答えから計算した列は外しましょう。</p>
                 <div id="feature-chips"></div>
             </div>
             <p id="reg-next-step-status" class="beginner-next-status" role="status" aria-live="polite" data-i18n-en="First, choose one target variable.">まず目的変数を1つ選んでください。</p>
@@ -159,6 +160,7 @@ export function render(container, data, characteristics) {
     const btnCompare = container.querySelector('#btn-compare');
     const featureSelection = container.querySelector('#feature-selection');
     const featureChips = container.querySelector('#feature-chips');
+    const updateFeatures = featureSelectionFor(featureChips);
     const splitStrategySelect = container.querySelector('#split-strategy-select');
     const splitColumnWrapper = container.querySelector('#split-column-wrapper');
     const splitColumnLabel = container.querySelector('#split-column-label');
@@ -193,7 +195,7 @@ export function render(container, data, characteristics) {
         }
         const splitColumn = strategy === 'random' ? null : splitColumnSelect.value;
         const features = allCols.filter(c => c !== target && c !== splitColumn);
-        featureChips.innerHTML = createVariableChips('feature', features, features);
+        updateFeatures(features);
         featureSelection.style.display = 'block';
         btnCompare.disabled = false;
         btnCompare.removeAttribute('title');
@@ -238,7 +240,7 @@ async function runComparison(container, data, characteristics) {
     const selectedFeatures = Array.from(container.querySelectorAll('#feature-chips input:checked')).map(cb => cb.value);
 
     if (selectedFeatures.length === 0) {
-        alert('特徴量を1つ以上選択してください。');
+        showSetupError(container, '特徴量を1つ以上選択してください。');
         return;
     }
 
@@ -310,9 +312,6 @@ async function runComparison(container, data, characteristics) {
         _state.qualityReport = createRegressionQualityReport();
 
         // Compute preprocessing info
-        const missingCount = selectedFeatures.reduce((sum, col) => {
-            return sum + data.filter(row => row[col] == null || row[col] === '').length;
-        }, 0);
         const categoricalCount = encoders ? encoders.size : 0;
         const scalingApplied = scaler !== null;
         const outlierRows = preprocessInfo?.outlierRows || 0;
@@ -336,7 +335,7 @@ async function runComparison(container, data, characteristics) {
                     </div>
                     <div class="preprocess-summary-item">
                         <i class="fas fa-check-circle"></i>
-                        <span>欠損値処理: ${missingCount > 0 ? missingCount + '個を平均値で補完' : '欠損値なし'}</span>
+                        ${trainingMissingSummary(preprocessInfo)}
                     </div>
                     <div class="preprocess-summary-item">
                         <i class="fas fa-check-circle"></i>
@@ -519,7 +518,7 @@ function renderComparisonResults(container, results, yTest, featureNames, select
 
 function createRegressionQualityReport(result = null) {
     return buildAnalysisQualityReport({
-        data: _state.rawData,
+        data: _state.trainRows,
         characteristics: _state.characteristics,
         task: 'regression',
         targetCol: _state.targetCol,
@@ -541,6 +540,7 @@ function createRegressionQualityReport(result = null) {
 function evaluateRegressionHoldout(result) {
     if (result.holdoutEvaluated) return;
     const yPred = result.model.predict(_state.XTest);
+    result.trainScore = rSquared(_state.yTrain, result.model.predict(_state.XTrain));
     result.yPred = yPred;
     result.mae = meanAbsoluteError(_state.yTest, yPred);
     result.mse = meanSquaredError(_state.yTest, yPred);
@@ -627,6 +627,7 @@ function showModelDetail(container, result, yTest, featureNames) {
             ]
         })}
 
+        ${isRevealed ? '<div class="case-host"></div>' : ''}
         <div class="metrics-grid" style="margin: 1.5rem 0;">
             ${createMetricCard('CV R²', result.cvMean, `${_state.cvFolds}-Fold 前処理込みCV平均`)}
             ${createMetricCard('fold間SD', result.cvStd, 'foldスコアの標準偏差（信頼区間ではない）')}
@@ -634,7 +635,6 @@ function showModelDetail(container, result, yTest, featureNames) {
         </div>
 
         ${holdoutPanel}
-        ${isRevealed ? '<div class="case-host"></div>' : ''}
 
         ${isRevealed ? renderRegressionPerformanceDiagnostics(result, yTest) : ''}
 
@@ -849,8 +849,9 @@ function showModelDetail(container, result, yTest, featureNames) {
                 cvFolds: _state.cvFolds,
                 trainRows: _state.XTrain?.length || 0,
                 testRows: _state.XTest?.length || 0,
-                featureCount: featureNames.length,
-                features: featureNames,
+                // One-hot column names contain raw category values.
+                featureCount: _state.preprocessor.inputFeatureNames.length,
+                features: _state.preprocessor.inputFeatureNames,
                 cvR2Mean: result.cvMean,
                 cvR2Std: result.cvStd,
                 holdoutStatus: otherTest ? '別モデルで開示済み（この候補はCVのみ）'
@@ -1746,10 +1747,10 @@ function runPredictModel(container) {
         container.querySelector('.step-indicator').outerHTML = createStepIndicator(STEPS, 4);
 
         predictResult.innerHTML = `
-            <div style="background: white; padding: 1.5rem; border-radius: 8px; text-align: center;">
+            <div class="regression-prediction">
                 <p style="font-size: 0.9rem; color: var(--text-secondary);">予測結果 (${_escapeHtml(modelLabel)})</p>
-                <p style="font-size: 2.5rem; font-weight: 700; color: #2563eb; margin: 0.5rem 0;">
-                    ${formatNumber(prediction[0], 4)}
+                <p class="estimate">
+                    ${formatNumber(prediction[0], 4)}<small data-i18n-ignore>${targetUnit(_state.targetCol)}</small>
                 </p>
                 <p style="font-size: 0.85rem; color: var(--text-secondary);">
                     目的変数: ${_escapeHtml(_state.targetCol)}

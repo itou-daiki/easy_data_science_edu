@@ -4,9 +4,9 @@
 import { getLanguage, LANGUAGE_CHANGE_EVENT, tr } from './i18n.js';
 import { createBeginnerGuide } from './utils.js';
 import { isNumericCell } from './data_input.js';
-import { preparePrivateContext, buildMaskedCsv } from './ai_privacy.js';
+import { preparePrivateContext, buildMaskedCsv } from './ai_privacy.js?v=20261229-compare';
 import { unsupportedMetrics } from './ai_evidence.js';
-import { panelMarkup } from './ai_panel.js';
+import { panelMarkup } from './ai_panel.js?v=20261229-compare';
 import { copyTextToClipboard, openChatGPT } from './chatgpt_handoff.js';
 
 const directAllowed = ['localhost', '127.0.0.1', '::1', '[::1]'].includes(globalThis.location?.hostname)
@@ -193,6 +193,14 @@ export function setupAIAssistSettingsUI() {
         }
     };
     toggle.addEventListener('click', () => expand(content.hidden));
+    // WebKit may leave focus on the document after clicking a panel control.
+    document.addEventListener('keydown', event => {
+        if (event.key !== 'Escape' || event.defaultPrevented || panelCollapsed) return;
+        const panel = byId('ai-assist-floating-panel');
+        if (!panel || (event.target !== document.body && !panel.contains(event.target))) return;
+        event.preventDefault();
+        byId('ai-assist-close').click();
+    });
     section.addEventListener('keydown', event => {
         if (event.key === 'Escape' && !content.hidden) {
             expand(false);
@@ -300,7 +308,9 @@ export function renderAIAssistPanel({
     (document.getElementById('analysis-header') || document.body).appendChild(panel);
     const el = id => panel.querySelector('#' + id);
     const toggle = el('ai-assist-toggle');
+    let resetSharing;
     const setCollapsed = collapsed => {
+        if (collapsed) resetSharing?.();
         panelCollapsed = collapsed;
         panel.classList.toggle('collapsed', collapsed);
         el('ai-assist-panel-body').hidden = collapsed;
@@ -315,13 +325,6 @@ export function renderAIAssistPanel({
     };
     setCollapsed(panelCollapsed);
     toggle.onclick = () => setCollapsed(!panelCollapsed);
-    panel.onkeydown = event => {
-        if (event.key === 'Escape' && !panelCollapsed) {
-            event.preventDefault();
-            setCollapsed(true);
-            toggle.focus();
-        }
-    };
     el('ai-assist-close').onclick = () => {
         setCollapsed(true);
         toggle.focus({ preventScroll: true });
@@ -369,7 +372,14 @@ export function renderAIAssistPanel({
         confirmation.closest('label').hidden = !ready || (!raw.checked && !hasKey);
         confirmation.disabled = busy;
         open.disabled = locked || (raw.checked && !confirmation.checked);
-        copy.disabled = locked;
+        copy.disabled = open.disabled;
+        const count = raw.checked ? Math.min(context.preview.length, MAX_PREVIEW_ROWS) : 0;
+        const rows = el('ai-row-count');
+        rows.hidden = !ready;
+        rows.textContent = count ? aiText(
+            `原データ（マスク済み）　ChatGPT は先頭${Math.min(count, 5)}行、${hasKey ? 'コピー・Gemini' : 'コピー'}は先頭${count}行`,
+            `Masked data　ChatGPT includes the first ${Math.min(count, 5)} rows, ${hasKey ? 'copy and Gemini' : 'copy'} up to ${count} rows.`
+        ) : aiText('原データ 0行。列名・クラス名・集計結果は含まれます。', '0 sample rows. Column names, class labels and summaries may be included.');
         download.disabled = !source?.data?.length || busy;
         reset.disabled = busy || !chatHistory.length;
         if (!hasKey) return;
@@ -392,6 +402,14 @@ export function renderAIAssistPanel({
         if (input) input.value = '';
         showContext();
         update();
+    };
+    resetSharing = () => {
+        confirmation.checked = false;
+        if (raw.checked) {
+            if (busy) cancel.click();
+            raw.checked = settings.includePreview = false;
+            resetHistory();
+        } else update();
     };
     reset.onclick = resetHistory;
     level.value = settings.level;

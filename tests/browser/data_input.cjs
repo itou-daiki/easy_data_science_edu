@@ -185,3 +185,29 @@ test('空の表を選んだときに、分析対象のファイルを誤認さ�
     await page.waitForFunction(() => document.querySelector('#main-file-info dd').textContent === 'empty.csv');
     assert.equal(await input.inputValue(), '');
 });
+
+test('表の貼り付けは確認してから読み込み、失敗時は編集中の表も前のデータも保つ', async t => {
+    const p = await openCsv(t, 'x,y\n1,2\n3,4');
+    await p.setViewportSize({ width: 320, height: 790 });
+    const toggle = p.locator('#paste-data summary');
+    assert.equal(await toggle.count(), 1);
+    await toggle.press('Enter');
+    const box = p.locator('#paste-table');
+    await box.fill('grp\tx\ty\tcode');
+    await p.click('#import-table');
+    await p.locator('#data-load-error').waitFor();
+    assert.match(await p.innerText('#data-load-error'), /test.csv/);
+    assert.match(await box.inputValue(), /grp/);
+    await box.fill('grp\tx\ty\tcode\nA\t1\t\t01\nB\t2\t20\t1\nA\t3\t30\t01\nB\t4\t40\t1');
+    assert.match(await p.innerText('#main-file-info'), /test.csv/);
+    await p.click('#import-table');
+    await p.locator('#data-load-error').waitFor({state: 'hidden'});
+    await checkImportedRows(p);
+    assert.equal(await box.inputValue(), '');
+    assert.equal(await p.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0);
+    await toggle.press('Enter');
+    await box.fill('x,y\n1,3\n2,4');
+    await p.click('#import-table');
+    await box.waitFor({state: 'hidden'});
+    assert.deepEqual(await p.locator('#dataframe-container th').allTextContents(), ['#', 'x', 'y']);
+});

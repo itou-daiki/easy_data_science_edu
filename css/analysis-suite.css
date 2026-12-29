@@ -341,3 +341,55 @@ summary.beginner-guide-heading::after {
     .test-cases td[data-feature]::before { content: attr(data-feature) "　"; }
     .test-cases nav:not([hidden]) { gap: .4rem; }
 }
+
+/* Compare predictions on exactly the same test rows. */
+.feature-hint, .matrix-guide { margin: .35rem 0 .7rem; font-size: .94rem; color: var(--suite-muted); }
+.holdout-comparison {
+    margin-block: 1.4rem .75rem; max-width: 48rem; color: var(--suite-ink);
+    font: 400 1rem/1.65 var(--suite-type); overflow-wrap: anywhere;
+}
+#analysis-content .holdout-comparison h4 { font: 700 1.15rem/1.55 var(--suite-type); margin: 0; }
+.holdout-comparison h4 > span { display: inline-block; max-width: 100%; vertical-align: top; text-wrap: balance; }
+.regression-prediction {
+    container-type: inline-size; text-align: center; background: white;
+    padding: 1.5rem clamp(.5rem, 3vw, 1.5rem); border-radius: 8px;
+}
+.regression-prediction .estimate {
+    margin: .5rem 0; color: var(--suite-blue); font-size: 1.5rem;
+    font-size: clamp(1.125rem, 11.5cqi, 2.5rem); font-weight: 700;
+}
+.holdout-comparison p { margin: .6rem 0; }
+.holdout-comparison table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.holdout-comparison :is(th, td) { padding: .45rem .6rem; text-align: center; white-space: normal; border-bottom: 1px solid var(--suite-rule); }
+.holdout-comparison th:first-child { text-align: left; width: 32%; }
+.holdout-comparison thead { font-size: .92rem; color: var(--suite-muted); }
+.holdout-comparison small { display: block; font-size: .9rem; }
+.holdout-comparison tbody tr:last-child { background: var(--suite-tint); font-weight: 700; }
+.holdout-comparison button {
+    min-width: 44px; min-height: 44px; padding: .35rem .65rem; cursor: pointer; background: white;
+    font: inherit; color: var(--suite-blue); border: 1px solid currentColor; border-radius: 5px;
+}
+.holdout-comparison button:is(:hover,:focus-visible) { background: var(--suite-deep); color: white; }
+.test-cases { scroll-margin-top: 1rem; }
+@media (max-width: 580px) {
+    .holdout-comparison :is(th, td) { padding: .35rem .18rem; font-size: .92rem; }
+    .holdout-comparison th:first-child { width: 27%; }
+}
+
+#paste-data { margin-top: .65rem; color: var(--suite-ink); }
+#paste-data summary { cursor: pointer; padding-block: .6rem; color: var(--suite-blue); font-weight: 700; }
+#paste-data label { display: block; line-height: 1.6; }
+#paste-table {
+    display: block; width: 100%; box-sizing: border-box; margin: .6rem 0 .8rem;
+    resize: vertical; padding: .7rem; font: 1rem/1.5 monospace; tab-size: 8;
+    color: inherit; border: 1px solid #93a4c0; border-radius: 5px; white-space: pre;
+}
+#paste-table:focus { outline: 2px solid var(--suite-blue); }
+#analysis-content .unknown-cases { padding-inline-start: .8rem; border-inline-start: 3px solid #b45309; }
+.test-cases select { height: 44px; }
+.score-check { line-height: 1.6; color: var(--suite-muted); font-size: .94rem; }
+.score-check strong { display: block; color: var(--suite-ink); font-variant-numeric: tabular-nums; }
+@media (max-width: 360px) {
+    html:lang(en) .holdout-comparison :is(th,td) { font-size: .82rem; padding-inline: .1rem; }
+    .case-host .holdout-comparison button { padding-inline: .35rem; }
+}

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { prepareTrainTestFeatures, prepareTrainValidationFeatures } from '../js/ml/preprocessing.js';
-import { crossValidateWithPreprocessing, learningCurveWithPreprocessing } from '../js/ml/model_selection.js';
+import { createRawRowFolds, crossValidateWithPreprocessing, learningCurveWithPreprocessing } from '../js/ml/model_selection.js';
 import { SoftVotingClassifier } from '../js/ml/classification/soft_voting.js';
 import { KNNClassifier } from '../js/ml/classification/knn.js';
 
@@ -82,4 +82,49 @@ test('欠損を除外して時刻順を並べ替えても、明細の番号で�
         assert.equal(raw[n-1].cost,yTest[i]);
         assert.deepEqual(raw[n-1],testRows[i]);
     });
+});
+
+test('時系列のgapと未来の値を変えても、訓練側の補完・カテゴリ・標準化は変わらない', () => {
+    const rows = Array.from({length: 20}, (_, i) => ({
+        day: i, x: i === 2 ? null : i, town: i === 3 ? null : i % 2 ? '北' : '南', y: i * 3
+    }));
+    const options = { splitStrategy: 'time', splitColumn: 'day', splitGap: 2, testSize: 0.3 };
+    const original = prepareTrainTestFeatures(rows, 'y', options);
+    const changed = prepareTrainTestFeatures(rows.map(row => row.day < 12 ? row
+        : {...row, x: 99999, town: row.day === 14 ? null : '初見'}), 'y', options);
+    assert.deepEqual(changed.trainRows.map(r => r.day), Array.from({length:12}, (_, i) => i));
+    assert.deepEqual(changed.gapRows.map(r => r.day), [12, 13]);
+    assert.deepEqual(changed.testRowNumbers, [15, 16, 17, 18, 19, 20]);
+    assert.deepEqual(changed.XTrain, original.XTrain);
+    assert.deepEqual(changed.preprocessor.pipelineSpec, original.preprocessor.pipelineSpec);
+    assert.deepEqual(changed.preprocessInfo.trainingMissing, { numeric: 1, categorical: 1 });
+    assert.deepEqual(changed.preprocessInfo.unknownCategories, [{ name: 'town', count: 5 }]);
+    assert.deepEqual(original.preprocessInfo.unknownCategories, []);
+    assert.deepEqual(changed.preprocessor.transformInput([99999, '初見'])[0], changed.XTest[1]);
+});
+
+test('人数が異なるグループでも訓練・テストと各CVの両方で所属が重ならない', () => {
+    for (let seed = 1; seed <= 32; seed++) {
+        const rows = Array.from({ length: 12 + seed % 8 }, (_, g) =>
+            Array.from({ length: 4 + (seed * (g + 1)) % 5 }, (_, i) =>
+                ({ team: '班' + g, x: g + i % 4, y: Number(i === 0) }))).flat();
+        const options = {
+            task: 'classification', splitStrategy: 'group', splitColumn: 'team',
+            randomState: seed, cv: 3, testSize: [0.2, 0.25, 0.3][seed % 3]
+        };
+        const { trainRows, testRows, preprocessor } = prepareTrainTestFeatures(rows, 'y', options);
+        const disjoint = (a, b) => {
+            const groups = new Set(a.map(row => row.team));
+            assert.ok(groups.size && b.length && b.every(row => !groups.has(row.team)), 'seed ' + seed);
+        };
+        disjoint(trainRows, testRows);
+        assert.equal(trainRows.length + testRows.length, rows.length);
+        assert.deepEqual(preprocessor.inputFeatureNames, ['x']);
+        const validation = [];
+        for (const [train, valid] of createRawRowFolds(trainRows, 'y', options)) {
+            disjoint(train.map(i => trainRows[i]), valid.map(i => trainRows[i]));
+            validation.push(...valid);
+        }
+        assert.deepEqual(validation.sort((a,b) => a - b), trainRows.map((_, i) => i));
+    }
 });

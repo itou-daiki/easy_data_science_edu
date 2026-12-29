@@ -3,7 +3,7 @@
 // ==========================================
 import { clearLoadError, reportLoadError } from './data_feedback.js';
 import { showLoadingMessage, hideLoadingMessage, toggleCollapsible, renderDataPreview, renderSummaryStatistics, escapeHtml } from './utils.js';
-import { setupAIAssistSettingsUI, clearAIAssistPanelContext } from './ai_assistant.js';
+import { setupAIAssistSettingsUI, clearAIAssistPanelContext } from './ai_assistant.js?v=20261229-compare';
 import { icon } from './method_diagrams.js';
 import { mountAnalysisIntro } from './analysis_intro.js';
 import { initializeI18n } from './i18n.js';
@@ -55,6 +55,23 @@ function setupEventListeners() {
 
     setupAIAssistSettingsUI();
 
+    const table = document.getElementById('paste-table');
+    const loadTable = document.getElementById('import-table');
+    loadTable.addEventListener('click', async () => {
+        // Use the same decoding, row limits, request ordering and error recovery as file input.
+        const text = table.value;
+        loadTable.disabled = true;
+        try {
+            const loaded = await handleFile(new File([text], 'table.csv', { type: 'text/csv' }));
+            if (loaded && table.value === text) {
+                table.value = '';
+                document.getElementById('paste-data').open = false;
+                document.getElementById('go-to-analysis').focus();
+            }
+        } finally {
+            loadTable.disabled = false;
+        }
+    });
     uploadBtn.addEventListener('click', () => fileInput.click());
     fileInput.addEventListener('change', (event) => {
         const file = event.target.files[0];
@@ -249,6 +266,7 @@ async function handleFile(file) {
             return;
         }
         processData(file.name, jsonData);
+        return true;
     } catch (error) {
         if (request !== dataRequest) return;
         reportLoadError(error.message || 'ファイルを読み込めませんでした。',
@@ -412,7 +430,7 @@ async function showAnalysisView(analysisType) {
         activeAnalysisModule = null;
         await ensureAnalysisDependencies(analysisType);
         if (version !== viewVersion) return;
-        const modulePath = `./analyses/${analysisType}.js?v=20261229-cases`;
+        const modulePath = `./analyses/${analysisType}.js?v=20261229-compare`;
         const analysisModule = await import(modulePath);
         if (version !== viewVersion) return;
         activeAnalysisModule = analysisModule;

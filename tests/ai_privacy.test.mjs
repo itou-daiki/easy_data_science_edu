@@ -168,3 +168,13 @@ test('2万行でも実用的な時間で終わる', () => {
     assert.ok(!buildMaskedCsv(rows, Object.keys(rows[0]), ['氏名']).includes('架空1号'));
     assert.ok(performance.now() - started < 10000);
 });
+
+test('短い識別子でも列名付きで再掲されたら伏せ、同じ数字の集計値は残す', () => {
+    const rows = [{ 生徒ID: 17, メモ: '集計17件。生徒ID=17の例。' }];
+    const safe = preparePrivateContext(make(rows, columnsOf(rows)), rows);
+    assert.doesNotMatch(safe.preview[0].メモ, /生徒ID=17/);
+    assert.match(safe.preview[0].メモ, /集計17件/);
+    const csv = buildMaskedCsv(rows, Object.keys(rows[0]), ['生徒ID']);
+    assert.doesNotMatch(csv, /生徒ID=17/);
+    assert.match(csv, /集計17件/);
+});

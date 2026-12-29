@@ -192,13 +192,20 @@ function collectValues(rows, column, kind) {
 
 /** 多数の値でも文章を一度走査するだけで済む、最長一致の置換器。 */
 function createReplacer(entries) {
-    const buckets = new Map();
-    entries.forEach(entry => {
-        const key = entry.text.slice(0, 2);
-        if (!buckets.has(key)) buckets.set(key, []);
-        buckets.get(key).push(entry);
-    });
-    buckets.forEach(list => list.sort((a, b) => b.text.length - a.text.length));
+    // Search distinct lengths, not every name with the same prefix. Keep
+    // the first occurrence for ties (column=value before plain values).
+    const byText = new Map();
+    const lengths = new Map();
+    for (const entry of entries) {
+        if (byText.has(entry.text)) continue;
+        byText.set(entry.text, entry);
+        const prefix = entry.text.slice(0, 2);
+        if (!lengths.has(prefix)) lengths.set(prefix, new Set());
+        lengths.get(prefix).add(entry.text.length);
+    }
+    for (const [prefix, sizes] of lengths) {
+        lengths.set(prefix, [...sizes].sort((a, b) => b - a));
+    }
     const isWord = char => char !== undefined && /[A-Za-z\d]/.test(char);
 
     return (source, replacementFor) => {
@@ -206,12 +213,16 @@ function createReplacer(entries) {
         let result = '';
         let index = 0;
         while (index < text.length) {
-            const found = (buckets.get(text.slice(index, index + 2)) || []).find(entry => {
-                if (!text.startsWith(entry.text, index)) return false;
-                const end = index + entry.text.length;
-                return !(isWord(text[index]) && isWord(text[index - 1])) &&
-                    !(isWord(text[end - 1]) && isWord(text[end]));
-            });
+            let found;
+            const sizes = lengths.get(text.slice(index, index + 2));
+            if (sizes && !(isWord(text[index]) && isWord(text[index - 1]))) {
+                for (const size of sizes) {
+                    const end = index + size;
+                    if (end > text.length || (isWord(text[end - 1]) && isWord(text[end]))) continue;
+                    found = byText.get(text.slice(index, end));
+                    if (found) break;
+                }
+            }
             result += found ? replacementFor(found) : text[index];
             index += found ? found.text.length : 1;
         }
@@ -219,13 +230,14 @@ function createReplacer(entries) {
     };
 }
 
-function buildSensitiveEntries(rows, maskedKinds) {
+function buildSensitiveEntries(rows, maskedKinds, includeAssignments = true) {
     const plain = new Map();
     const assignments = [];
     maskedKinds.forEach((kind, column) => {
         collectValues(rows, column, kind).forEach((owner, text) => {
-            if (isSearchable(text) && !plain.has(text)) plain.set(text, { text, owner });
-            if (owner === text) assignments.push({ text: `${column}=${text}`, owner, column });
+            const searchable = isSearchable(text);
+            if (searchable && !plain.has(text)) plain.set(text, { text, owner });
+            if (owner === text && (includeAssignments || !searchable)) assignments.push({ text: `${column}=${text}`, owner, column });
         });
     });
     return { plain: [...plain.values()], assignments };
@@ -258,7 +270,6 @@ function createSanitizer(rows, columns, maskedKinds, target) {
     const targetValues = targetMasked ? new Set(collectValues(rows, target, 'id').keys()) : new Set();
     const plainOwners = new Map(plain.map(entry => [entry.text, entry.owner]));
     const replaceAll = createReplacer([...assignments, ...plain]);
-    const replacePlain = createReplacer(plain);
     const aliases = new Map();
 
     const alias = value => {
@@ -306,7 +317,7 @@ function createSanitizer(rows, columns, maskedKinds, target) {
         if (maskedKinds.has(column)) return MASK_LABEL;
         if (typeof value === 'number') return roundCell(value);
         if (typeof value === 'boolean') return value;
-        return truncate(redactPatterns(replacePlain(textOf(value), () => INLINE_MASK)));
+        return truncate(redactPatterns(replaceAll(textOf(value), () => INLINE_MASK)));
     };
     return { safeNames, walk, cell };
 }
@@ -377,10 +388,13 @@ export function buildMaskedCsv(data, columns, maskedColumns) {
     const maskedKinds = new Map();
     // 出力列に含めない列でも、指定された列の値は他の文章から取り除く
     new Set([...names, ...(requested || [])]).forEach(column => {
+        if (requested && !requested.has(column) && !hasPersonalPattern(column)) return;
         const kind = classifyColumn(column, rows);
-        if (requested ? requested.has(column) || hasPersonalPattern(column) : kind) maskedKinds.set(column, kind || 'id');
+        if (requested || kind) maskedKinds.set(column, kind || 'id');
     });
-    const replace = createReplacer(buildSensitiveEntries(rows, maskedKinds).plain);
+    // A short ID such as 17 is sensitive in "生徒ID=17", not in a count.
+    const { plain, assignments } = buildSensitiveEntries(rows, maskedKinds, false);
+    const replace = createReplacer([...assignments, ...plain]);
     const cell = (column, value) => {
         if (isMissing(value)) return '';
         if (maskedKinds.has(column)) return escapeCsv(MASK_LABEL);

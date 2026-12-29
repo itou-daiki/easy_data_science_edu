@@ -21,7 +21,7 @@
     <!-- Custom CSS -->
     <link rel="stylesheet" href="css/style.css?v=20261226-lab">
     <link rel="stylesheet" href="css/easy-suite.css?v=20261227-data">
-    <link rel="stylesheet" href="css/analysis-suite.css?v=20261229-cases">
+    <link rel="stylesheet" href="css/analysis-suite.css?v=20261229-compare">
 </head>
 
 <body>
@@ -218,6 +218,12 @@
                     <button class="btn-demo" id="load-demo-btn">デモデータを試す</button>
                 </div>
             </div>
+            <details id="paste-data">
+                <summary data-i18n-en="Enter or paste a table">表を入力・貼り付け</summary>
+                <label for="paste-table" data-i18n-en="Include the column names in the first row. Separate columns with tabs or commas.">1行目に列名を入れ、列をタブかカンマで区切ります。Excelの表もそのまま貼り付けられます。</label>
+                <textarea id="paste-table" rows="5" autocomplete="off" spellcheck="false" autocorrect="off" data-i18n-ignore></textarea>
+                <button id="import-table" type="button" class="btn-upload" data-i18n-en="Load this table">このデータを読み込む</button>
+            </details>
             <div id="data-load-error" role="alert" data-i18n-ignore hidden></div>
             <div class="data-ready">
                 <div id="main-file-info" class="file-info" style="display: none;"></div>
@@ -501,7 +507,7 @@
             "./js/analyses/classification.js": "./js/analyses/classification.js?v=20261226-lab"
         }}
     </script>
-    <script type="module" src="js/main.js?v=20261229-cases"></script>
+    <script type="module" src="js/main.js?v=20261229-compare"></script>
 </body>
 
 </html>

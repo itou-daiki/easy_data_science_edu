@@ -3,7 +3,7 @@
 // ==========================================
 import { isNumericCell, quantile } from '../data_input.js';
 import { bindAccessibleTabs, createSelect, createBeginnerGuide, escapeHtml, formatNumber, renderPlot } from '../utils.js';
-import { buildAnalysisContext, renderAIAssistPanel } from '../ai_assistant.js';
+import { buildAnalysisContext, renderAIAssistPanel } from '../ai_assistant.js?v=20261229-compare';
 
 export function render(container, data, characteristics) {
     const numCols = characteristics.numericColumns;

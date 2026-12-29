@@ -76,6 +76,7 @@ export function panelMarkup({ direct, beginnerGuide, collapsed }) {
                 <textarea id="ai-chat-input" class="ai-assist-chat-input" rows="2" maxlength="2000" aria-label="${t('追加質問', 'Follow-up')}" placeholder="${t('例：予測の誤差はどのくらい？', 'Example: How large is the prediction error?')}"></textarea>
                 <button id="ai-chat-send-btn" class="btn-ai-primary ai-assist-chat-send" type="button">${tr('質問')}</button>
             </div>` : ''}
+            <p class="ai-context-note" id="ai-row-count" role="status"></p>
             <p class="ai-transfer-note">${t('「ChatGPTで解釈」は依頼文をURLに含めて新しいタブを開きます。履歴に残るので、個人情報や機密情報を含めないでください。', 'Interpret in ChatGPT opens a new tab with the prompt in the URL. It can appear in browser history. Do not include personal or confidential information.')}</p>
             <label class="ai-check ai-assist-send-confirmation" hidden>
                 <input type="checkbox" class="ai-assist-send-confirm" autocomplete="off">

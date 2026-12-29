@@ -225,7 +225,14 @@ test('開示した回帰モデルだけで、絶対誤差順・許容差超過�
     assert.equal(await panel.count(), 0);
     await p.click('#btn-reveal-holdout');
     assert.equal(await panel.count(), 1);
+    const evidence = p.locator('.holdout-comparison');
+    assert.equal(await evidence.count(), 1);
+    assert.match(await evidence.innerText(), /3273\.2952万円/);
+    assert.match(await evidence.innerText(), /811\.9843/);
+    assert.match(await evidence.innerText(), /107\.3566/);
+    assert.match(await evidence.innerText(), /704\.6277万円/);
     await panel.locator('summary').click();
+    assert.match(await panel.locator('.case-filter').locator('..').innerText(), /万円/);
     await panel.locator('tbody tr').first().waitFor();
     const first = await panel.locator('tbody tr').first().locator('td').allTextContents();
     const dataset = (await readFile(path.join(__dirname, '../../datasets/regression_demo.csv'), 'utf8')).trim().split(/\r?\n/);
@@ -246,6 +253,21 @@ test('開示した回帰モデルだけで、絶対誤差順・許容差超過�
     await panel.locator('button').last().click();
     assert.notEqual(await panel.locator('tbody tr').first().locator('td').first().innerText(), first[0]);
     assert.equal(await p.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0);
+    await p.click('#btn-finalize');
+    await p.waitForSelector('#dl-model-json');
+    await p.setViewportSize({width: 320, height: 884});
+    for (const [index, value] of [82, 20, 10, 3, 5, 3].entries()) await p.fill('#pred-' + index, String(value));
+    await p.click('#btn-predict');
+    const estimate = p.locator('#predict-result p').filter({hasText: '3416.6288万円'});
+    await estimate.waitFor();
+    assert.ok(await estimate.evaluate(el => {
+        const range = document.createRange();
+        range.selectNodeContents(el);
+        const fragments = [...range.getClientRects()].filter(r => r.width);
+        const mid = el.getBoundingClientRect().y + el.clientHeight / 2;
+        return fragments.every(r => r.top <= mid && mid <= r.bottom) && el.scrollWidth <= el.clientWidth;
+    }), '確定後の予測値と単位を1行で読む');
+    await p.setViewportSize({width: 390, height: 980});
     await detail(p, '決定木');
     assert.equal(await panel.count(), 0);
 });
@@ -272,4 +294,102 @@ test('分類の誤判定はラベルの向き別に確認し、元データは�
     await p.click('[data-language-option="en"]');
     assert.match(await panel.locator('summary').innerText(),/prediction/i);
     assert.equal(await filter.locator('option:checked').textContent(),selected);
+});
+
+test('分割を切り替えても、予測時に使えない列と注目クラスの選択を保つ', async t => {
+    const p = await setup(t, 'classification');
+    await p.selectOption('#positive-class-select', '0');
+    const excluded = p.locator('#feature-chips input[value="満足度"]');
+    await p.locator('#feature-chips label[data-value="満足度"]').click();
+    await p.selectOption('#split-strategy-select', 'group');
+    assert.equal(await excluded.isChecked(), false);
+    assert.equal(await p.inputValue('#positive-class-select'), '0');
+    await p.selectOption('#split-column-select', '満足度');
+    assert.equal(await excluded.count(), 0);
+    await p.selectOption('#split-strategy-select', 'random');
+    assert.equal(await excluded.isChecked(), false);
+    assert.equal(await p.inputValue('#positive-class-select'), '0');
+});
+
+test('回帰の分割で除外列を戻さず、AIの要約にカテゴリの生の値を含めない', async t => {
+    const csv = '日,地域,面積,価格（万円）\n' + Array.from({length: 100}, (_, i) =>
+        [i + 1, i >= 70 ? '未登録' : i % 2 ? '架空地区A' : '架空地区B', 20 + i % 24, 1100 + i % 24 * 40 + i % 11].join(',')).join('\n');
+    const p = await setup(t, 'regression', 390, csv);
+    const area = p.locator('#feature-chips label[data-value="面積"]');
+    await area.click();
+    await p.selectOption('#split-strategy-select', 'time');
+    assert.equal(await area.locator('input').isChecked(), false);
+    await area.click();
+    await compare(p);
+    await p.click('#ai-assist-toggle');
+    await p.click('.ai-context-settings summary');
+    await p.click('#ai-preview-context-btn');
+    const payload = await p.innerText('#ai-context-preview-json');
+    assert.doesNotMatch(payload, /架空地区|未登録/);
+    assert.deepEqual(JSON.parse(payload).resultSummary.features, ['地域', '面積']);
+    await p.click('#ai-assist-close');
+    assert.equal(await p.locator('.unknown-cases').count(), 0);
+    await p.click('#btn-reveal-holdout');
+    assert.equal(await p.locator('.unknown-cases').count(), 1);
+    assert.match(await p.innerText('.unknown-cases'), /地域.*30件/);
+    assert.doesNotMatch(await p.innerText('#predict-inputs'), /未登録/);
+    await p.selectOption('#pred-0', '架空地区A');
+    await p.fill('#pred-1', '35');
+    await p.click('#btn-predict');
+    assert.match(await p.innerText('#predict-result'), /予測結果/);
+    await p.click('#btn-finalize');
+    await p.waitForSelector('#dl-model-json');
+    assert.equal(await p.inputValue('#pred-1'), '35');
+    assert.equal(await p.inputValue('#pred-0'), '架空地区A');
+    assert.equal(await p.innerText('#predict-result'), '');
+    await p.selectOption('#pred-0', '未登録');
+    await p.click('#btn-predict');
+    assert.match(await p.innerText('#predict-result'), /確定済み/);
+    assert.match(await p.innerText('#predict-result'), /万円/);
+});
+
+test('多数派より正解が減っても見逃しが減ったことを、件数から行に戻って検証できる', async t => {
+    const p = await setup(t, 'classification', 390);
+    await compare(p);
+    const comparison = p.locator('.holdout-comparison');
+    assert.equal(await comparison.count(), 0);
+    await p.click('#btn-reveal-holdout');
+    assert.equal(await comparison.count(), 1);
+    const counts = await comparison.locator('tbody tr').evaluateAll(rows =>
+        rows.map(row => [...row.querySelectorAll('td')].map(cell => Number(cell.innerText))));
+    assert.deepEqual(counts, [[42, 18, 0], [36, 13, 11]]);
+    const button = comparison.getByRole('button', {name: /見逃し/});
+    await button.focus();
+    await p.keyboard.press('Enter');
+    const cases = p.locator('.test-cases');
+    assert.equal(await cases.locator('.case-filter option:checked').innerText(), '1 → 0');
+    assert.match(await cases.locator('[role=status]').innerText(), /18件のうち、13件/);
+    await comparison.getByRole('button', {name: /誤警報/}).click();
+    assert.match(await cases.locator('[role=status]').innerText(), /42件のうち、11件/);
+    await p.click('[data-language-option="en"]');
+    assert.match(await comparison.innerText(), /False alarms/i);
+    assert.equal(await p.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0);
+});
+
+test('発生率10%の分類で、訓練と最終テストの差を確かめ、陽性の変更に合わせて見逃しの向きを入れ替える', async t => {
+    // The signal changes after day 70. A tree can fit the training data perfectly.
+    const csv = '日,信号,解約\n' + Array.from({ length: 100 }, (_, i) =>
+        [i + 1, Number(i % 10 === (i < 70 ? 0 : 1)), Number(i % 10 === 0)].join(',')).join('\n');
+    const p = await setup(t, 'classification', 1280, csv);
+    await p.selectOption('#split-strategy-select', 'time');
+    await p.selectOption('#positive-class-select', '0');
+    await compare(p);
+    await detail(p, '決定木');
+    assert.equal(await p.locator('.score-check').count(), 0);
+    await p.click('#btn-reveal-holdout');
+    const scores = p.locator('.score-check');
+    assert.equal(await scores.count(), 1);
+    assert.match(await scores.innerText(), /訓練 1\.0000.*CV 1\.0000.*最終テスト 0\.4444/);
+    assert.match(await scores.innerText(), /過学習/);
+    const counts = await p.locator('.holdout-comparison tbody tr').evaluateAll(rows =>
+        rows.map(row => [...row.querySelectorAll('td')].map(cell => Number(cell.innerText))));
+    assert.deepEqual(counts, [[27, 0, 3], [24, 3, 3]]);
+    await p.click('[data-error="miss"]');
+    assert.equal(await p.locator('.case-filter option:checked').innerText(), '0 → 1');
+    assert.deepEqual(await p.locator('.test-cases tbody td:first-child').allTextContents(), ['72','82','92']);
 });

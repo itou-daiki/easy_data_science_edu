@@ -956,6 +956,13 @@ export function prepareTrainTestFeatures(rawData, targetCol, options = {}) {
   );
 
   let XTrain = toMatrix(trainRows);
+  // Count only cells actually passed to the training imputers, before outlier removal.
+  const missingIn = columns => columns.reduce((sum, j) =>
+    sum + XTrain.reduce((n, row) => n + Number(row[j] === null), 0), 0);
+  preprocessInfo.trainingMissing = {
+    numeric: missingIn(numericCols),
+    categorical: missingIn(categoricalCols),
+  };
 
   let numericFillValues = [];
   if (numericCols.length > 0) {
@@ -1190,6 +1197,15 @@ export function prepareTrainTestFeatures(rawData, targetCol, options = {}) {
   };
 
   const XTest = transformRows(testRows);
+  // Diagnostics only. Never extend a fitted encoder with holdout categories.
+  preprocessInfo.unknownCategories = [];
+  for (const { name, categories } of featureSpecs) {
+    if (!categories) continue;
+    const known = new Set(categories.map(String));
+    const count = testRows.reduce((n, row) =>
+      n + Number(!_isMissing(row[name]) && !known.has(String(row[name]))), 0);
+    if (count) preprocessInfo.unknownCategories.push({ name, count });
+  }
   const numberByRow = new Map(allRows.map((row, i) => [row, i + 1]));
   return {
     XTrain,

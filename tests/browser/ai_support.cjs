@@ -255,3 +255,27 @@ test('未開示の正解率を断定した模擬回答は表示・コピー・�
     assert.equal(await p.isEnabled('#ai-copy-interpretation-btn'),false);
     assert.equal(await p.isEnabled('#ai-clear-conversation-btn'),false);
 });
+
+test('原データの件数が見え、閉じた後には送信確認も原データも引き継がない', async t => {
+    const p = await openApp(t, { width: 390 });
+    await data(p);
+    await p.click('.ai-context-settings summary');
+    await p.check('#ai-include-raw-preview');
+    await p.check('.ai-assist-send-confirm');
+    await p.click('#ai-assist-close');
+    await p.click('#ai-assist-toggle');
+    assert.equal(await p.isChecked('#ai-include-raw-preview'), false);
+    assert.equal(await p.isChecked('.ai-assist-send-confirm'), false);
+    assert.match(await p.innerText('#ai-row-count'), /原データ.*0行/);
+    await p.check('#ai-include-raw-preview');
+    assert.match(await p.innerText('#ai-row-count'), /ChatGPT.*5行.*コピー.*10行/);
+    assert.equal(await p.isDisabled('#ai-open-chatgpt-btn'), true);
+    assert.equal(await p.isDisabled('#ai-copy-context-btn'), true);
+    assert.equal(await p.evaluate(() => window.openedURL), undefined);
+    // WebKit can leave keyboard focus on the page after a pointer click.
+    await p.evaluate(() => document.activeElement.blur());
+    await p.keyboard.press('Escape');
+    assert.equal(await p.isVisible('#ai-assist-panel-body'), false);
+    assert.equal(await p.isChecked('#ai-include-raw-preview'), false);
+    assert.equal(await p.evaluate(() => document.activeElement.id), 'ai-assist-toggle');
+});

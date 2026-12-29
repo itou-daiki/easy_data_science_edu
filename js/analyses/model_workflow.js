@@ -1,4 +1,4 @@
-import { escapeHtml, formatNumber } from '../utils.js';
+import { createVariableChips, escapeHtml, formatNumber } from '../utils.js';
 import { createRawRowFolds } from '../ml/model_selection.js';
 
 // The detail view offers several optional ways to evaluate a candidate.
@@ -99,6 +99,35 @@ export function showSetupError(container, message) {
     const alert = setup.querySelector('[data-setup-error]');
     alert.textContent = message;
     alert.scrollIntoView({ block: 'nearest' });
+}
+
+/** Retain explicit exclusions even while a feature serves as the split column. */
+export function featureSelectionFor(chips) {
+    const excluded = new Set();
+    chips.addEventListener('change', ({ target }) => {
+        if (target.name !== 'feature') return;
+        if (target.checked) excluded.delete(target.value);
+        else excluded.add(target.value);
+    });
+    return features => {
+        const selected = features.filter(name => !excluded.has(name));
+        chips.innerHTML = createVariableChips('feature', features, selected);
+    };
+}
+
+/** Distinguish training-only imputation from missing targets and test inputs. */
+export function trainingMissingSummary({trainingMissing, targetRowsDropped, droppedFeatures}) {
+    const {numeric, categorical} = trainingMissing;
+    const ja = [
+        numeric && `数値${numeric}個を平均値`,
+        categorical && `カテゴリ${categorical}個を最頻値`
+    ].filter(Boolean).join('、');
+    const en = [
+        numeric && `${numeric} numeric (mean)`,
+        categorical && `${categorical} categorical (mode)`
+    ].filter(Boolean).join(', ');
+    const dropped = droppedFeatures.length;
+    return `<span data-i18n-en="Training inputs: ${en || 'no missing values'}${dropped ? `. Skipped ${dropped} empty columns.` : ''}${targetRowsDropped ? ` Excluded ${targetRowsDropped} rows without usable targets.` : ''}">訓練側の欠損　${ja ? ja + 'で補完' : 'なし'}${dropped ? `。全て欠損の${dropped}列は除外` : ''}${targetRowsDropped ? `。目的変数が無効な${targetRowsDropped}行は分割前に除外` : ''}</span>`;
 }
 
 /** Check the actual folds before fitting any of the seven models. */
