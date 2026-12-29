@@ -412,7 +412,7 @@ async function showAnalysisView(analysisType) {
         activeAnalysisModule = null;
         await ensureAnalysisDependencies(analysisType);
         if (version !== viewVersion) return;
-        const modulePath = `./analyses/${analysisType}.js`;
+        const modulePath = `./analyses/${analysisType}.js?v=20261229-cases`;
         const analysisModule = await import(modulePath);
         if (version !== viewVersion) return;
         activeAnalysisModule = analysisModule;

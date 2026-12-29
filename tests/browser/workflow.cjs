@@ -216,3 +216,60 @@ test('PCもAI補助は小さなボタンから開き、開閉しても分析欄�
     await p.setViewportSize({ width: 375, height: 812 });
     assert.ok((await p.locator('#ai-assist-floating-panel').boundingBox()).width < 112);
 });
+
+test('開示した回帰モデルだけで、絶対誤差順・許容差超過・元の値を確認できる', async t => {
+    const p = await setup(t, 'regression', 390);
+    await compare(p);
+    await detail(p, '線形回帰');
+    const panel = p.locator('.test-cases');
+    assert.equal(await panel.count(), 0);
+    await p.click('#btn-reveal-holdout');
+    assert.equal(await panel.count(), 1);
+    await panel.locator('summary').click();
+    await panel.locator('tbody tr').first().waitFor();
+    const first = await panel.locator('tbody tr').first().locator('td').allTextContents();
+    const dataset = (await readFile(path.join(__dirname, '../../datasets/regression_demo.csv'), 'utf8')).trim().split(/\r?\n/);
+    const values = dataset[Number(first[0])].split(',');
+    assert.equal(Number(first[1]), Number(values.at(-1)));
+    assert.ok(Math.abs(Number(first[1]) - Number(first[2]) - Number(first[3])) < 0.001);
+    const errors = (await panel.locator('tbody td:nth-child(4)').allTextContents()).map(n => Math.abs(Number(n)));
+    assert.deepEqual(errors, errors.slice().sort((a, b) => b - a));
+    await panel.locator('select').selectOption({ index: 1 });
+    assert.equal(Number(await panel.locator('tbody tr').first().locator('td').last().innerText()), Number(values[0]));
+    assert.equal(await panel.locator('.case-scroll').evaluate(el => el.scrollWidth - el.clientWidth), 0);
+    await panel.locator('input').fill('-1');
+    assert.match(await panel.locator('[role=status]').innerText(), /0以上/);
+    await panel.locator('input').fill('10000');
+    assert.equal(await panel.locator('tbody tr').count(), 0);
+    await panel.locator('input').fill('0');
+    assert.equal(await panel.locator('tbody tr').count(), 10);
+    await panel.locator('button').last().click();
+    assert.notEqual(await panel.locator('tbody tr').first().locator('td').first().innerText(), first[0]);
+    assert.equal(await p.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0);
+    await detail(p, '決定木');
+    assert.equal(await panel.count(), 0);
+});
+
+test('分類の誤判定はラベルの向き別に確認し、元データは翻訳しない', async t => {
+    const p = await setup(t, 'classification');
+    await compare(p);
+    await p.click('#btn-reveal-holdout');
+    const panel = p.locator('.test-cases');
+    assert.equal(await panel.count(), 1);
+    await panel.locator('summary').click();
+    await panel.locator('tbody tr').first().waitFor();
+    const filter = panel.locator('select').first();
+    await filter.selectOption({ index: 2 });
+    await filter.selectOption({label:'1 → 0'});
+    assert.match(await panel.locator('[role=status]').innerText(), /18件のうち、13件/);
+    const selected = await filter.locator('option:checked').textContent();
+    const rows = await panel.locator('tbody tr').evaluateAll(rr=>rr.map(r=>[...r.cells].map(c=>c.textContent)));
+    assert.ok(rows.length > 0);
+    for (const [,truth,pred] of rows) {
+        assert.notEqual(truth,pred);
+        assert.equal(selected, truth+' → '+pred);
+    }
+    await p.click('[data-language-option="en"]');
+    assert.match(await panel.locator('summary').innerText(),/prediction/i);
+    assert.equal(await filter.locator('option:checked').textContent(),selected);
+});

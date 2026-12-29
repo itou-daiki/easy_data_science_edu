@@ -1190,6 +1190,7 @@ export function prepareTrainTestFeatures(rawData, targetCol, options = {}) {
   };
 
   const XTest = transformRows(testRows);
+  const numberByRow = new Map(allRows.map((row, i) => [row, i + 1]));
   return {
     XTrain,
     XTest,
@@ -1203,6 +1204,7 @@ export function prepareTrainTestFeatures(rawData, targetCol, options = {}) {
     preprocessor,
     trainRows,
     testRows,
+    testRowNumbers: testRows.map(row => numberByRow.get(row)),
     gapRows,
   };
 }

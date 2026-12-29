@@ -4,11 +4,12 @@
 // ==========================================
 import { createSelect, createVariableChips, createStepIndicator, createBeginnerGuide, escapeHtml, formatNumber, renderClassificationCurve, renderConfusionMatrix, renderROCCurve, renderFeatureImportance, createMetricCard, renderPermutationImportance, renderPDP, renderLearningCurve, renderSHAPSummary, renderSHAPBeeswarm, renderSHAPWaterfall, toCSV, downloadCSV, createDownloadButton, makeExportFileName, renderDataPreview, renderSummaryStatistics, downloadJSON, serializeModel, makeModelFileName } from '../utils.js';
 import { MODEL_STEPS as STEPS, markModelDetail, modelDataOverview, comparisonForAI, summarizeCv, showSetupError, validateFolds, requireSuccessfulModel, comparisonGap, comparisonTable, readRevealHistory, revealHoldout, testStatus, renderHoldoutPanel, activePipeline, predictFeatureNames, setPredictor, collectPredictInputs } from './model_workflow.js';
+import { mountTestCases } from './test_cases.js';
 import { tr } from '../i18n.js';
 import { buildAnalysisContext, renderAIAssistPanel } from '../ai_assistant.js';
 import { buildAnalysisQualityReport, getAnalysisQualityNotes, renderAnalysisQualityPanel } from '../analysis_quality.js';
 import { kernelSHAP, shapSummary } from '../ml/shap.js';
-import { prepareTrainTestFeatures, prepareTrainValidationFeatures } from '../ml/preprocessing.js';
+import { prepareTrainTestFeatures, prepareTrainValidationFeatures } from '../ml/preprocessing.js?v=20261229-cases';
 import { StratifiedKFold, crossValidateWithPreprocessing, gridSearchWithPreprocessing, permutationImportance, learningCurveWithPreprocessing } from '../ml/model_selection.js';
 import { accuracy, precisionScore, recallScore, f1Score, confusionMatrix, logLoss, rocAucScore, multiclassRocAucScore, averagePrecisionScore, matthewsCorrelationCoefficient, bootstrapMetricInterval } from '../ml/metrics.js';
 import { LogisticRegression } from '../ml/classification/logistic.js';
@@ -345,7 +346,7 @@ async function runComparison(container, data, characteristics) {
     try {
         const {
             XTrain, XTest, yTrain, yTest,
-            featureNames, labelEncoder, encoders, scaler, preprocessInfo, preprocessor, trainRows, testRows
+            featureNames, labelEncoder, encoders, scaler, preprocessInfo, preprocessor, trainRows, testRows, testRowNumbers
         } = prepareTrainTestFeatures(data, targetCol, {
             selectedFeatures,
             task: 'classification',
@@ -401,7 +402,7 @@ async function runComparison(container, data, characteristics) {
             splitGap,
             preprocessInfo,
             trainRows,
-            testRows,
+            testRows, testRowNumbers,
             fileName: characteristics.fileName || 'data',
             rawData: data,
             characteristics,
@@ -758,6 +759,7 @@ function showModelDetail(container, result, yTest, featureNames, classes, classL
         </div>
 
         ${holdoutPanel}
+        ${isRevealed ? '<div class="case-host"></div>' : ''}
 
         ${isRevealed ? renderClassificationPerformanceDiagnostics(result, yTest, classLabels) : ''}
 
@@ -899,6 +901,7 @@ function showModelDetail(container, result, yTest, featureNames, classes, classL
             <div id="predict-result" style="margin-top: 1rem;"></div>
         </div>
     `;
+    if (isRevealed) mountTestCases(evalContent.querySelector('.case-host'), _state, result);
     setPredictor(container, _state, result.finalized ?? { model: result.model, label: result.name });
 
     if (isRevealed && result.cm) {

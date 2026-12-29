@@ -68,3 +68,18 @@ test('ブレンドの予測クラスは平均確率が最大のクラスと一�
     assert.ok(Math.abs(probability[1] - 1.93 / 3) < 1e-12);
     assert.deepEqual(blend.predict([[0]]), [10]);
 });
+
+test('欠損を除外して時刻順を並べ替えても、明細の番号で元データを参照できる', () => {
+    const raw = Array.from({length: 40}, (_,i) => ({
+        day: 40 - i, x: i % 3, cost: [1, 4].includes(i) ? null : 400 - i
+    }));
+    const {testRowNumbers, yTest, testRows} = prepareTrainTestFeatures(raw, 'cost', {
+        splitStrategy: 'time', splitColumn: 'day', splitGap: 1, testSize: 0.3
+    });
+    assert.equal(testRowNumbers.at(-1), 1);
+    assert.equal(testRowNumbers.length, yTest.length);
+    testRowNumbers.forEach((n,i) => {
+        assert.equal(raw[n-1].cost,yTest[i]);
+        assert.deepEqual(raw[n-1],testRows[i]);
+    });
+});

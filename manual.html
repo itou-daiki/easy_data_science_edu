@@ -436,7 +436,7 @@
                     <li>使用する特徴量を確認する</li>
                     <li>「モデル比較を開始」を押す</li>
                     <li>前処理込みCV R2の平均とfold間SDで候補を選ぶ</li>
-                    <li>最終候補を決めてからテストデータを開示し、R2、MAE、RMSEとブートストラップ区間を確認する</li>
+                    <li>最終候補を決めてからテストデータを開示し、R2、MAE、RMSEとブートストラップ区間を確認する<p data-i18n-en="Open “Check individual predictions on the final test set”. For prices in units of ¥10,000, enter 100 to see only errors over ¥1 million. Select floor area and compare homes with positive and negative residuals.">「最終テストの予測を1件ずつ確かめる」を開きます。住宅価格が万円単位なら、100と入れると差が100万円を超えた行だけが残ります。「一緒に見る入力列」で面積を選び、残差が正の住宅と負の住宅を比べます。</p></li>
                 </ol>
                 <h3>搭載モデル</h3>
                 <p>線形回帰、Ridge回帰、Lasso回帰、決定木、ランダムフォレスト、K近傍法、勾配ブースティング。</p>
@@ -460,7 +460,7 @@
                     <li>使用する特徴量を確認する</li>
                     <li>「モデル比較を開始」を押す</li>
                     <li>前処理込みCV Macro F1の平均とfold間SDで候補を選ぶ</li>
-                    <li>最終候補を決めてからテストデータを開示し、Macro F1、Accuracy、MCC、クラス別指標、AUC、二値分類のAverage Precision、混同行列を確認する</li>
+                    <li>最終候補を決めてからテストデータを開示し、Macro F1、Accuracy、MCC、クラス別指標、AUC、二値分類のAverage Precision、混同行列を確認する<p data-i18n-en="Open “Check individual predictions on the final test set”. If 1 means churn and 0 means stay, choose 1 → 0 to see missed churners. Include correct cases to check for different outcomes under similar conditions.">「最終テストの予測を1件ずつ確かめる」を開きます。例えば解約を1、継続を0とした場合、1 → 0を選ぶと、実際には解約したのに継続と予測した例だけが残ります。正解した例も含め、同じ条件で異なる結果が出ていないか確かめましょう。</p></li>
                 </ol>
                 <h3>搭載モデル</h3>
                 <p>ロジスティック回帰、決定木、ランダムフォレスト、K近傍法、ナイーブベイズ、SVM、勾配ブースティング。</p>
