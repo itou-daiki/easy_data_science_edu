@@ -3,6 +3,13 @@ import { escapeHtml, formatNumber } from '../utils.js';
 const bilingual = (ja, en) =>
     `<span data-i18n-en="${escapeHtml(en)}">${escapeHtml(ja)}</span>`;
 
+// Show enough digits for a one-case difference, even for a rare class.
+export function accuracyPercent(correct, total) {
+    if (!total) return '—';
+    const digits = Math.max(1, Math.ceil(Math.log10(total)) - 2);
+    return Number((100 * correct / total).toFixed(digits)) + '%';
+}
+
 function classificationComparison(state, result, labels) {
     const { classes, yTest, positiveClass } = state;
     const { cm, baseline } = result;
@@ -14,13 +21,17 @@ function classificationComparison(state, result, labels) {
     const n = 1 - p;
     const positives = binary ? cm[p][p] + cm[p][n] : 0;
     const alwaysPositive = baseline.majorityClass === positiveClass;
+    const baseRate = accuracyPercent(baseCorrect, yTest.length);
+    const modelRate = accuracyPercent(correct, yTest.length);
     const errorCell = (key, count) => count
         ? `<td><button type="button" id="count-${key}" aria-labelledby="label-${key} count-${key}" data-error="${key}">${count}</button></td>`
         : '<td>0</td>';
     return `
-        <p>${bilingual(`基準では、訓練データで最も多い「${majority}」を全件の予測に使います。`,
+        <p>${binary ? bilingual(`「${labels.get(positiveClass)}」を見つけます（実際は${positives}件）。`,
+            `Target class “${labels.get(positiveClass)}”: ${positives} actual cases. `) : ''}${bilingual(
+            `基準は全件を訓練で最も多い「${majority}」と予測します。`,
             `The baseline always predicts “${majority}”, the most frequent training class.`)}</p>
-        <table>
+        <table${binary ? ' class="binary-results"' : ''}>
             <thead><tr><th scope="col">${bilingual('予測方法', 'Method')}</th><th scope="col">${bilingual('正解', 'Correct')}</th>
             ${binary ? `<th scope="col" id="label-miss">${bilingual('見逃し', 'Misses')}<small data-i18n-ignore>${escapeHtml(labels.get(classes[p]))} → ${escapeHtml(labels.get(classes[n]))}</small></th>
                 <th scope="col" id="label-false">${bilingual('誤警報', 'False alarms')}<small data-i18n-ignore>${escapeHtml(labels.get(classes[n]))} → ${escapeHtml(labels.get(classes[p]))}</small></th>`
@@ -33,9 +44,9 @@ function classificationComparison(state, result, labels) {
                     ${binary ? errorCell('miss', cm[p][n]) + errorCell('false', cm[n][p]) : `<td>${yTest.length - correct}</td>`}</tr>
             </tbody>
         </table>
-        <p>${binary
-            ? bilingual(`実際に「${labels.get(positiveClass)}」だった${positives}件のうち、何件を見つけ、何件を見逃しましたか。`,
-                `Of the ${positives} actual “${labels.get(positiveClass)}” cases, how many did the model find or miss?`)
+        <p><strong>${bilingual(`正解率　基準${baseRate} → モデル${modelRate}`, `Accuracy: baseline ${baseRate} → model ${modelRate}`)}</strong><br>${binary
+            ? bilingual('見逃しと誤警報のどちらを重く見ますか。件数と影響をもとに説明しましょう。',
+                'Which matters more here, misses or false alarms? Explain using the counts and the consequences of each mistake.')
             : bilingual('どのクラス同士を取り違えましたか。', 'Which classes were confused?')}</p>`;
 }
 

@@ -364,6 +364,17 @@ summary.beginner-guide-heading::after {
 .holdout-comparison th:first-child { text-align: left; width: 32%; }
 .holdout-comparison thead { font-size: .92rem; color: var(--suite-muted); }
 .holdout-comparison small { display: block; font-size: .9rem; }
+.holdout-comparison .binary-results { table-layout: fixed; }
+.holdout-comparison .binary-results th:nth-child(2) { width: 17%; }
+.holdout-comparison .binary-results small { word-break: keep-all; overflow-wrap: anywhere; }
+#analysis-content .practice-metrics { table-layout: fixed; width: 100%; }
+#analysis-content .practice-metrics :is(th,td) {
+    white-space: normal; padding: .45rem .2rem; text-align: right; font-size: .92rem;
+}
+#analysis-content .practice-metrics th:first-child { width: 39%; text-align: left; }
+@media (max-width: 360px) {
+    #analysis-content .practice-metrics :is(th,td) { font-size: .85rem; padding-inline: .1rem; }
+}
 .holdout-comparison tbody tr:last-child { background: var(--suite-tint); font-weight: 700; }
 .holdout-comparison button {
     min-width: 44px; min-height: 44px; padding: .35rem .65rem; cursor: pointer; background: white;
@@ -374,6 +385,8 @@ summary.beginner-guide-heading::after {
 @media (max-width: 580px) {
     .holdout-comparison :is(th, td) { padding: .35rem .18rem; font-size: .92rem; }
     .holdout-comparison th:first-child { width: 27%; }
+    .holdout-comparison .binary-results th:first-child { width: 25%; }
+    html:lang(en) .holdout-comparison .binary-results th:nth-child(2) { width: 22%; }
 }
 
 #paste-data { margin-top: .65rem; color: var(--suite-ink); }

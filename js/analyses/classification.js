@@ -3,22 +3,23 @@
 // PyCaret-style: setup → compare_models (CV) → tune_model → predict_model
 // ==========================================
 import { createSelect, createStepIndicator, createBeginnerGuide, escapeHtml, formatNumber, renderClassificationCurve, renderConfusionMatrix, renderROCCurve, renderFeatureImportance, createMetricCard, renderPermutationImportance, renderPDP, renderLearningCurve, renderSHAPSummary, renderSHAPBeeswarm, renderSHAPWaterfall, toCSV, downloadCSV, createDownloadButton, makeExportFileName, renderDataPreview, renderSummaryStatistics, downloadJSON, serializeModel, makeModelFileName } from '../utils.js';
-import { MODEL_STEPS as STEPS, featureSelectionFor, trainingMissingSummary, markModelDetail, modelDataOverview, comparisonForAI, summarizeCv, showSetupError, validateFolds, requireSuccessfulModel, comparisonGap, comparisonTable, readRevealHistory, revealHoldout, testStatus, renderHoldoutPanel, activePipeline, predictFeatureNames, setPredictor, collectPredictInputs } from './model_workflow.js?v=20261229-compare';
-import { mountTestCases } from './test_cases.js?v=20261229-compare';
+import { MODEL_STEPS as STEPS, featureSelectionFor, trainingMissingSummary, markModelDetail, modelDataOverview, comparisonForAI, summarizeCv, showSetupError, validateFolds, requireSuccessfulModel, comparisonGap, comparisonTable, readRevealHistory, revealHoldout, testStatus, renderHoldoutPanel, activePipeline, predictFeatureNames, setPredictor, collectPredictInputs } from './model_workflow.js?v=20261230-review';
+import { mountTestCases } from './test_cases.js?v=20261230-review';
 import { tr } from '../i18n.js';
 import { buildAnalysisContext, renderAIAssistPanel } from '../ai_assistant.js?v=20261229-compare';
 import { buildAnalysisQualityReport, getAnalysisQualityNotes, renderAnalysisQualityPanel } from '../analysis_quality.js';
 import { kernelSHAP, shapSummary } from '../ml/shap.js';
-import { prepareTrainTestFeatures, prepareTrainValidationFeatures } from '../ml/preprocessing.js?v=20261229-compare';
-import { StratifiedKFold, crossValidateWithPreprocessing, gridSearchWithPreprocessing, permutationImportance, learningCurveWithPreprocessing } from '../ml/model_selection.js';
+import { prepareTrainTestFeatures } from '../ml/preprocessing.js?v=20261229-compare';
+import { crossValidateWithPreprocessing, gridSearchWithPreprocessing, permutationImportance, learningCurveWithPreprocessing } from '../ml/model_selection.js';
 import { accuracy, precisionScore, recallScore, f1Score, confusionMatrix, logLoss, rocAucScore, multiclassRocAucScore, averagePrecisionScore, matthewsCorrelationCoefficient, bootstrapMetricInterval } from '../ml/metrics.js';
+import { practiceEnsemble } from '../ml/classification/ensemble_practice.js';
 import { LogisticRegression } from '../ml/classification/logistic.js';
 import { DecisionTreeClassifier } from '../ml/classification/decision_tree.js';
 import { RandomForestClassifier } from '../ml/classification/random_forest.js';
 import { KNNClassifier } from '../ml/classification/knn.js';
 import { GaussianNaiveBayes } from '../ml/classification/naive_bayes.js';
 import { SVMClassifier } from '../ml/classification/svm.js';
-import { SoftVotingClassifier, alignProbabilities } from '../ml/classification/soft_voting.js';
+import { alignProbabilities } from '../ml/classification/soft_voting.js';
 import { GradientBoostingClassifier } from '../ml/classification/gradient_boosting.js';
 
 const MODELS = [
@@ -389,7 +390,9 @@ async function runComparison(container, data, characteristics) {
                 task: 'classification', cv: effectiveCvFolds, splitStrategy, splitColumn, splitGap
             });
         }
-        const revealHistory = await readRevealHistory(data, targetCol);
+        const revealHistory = await readRevealHistory(data, targetCol, {
+            selectedFeatures, splitStrategy, splitColumn, splitGap, testRowNumbers, cv: effectiveCvFolds
+        });
         if (!progressArea.isConnected) return;
         // Save state for tune/predict
         _state = {
@@ -619,7 +622,8 @@ function renderComparisonResults(container, results, yTest, featureNames, classe
         });
     }
 
-    const selectedBestModel = selected ?? results.find(r => r.model);
+    const selectedBestModel = selected ?? results.find(r => r.model && r.name === _state.previousReveal)
+        ?? results.find(r => r.model);
     if (selectedBestModel) {
         showModelDetail(container, selectedBestModel, yTest, featureNames, classes, classLabels);
     }
@@ -710,7 +714,9 @@ function showModelDetail(container, result, yTest, featureNames, classes, classL
     // Viewing another candidate must never trigger an evaluation or reuse its predictor.
     const isRevealed = _state.holdoutResult === result;
     const otherTest = _state.holdoutResult && !isRevealed;
-    const hasTuneGrid = !_state.holdoutResult && PARAM_GRIDS[result.badge] != null;
+    const hasTuneGrid = !_state.holdoutResult && PARAM_GRIDS[result.badge] != null &&
+        (!_state.previousReveal || (_state.previousReveal === result.name &&
+            _state.previousSetup === _state.setup && _state.previousTuning !== 'null'));
     const holdoutMetrics = isRevealed ? `
         ${createMetricCard('Test Accuracy', result.acc, 'テストデータの正解率')}
         ${createMetricCard('Test Macro Precision', result.prec, 'クラス平均の適合率')}
@@ -845,7 +851,7 @@ function showModelDetail(container, result, yTest, featureNames, classes, classL
         <div class="model-action">
             <h4><i class="fas fa-layer-group"></i> blend_models - モデルアンサンブル</h4>
             <p>
-                上位モデルの予測確率を平均して、より安定した分類を実現します。
+                <span data-i18n-en="Average the probabilities of highly ranked models. Practice uses a validation fold within the training data.">上位モデルの予測確率を平均します。練習には訓練データ内の検証用の行を使います。</span>
             </p>
             <div style="margin: 1rem 0;">
                 <label style="font-weight: 600; margin-right: 0.5rem;">ブレンドするモデル数:</label>
@@ -855,7 +861,7 @@ function showModelDetail(container, result, yTest, featureNames, classes, classL
                     <option value="7">全モデル (7)</option>
                 </select>
             </div>
-            <button id="btn-blend" class="btn-analysis" style="margin-top: 0.5rem;" ${isRevealed ? '' : 'disabled title="現在の実装では最終テスト開示後の探索機能です"'}>
+            <button id="btn-blend" class="btn-analysis" style="margin-top: 0.5rem;" ${isRevealed ? '' : 'disabled title="最終テスト開示後に利用できます"'}>
                 <i class="fas fa-blender"></i> blend_models を実行
             </button>
             <div id="blend-results" style="margin-top: 1rem;"></div>
@@ -865,7 +871,7 @@ function showModelDetail(container, result, yTest, featureNames, classes, classL
         <div class="model-action">
             <h4><i class="fas fa-layer-group"></i> stack_models - スタッキングアンサンブル</h4>
             <p>
-                上位モデルの予測をメタ学習器（ロジスティック回帰）の入力として使い、より高精度な予測を目指します。
+                <span data-i18n-en="Use a logistic regression to combine predictions from the leading models. Practice uses training data only.">上位モデルの予測をロジスティック回帰で組み合わせます。練習には訓練データだけを使います。</span>
             </p>
             <div style="margin: 1rem 0;">
                 <label style="font-weight: 600; margin-right: 0.5rem;">スタックするモデル数:</label>
@@ -875,7 +881,7 @@ function showModelDetail(container, result, yTest, featureNames, classes, classL
                     <option value="7">全モデル (7)</option>
                 </select>
             </div>
-            <button id="btn-stack" class="btn-analysis" style="margin-top: 0.5rem;" ${isRevealed && _state.splitStrategy === 'random' ? '' : `disabled title="${_state.splitStrategy === 'random' ? '現在の実装では最終テスト開示後の探索機能です' : 'グループ・時系列分割ではOOF構築未対応のため利用できません'}"`}>
+            <button id="btn-stack" class="btn-analysis" style="margin-top: 0.5rem;" ${isRevealed && _state.splitStrategy === 'random' ? '' : `disabled title="${_state.splitStrategy === 'random' ? '最終テスト開示後に利用できます' : 'グループ・時系列分割ではOOF構築未対応のため利用できません'}"`}>
                 <i class="fas fa-object-group"></i> stack_models を実行
             </button>
             <div id="stack-results" style="margin-top: 1rem;"></div>
@@ -966,12 +972,12 @@ function showModelDetail(container, result, yTest, featureNames, classes, classL
 
     // Blend button handler
     container.querySelector('#btn-blend').addEventListener('click', () => {
-        runBlendModels(container, featureNames, classes, classLabels);
+        runEnsemble(container, 'blend');
     });
 
     // Stack button handler
     container.querySelector('#btn-stack').addEventListener('click', () => {
-        runStackModels(container, featureNames, classes, classLabels);
+        runEnsemble(container, 'stack');
     });
 
     // Finalize button handler
@@ -1211,6 +1217,7 @@ async function runTuneModel(container, result, featureNames, classes, classLabel
         if (improved) {
             // Grid search returns candidates ranked by mean score (highest first).
             result.model = tunedModel;
+            result.tunedParams = bestParams;
             Object.assign(result, summarizeCv(gsResults[0].scores));
             result.featureImportance = tunedModel.getFeatureImportance?.() ?? null;
             _state.results.sort((a, b) => b.cvMean - a.cvMean);
@@ -1474,314 +1481,51 @@ function generateInterpretAnalysis(featureNames, importancesMean, lcResult) {
     return html;
 }
 
-async function runBlendModels(container, featureNames, classes, classLabels) {
-    const blendResults = container.querySelector('#blend-results');
-    const btnBlend = container.querySelector('#btn-blend');
-    btnBlend.disabled = true;
-
-    container.querySelector('.step-indicator').outerHTML = createStepIndicator(STEPS, 3);
-
-    blendResults.innerHTML = `<div style="text-align: center; padding: 1rem;">
-        <i class="fas fa-spinner fa-spin" style="color: #7c3aed;"></i>
-        <span style="margin-left: 0.5rem;">モデルをブレンド中...</span>
-    </div>`;
-
-    await new Promise(r => setTimeout(r, 100));
-    if (!btnBlend.isConnected) return;
-
+async function runEnsemble(container, kind) {
+    if (!_state.holdoutResult || (kind === 'stack' && _state.splitStrategy !== 'random')) return;
+    const output = container.querySelector('#' + kind + '-results');
+    const button = container.querySelector('#btn-' + kind);
+    const topN = Number(container.querySelector('#' + kind + '-top-n').value);
+    const candidates = _state.results.filter(r => r.model).slice(0, topN);
+    const label = kind === 'stack' ? 'スタッキングモデル' : 'ブレンドモデル';
+    const en = kind === 'stack' ? 'Stacked model' : 'Blended model';
+    button.disabled = true;
+    output.innerHTML = '<p role="status" data-i18n-en="Training on the training partition…">訓練データで学習中…</p>';
+    await new Promise(resolve => setTimeout(resolve, 100));
+    if (!button.isConnected) return;
     try {
-        const topN = parseInt(container.querySelector('#blend-top-n').value);
-        const validResults = _state.results.filter(r => r.model);
-        const topModels = validResults.slice(0, topN).map(candidate => ({ ...candidate }));
-        if (!_state.holdoutResult) throw new Error('先に最終テストを開示してください。');
-        topModels.forEach(evaluateClassificationHoldout);
-
-        // Evaluation and later predictions share one rule, so classes and probabilities agree.
-        const blendedModel = new SoftVotingClassifier(topModels.map(m => m.model), _state.classes);
-        const blendedPred = blendedModel.predict(_state.XTest);
-
-        const blendedF1 = f1Score(_state.yTest, blendedPred);
-        const blendedAcc = accuracy(_state.yTest, blendedPred);
-        const blendedPrec = precisionScore(_state.yTest, blendedPred);
-        const blendedRec = recallScore(_state.yTest, blendedPred);
-        const bestSingleF1 = topModels[0].f1;
-
-        setPredictor(container, _state, { model: blendedModel, label: 'ブレンドモデル' });
-
-        blendResults.innerHTML = `
-            <div style="background: white; padding: 1.5rem; border-radius: 8px; margin-top: 1rem;">
-                <h4>ブレンド結果 (上位 ${topN} モデルの予測確率を平均)</h4>
-                <p style="color: var(--text-secondary); margin-bottom: 1rem;">
-                    使用モデル: ${topModels.map(m => m.badge).join(', ')}
-                </p>
-                <p style="color: #0e7490; font-size: 0.9rem;">開示済みテストデータでアンサンブルを比較しているため、この結果は探索的な参考値です。</p>
-                <div class="table-container">
-                    <table class="table">
-                        <thead>
-                            <tr><th>指標</th><th>ベストモデル (${topModels[0].badge})</th><th>ブレンドモデル</th><th>変化</th></tr>
-                        </thead>
-                        <tbody>
-                            <tr>
-                                <td>Test F1</td>
-                                <td>${formatNumber(bestSingleF1)}</td>
-                                <td>${formatNumber(blendedF1)}</td>
-                                <td style="color: ${blendedF1 > bestSingleF1 ? '#10b981' : '#ef4444'};">
-                                    ${blendedF1 > bestSingleF1 ? '+' : ''}${formatNumber(blendedF1 - bestSingleF1)}
-                                </td>
-                            </tr>
-                            <tr>
-                                <td>Accuracy</td>
-                                <td>${formatNumber(topModels[0].acc)}</td>
-                                <td>${formatNumber(blendedAcc)}</td>
-                                <td style="color: ${blendedAcc > topModels[0].acc ? '#10b981' : '#ef4444'};">
-                                    ${blendedAcc > topModels[0].acc ? '+' : ''}${formatNumber(blendedAcc - topModels[0].acc)}
-                                </td>
-                            </tr>
-                            <tr>
-                                <td>Precision</td>
-                                <td>${formatNumber(topModels[0].prec)}</td>
-                                <td>${formatNumber(blendedPrec)}</td>
-                                <td style="color: ${blendedPrec > topModels[0].prec ? '#10b981' : '#ef4444'};">
-                                    ${blendedPrec > topModels[0].prec ? '+' : ''}${formatNumber(blendedPrec - topModels[0].prec)}
-                                </td>
-                            </tr>
-                            <tr>
-                                <td>Recall</td>
-                                <td>${formatNumber(topModels[0].rec)}</td>
-                                <td>${formatNumber(blendedRec)}</td>
-                                <td style="color: ${blendedRec > topModels[0].rec ? '#10b981' : '#ef4444'};">
-                                    ${blendedRec > topModels[0].rec ? '+' : ''}${formatNumber(blendedRec - topModels[0].rec)}
-                                </td>
-                            </tr>
-                        </tbody>
-                    </table>
-                </div>
-                ${blendedF1 > bestSingleF1
-                    ? `<p style="color: #10b981; font-weight: 600; margin-top: 1rem;">
-                        <i class="fas fa-check-circle"></i> ブレンドモデルがベストモデルを上回りました！predict_model でブレンドモデルを使用できます。
-                      </p>`
-                    : `<p style="color: #f59e0b; font-weight: 600; margin-top: 1rem;">
-                        <i class="fas fa-info-circle"></i> ブレンドモデルはベストモデルを上回りませんでした。単体モデルの方が適している可能性があります。
-                      </p>`
-                }
-            </div>
-        `;
-
-        // Add confusion matrix for blended model
-        const blendedCM = confusionMatrix(_state.yTest, blendedPred, _state.classes);
-        blendResults.querySelector('div').insertAdjacentHTML('beforeend', '<div id="blend-cm-plot" style="margin-top: 1.5rem;"></div>');
-        renderConfusionMatrix('blend-cm-plot', blendedCM.matrix, classLabels);
-
-    } catch (error) {
-        blendResults.innerHTML = `<p style="color: #ef4444;"><i class="fas fa-exclamation-triangle"></i> ブレンドエラー: ${escapeHtml(error.message)}</p>`;
-        console.error('Blend error:', error);
-    }
-
-    btnBlend.disabled = false;
-}
-
-async function runStackModels(container, featureNames, classes, classLabels) {
-    if (_state.splitStrategy !== 'random') return;
-    const stackResults = container.querySelector('#stack-results');
-    const btnStack = container.querySelector('#btn-stack');
-    btnStack.disabled = true;
-
-    container.querySelector('.step-indicator').outerHTML = createStepIndicator(STEPS, 3);
-
-    stackResults.innerHTML = `<div style="text-align: center; padding: 1rem;">
-        <i class="fas fa-spinner fa-spin" style="color: #be185d;"></i>
-        <span style="margin-left: 0.5rem;">モデルをスタッキング中...</span>
-    </div>`;
-
-    await new Promise(r => setTimeout(r, 100));
-    if (!btnStack.isConnected) return;
-
-    try {
-        const topN = parseInt(container.querySelector('#stack-top-n').value);
-        const validResults = _state.results.filter(r => r.model);
-        const topModels = validResults.slice(0, topN).map(candidate => ({ ...candidate }));
-        if (!_state.holdoutResult) throw new Error('先に最終テストを開示してください。');
-        topModels.forEach(evaluateClassificationHoldout);
-
-        // Build out-of-fold stacked features so the meta learner never sees
-        // in-sample base predictions.
-        const stackRows = _state.trainRows || [];
-        const stackTargets = stackRows.map(row => _state.labelEncoder
-            ? _state.labelEncoder.transform([row[_state.targetCol]])[0]
-            : Number(row[_state.targetCol])
-        );
-        const featureWidth = topModels.length * classes.length;
-        const stackedTrainFeatures = Array.from(
-            { length: stackRows.length },
-            () => new Array(featureWidth).fill(0)
-        );
-        const skf = new StratifiedKFold({ nSplits: _state.cvFolds, shuffle: true, randomState: 42 });
-        for (const [foldTrainIdx, foldValidIdx] of skf.split(stackRows, stackTargets)) {
-            const foldTrainRows = foldTrainIdx.map(i => stackRows[i]);
-            const foldValidRows = foldValidIdx.map(i => stackRows[i]);
-            const foldData = prepareTrainValidationFeatures(foldTrainRows, foldValidRows, _state.targetCol, {
-                task: 'classification',
-                selectedFeatures: _state.selectedFeatures
-            });
-            topModels.forEach((mr, modelIdx) => {
-                const params = mr.model.getParams ? mr.model.getParams() : {};
-                const foldModel = new mr.cls(params);
-                foldModel.fit(foldData.XTrain, foldData.yTrain);
-                const foldFeatures = foldModel.predictProba
-                    ? foldModel.predictProba(foldData.XTest).map(proba => alignProbabilities(proba, foldModel.classes, classes))
-                    : foldModel.predict(foldData.XTest).map(pred => classes.map(c => c === pred ? 1 : 0));
-                foldValidIdx.forEach((originalIdx, rowIdx) => {
-                    const offset = modelIdx * classes.length;
-                    for (let c = 0; c < classes.length; c++) {
-                        stackedTrainFeatures[originalIdx][offset + c] = foldFeatures[rowIdx][c] || 0;
-                    }
-                });
-            });
-        }
-
-        // Build stacked features for test data
-        const stackedTestFeatures = _state.XTest.map((_, sampleIdx) => {
-            const features = [];
-            for (const mr of topModels) {
-                const sampleInput = [_state.XTest[sampleIdx]];
-                if (mr.model.predictProba) {
-                    const proba = mr.model.predictProba(sampleInput);
-                    features.push(...alignProbabilities(proba[0], mr.model.classes, classes));
-                } else {
-                    const pred = mr.model.predict(sampleInput)[0];
-                    const oneHot = classes.map(c => c === pred ? 1 : 0);
-                    features.push(...oneHot);
-                }
-            }
-            return features;
+        const { trainRows, targetCol, classes, classLabels, selectedFeatures, cvFolds } = _state;
+        const { model, validation } = practiceEnsemble(kind, candidates, trainRows, targetCol, classes, {
+            selectedFeatures, cv: cvFolds, ...getSplitOptions()
         });
-
-        // Train meta-learner (LogisticRegression) on stacked features
-        const metaLearner = new LogisticRegression({ maxIter: 1000 });
-        metaLearner.fit(stackedTrainFeatures, stackTargets);
-
-        // Evaluate on test data
-        const stackedPred = metaLearner.predict(stackedTestFeatures);
-        const stackedF1 = f1Score(_state.yTest, stackedPred);
-        const stackedAcc = accuracy(_state.yTest, stackedPred);
-        const stackedPrec = precisionScore(_state.yTest, stackedPred);
-        const stackedRec = recallScore(_state.yTest, stackedPred);
-        const bestSingleF1 = topModels[0].f1;
-
-        // Create stacked model proxy for predict
-        const stackedModel = {
-            baseModels: topModels.map(m => m.model),
-            metaLearner,
-            _classes: classes,
-            predict(X) {
-                const stackedFeatures = X.map(row => {
-                    const features = [];
-                    for (const bm of this.baseModels) {
-                        if (bm.predictProba) {
-                            const proba = bm.predictProba([row]);
-                            features.push(...alignProbabilities(proba[0], bm.classes, this._classes));
-                        } else {
-                            const pred = bm.predict([row])[0];
-                            const oneHot = this._classes.map(c => c === pred ? 1 : 0);
-                            features.push(...oneHot);
-                        }
-                    }
-                    return features;
-                });
-                return this.metaLearner.predict(stackedFeatures);
-            },
-            predictProba(X) {
-                const stackedFeatures = X.map(row => {
-                    const features = [];
-                    for (const bm of this.baseModels) {
-                        if (bm.predictProba) {
-                            const proba = bm.predictProba([row]);
-                            features.push(...alignProbabilities(proba[0], bm.classes, this._classes));
-                        } else {
-                            const pred = bm.predict([row])[0];
-                            const oneHot = this._classes.map(c => c === pred ? 1 : 0);
-                            features.push(...oneHot);
-                        }
-                    }
-                    return features;
-                });
-                return this.metaLearner.predictProba(stackedFeatures);
-            },
-            getParams() { return { type: 'stack', nModels: this.baseModels.length, meta: 'LogisticRegression' }; }
-        };
-
-        setPredictor(container, _state, { model: stackedModel, label: 'スタッキングモデル' });
-
-        stackResults.innerHTML = `
-            <div style="background: white; padding: 1.5rem; border-radius: 8px; margin-top: 1rem;">
-                <h4>スタッキング結果 (上位 ${topN} モデル + LogisticRegression メタ学習器)</h4>
-                <p style="color: var(--text-secondary); margin-bottom: 1rem;">
-                    ベースモデル: ${topModels.map(m => m.badge).join(', ')} / メタ学習器: LogisticRegression / foldごとに前処理をfitしたOut-of-Fold予測で学習
-                </p>
-                <p style="color: #0e7490; font-size: 0.9rem;">開示済みテストデータで構成を比較しているため、この結果は探索的な参考値です。</p>
-                <div class="table-container">
-                    <table class="table">
-                        <thead>
-                            <tr><th>指標</th><th>ベストモデル (${topModels[0].badge})</th><th>スタッキングモデル</th><th>変化</th></tr>
-                        </thead>
-                        <tbody>
-                            <tr>
-                                <td>Test F1</td>
-                                <td>${formatNumber(bestSingleF1)}</td>
-                                <td>${formatNumber(stackedF1)}</td>
-                                <td style="color: ${stackedF1 > bestSingleF1 ? '#10b981' : '#ef4444'};">
-                                    ${stackedF1 > bestSingleF1 ? '+' : ''}${formatNumber(stackedF1 - bestSingleF1)}
-                                </td>
-                            </tr>
-                            <tr>
-                                <td>Accuracy</td>
-                                <td>${formatNumber(topModels[0].acc)}</td>
-                                <td>${formatNumber(stackedAcc)}</td>
-                                <td style="color: ${stackedAcc > topModels[0].acc ? '#10b981' : '#ef4444'};">
-                                    ${stackedAcc > topModels[0].acc ? '+' : ''}${formatNumber(stackedAcc - topModels[0].acc)}
-                                </td>
-                            </tr>
-                            <tr>
-                                <td>Precision</td>
-                                <td>${formatNumber(topModels[0].prec)}</td>
-                                <td>${formatNumber(stackedPrec)}</td>
-                                <td style="color: ${stackedPrec > topModels[0].prec ? '#10b981' : '#ef4444'};">
-                                    ${stackedPrec > topModels[0].prec ? '+' : ''}${formatNumber(stackedPrec - topModels[0].prec)}
-                                </td>
-                            </tr>
-                            <tr>
-                                <td>Recall</td>
-                                <td>${formatNumber(topModels[0].rec)}</td>
-                                <td>${formatNumber(stackedRec)}</td>
-                                <td style="color: ${stackedRec > topModels[0].rec ? '#10b981' : '#ef4444'};">
-                                    ${stackedRec > topModels[0].rec ? '+' : ''}${formatNumber(stackedRec - topModels[0].rec)}
-                                </td>
-                            </tr>
-                        </tbody>
-                    </table>
-                </div>
-                ${stackedF1 > bestSingleF1
-                    ? `<p style="color: #10b981; font-weight: 600; margin-top: 1rem;">
-                        <i class="fas fa-check-circle"></i> スタッキングモデルがベストモデルを上回りました！predict_model でスタッキングモデルを使用できます。
-                      </p>`
-                    : `<p style="color: #f59e0b; font-weight: 600; margin-top: 1rem;">
-                        <i class="fas fa-info-circle"></i> スタッキングモデルはベストモデルを上回りませんでした。単体モデルやブレンドモデルの方が適している可能性があります。
-                      </p>`
-                }
-            </div>
-        `;
-
-        // Add confusion matrix for stacked model
-        const stackedCM = confusionMatrix(_state.yTest, stackedPred, _state.classes);
-        stackResults.querySelector('div').insertAdjacentHTML('beforeend', '<div id="stack-cm-plot" style="margin-top: 1.5rem;"></div>');
-        renderConfusionMatrix('stack-cm-plot', stackedCM.matrix, classLabels);
-
+        setPredictor(container, _state, { model, label });
+        const badges = candidates.map(c => c.badge).join(', ');
+        output.innerHTML = `
+            <h4><span data-i18n-en="${en}">${label}</span> (${badges})</h4>
+            <p data-i18n-en="Use the new inputs below for a prediction. The final test stays with the original candidate.">下の入力欄で予測できます。最終テストの評価は開示したモデルのままです。</p>`;
+        if (!validation) {
+            output.insertAdjacentHTML('beforeend', '<p data-i18n-en="Too few training cases per class for a further validation split.">各クラスの訓練件数が少なく、さらに分割して検証できません。</p>');
+            return;
+        }
+        const { actual, single, ensemble } = validation;
+        const metrics = [['Macro F1', f1Score], ['Accuracy', accuracy],
+            ['Macro Precision', precisionScore], ['Macro Recall', recallScore]];
+        const plotId = kind + '-cm-plot';
+        output.insertAdjacentHTML('beforeend', `
+            <p data-i18n-en="Practice only. The last validation fold within the training data has ${actual.length} cases. These scores are from one fold.">訓練データ内の最後の検証回（${actual.length}件）で比較した練習用の値です。交差検証の平均とは異なります。</p>
+            <div class="table-container"><table class="table practice-metrics">
+                <thead><tr><th>指標</th><th>${candidates[0].badge}</th><th data-i18n-en="Ensemble">組み合わせ</th></tr></thead>
+                <tbody>${metrics.map(([name, score]) => `
+                    <tr><th scope="row">${name}</th><td>${formatNumber(score(actual, single))}</td>
+                        <td>${formatNumber(score(actual, ensemble))}</td></tr>`).join('')}</tbody>
+            </table></div>
+            <div id="${plotId}"></div>`);
+        renderConfusionMatrix(plotId, confusionMatrix(actual, ensemble, classes).matrix, classLabels);
     } catch (error) {
-        stackResults.innerHTML = `<p style="color: #ef4444;"><i class="fas fa-exclamation-triangle"></i> スタッキングエラー: ${escapeHtml(error.message)}</p>`;
-        console.error('Stack error:', error);
+        output.textContent = label + 'を作成できませんでした。' + error.message;
+    } finally {
+        button.disabled = false;
     }
-
-    btnStack.disabled = false;
 }
 
 async function runFinalizeModel(container, result, featureNames) {

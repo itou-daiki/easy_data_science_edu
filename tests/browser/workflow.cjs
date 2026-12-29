@@ -10,7 +10,7 @@ let browser;
 before(async () => { browser = await chromium.launch(); });
 after(async () => { await browser?.close(); });
 
-async function setup(t, task, width = 1280, csv = null) {
+async function setup(t, task, width = 1280, csv = null, target = null) {
     const page = await browser.newPage({ viewport: { width, height: 980 } });
     page.setDefaultTimeout(12000);
     const errors = [];
@@ -30,7 +30,7 @@ async function setup(t, task, width = 1280, csv = null) {
     }
     await page.waitForSelector('#dataframe-container table', { state: 'attached' });
     await page.click(`[data-analysis="${task}"]`);
-    await page.selectOption('#target-select', { label: task === 'classification' ? '解約' : '価格（万円）' });
+    await page.selectOption('#target-select', { label: target ?? (task === 'classification' ? '解約' : '価格（万円）') });
     return page;
 }
 
@@ -392,4 +392,79 @@ test('発生率10%の分類で、訓練と最終テストの差を確かめ、�
     await p.click('[data-error="miss"]');
     assert.equal(await p.locator('.case-filter option:checked').innerText(), '0 → 1');
     assert.deepEqual(await p.locator('.test-cases tbody td:first-child').allTextContents(), ['72','82','92']);
+});
+
+// An inspection signal is reliable in the first 180 lots. In the final 60,
+// it misses two lots and flags four others. The majority always predicts pass.
+function inspectionCsv(rare, common) {
+    return '番号,センサー,検品\n' + Array.from({length: 240}, (_, i) => {
+        const k = i - 180;
+        const defect = k < 0 ? i % 8 === 0 : [0,3,7,9,20,44,58].includes(k);
+        const flag = k < 0 ? defect : [0,3,7,9,20,24,28,30,34].includes(k);
+        return [i + 1, Number(flag), defect ? rare : common].join(',');
+    }).join('\n');
+}
+
+test('陽性を反転しても正解率は同じで、改名や再選択では別の候補を採点できない', async t => {
+    const p = await setup(t, 'classification', 320, inspectionCsv('要点検', '通過'), '検品');
+    async function inspect(positive) {
+        await p.selectOption('#test-size-select','0.25');
+        await p.selectOption('#split-strategy-select','time');
+        await p.selectOption('#positive-class-select', positive);
+        await compare(p);
+        await detail(p,'決定木');
+    }
+    const rows = () => p.locator('.holdout-comparison tbody tr').evaluateAll(list =>
+        list.map(tr => Array.from(tr.querySelectorAll('td'), cell => Number(cell.innerText))));
+    await inspect('要点検');
+    await p.click('#btn-reveal-holdout');
+    assert.deepEqual(await rows(), [[53,7,0],[54,2,4]]);
+    await p.locator('[data-error="miss"]').press('Enter');
+    assert.deepEqual(await p.locator('.test-cases tbody td:first-child').allTextContents(), ['225','239']);
+    await p.click('.btn-back');
+    await p.click('[data-analysis="classification"]');
+    await p.selectOption('#target-select','検品');
+    await inspect('通過');
+    assert.match(await p.innerText('#btn-reveal-holdout'), /参考/);
+    await p.click('#btn-reveal-holdout');
+    assert.deepEqual(await rows(), [[53,0,7],[54,4,2]]);
+    await p.click('[data-error="miss"]');
+    assert.deepEqual(await p.locator('.test-cases tbody td:first-child').allTextContents(), ['205','209','211','215']);
+    await p.reload();
+    await p.setInputFiles('#main-data-file', {
+        name:'renamed.csv', mimeType:'text/csv', buffer:Buffer.from(inspectionCsv('02','01'))
+    });
+    await p.waitForSelector('#dataframe-container table', {state:'attached'});
+    await p.click('[data-analysis="classification"]');
+    await p.selectOption('#target-select','検品');
+    await inspect('02');
+    assert.match(await p.innerText('#btn-reveal-holdout'), /参考/);
+    await detail(p,'K近傍法');
+    assert.equal(await p.locator('#btn-reveal-holdout').count(),0);
+    assert.match(await p.innerText('#evaluation-content'),/新しいデータ/);
+    await detail(p,'決定木');
+    await p.click('#btn-reveal-holdout');
+    assert.deepEqual(await rows(), [[53,7,0],[54,2,4]]);
+    assert.match(await p.innerText('.holdout-comparison'), /88\.3%.*90(\.0)?%/);
+    assert.equal(await p.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0);
+});
+
+test('分類のブレンドとスタッキングの練習には最終テストを使わない', async t => {
+    const p = await setup(t, 'classification');
+    await compare(p);
+    await p.locator('#btn-reveal-holdout').press('Enter');
+    const counts = await p.innerText('.holdout-comparison');
+    await p.setViewportSize({ width: 320, height: 900 });
+    for (const id of ['blend', 'stack']) {
+        await p.click('#btn-' + id);
+        await p.waitForSelector('#' + id + '-cm-plot');
+        const text = await p.innerText('#' + id + '-results');
+        assert.match(text, /訓練データ.*検証.*27件/);
+        assert.doesNotMatch(text, /Test F1|上回り|ベストモデル/);
+        const table = p.locator('#' + id + '-results .table-container');
+        assert.equal(await table.evaluate(el => el.scrollWidth - el.clientWidth), 0);
+        assert.equal(await p.locator('#' + id + '-cm-plot').evaluate(el =>
+            el.data[0].z.flat().reduce((total, n) => total + n, 0)), 27);
+        assert.equal(await p.innerText('.holdout-comparison'), counts);
+    }
 });

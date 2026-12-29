@@ -216,6 +216,7 @@ export function collectPredictInputs(container, state) {
 
 /** Evaluate the holdout and record the reveal only when evaluation succeeds. */
 export function revealHoldout(state, result, container, evaluate) {
+    if (state.holdoutResult || !canReview(state, result)) return false;
     try {
         evaluate(result);
     } catch (error) {
@@ -230,32 +231,71 @@ export function revealHoldout(state, result, container, evaluate) {
 // Keep a memory fallback for browsers that block session storage or Web Crypto.
 const firstReveal = new WeakMap();
 
-/** Recognize the same parsed data and target after a reload in this tab.
- * The history contains only a digest and the name of the first algorithm.
- */
-export async function readRevealHistory(data, target) {
-    const previousReveal = firstReveal.get(data)?.get(target);
-    if (!globalThis.crypto?.subtle) return { previousReveal };
+async function digest(value) {
+    const bytes = new TextEncoder().encode(JSON.stringify(value));
+    const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes));
+    return Array.from(hash, b => b.toString(16).padStart(2, '0')).join('');
+}
+
+// Class names and the positive side describe errors, not a new test set.
+// Assign IDs in first-appearance order so exchanging names preserves membership.
+function membership(data, target) {
+    const ids = new Map();
+    return data.map(row => {
+        const label = row[target];
+        if (label == null) return row;
+        if (!ids.has(label)) ids.set(label, ids.size);
+        return { ...row, [target]: ids.get(label) };
+    });
+}
+
+/** Preserve the original data/target key for older sessions and regression. */
+export async function readRevealHistory(data, target, classificationSetup = null) {
+    const prior = firstReveal.get(data)?.get(target);
+    const history = { previousReveal: prior?.name, previousSetup: prior?.setup, previousTuning: prior?.tuning };
+    if (classificationSetup) history.setup = JSON.stringify(classificationSetup);
+    if (!globalThis.crypto?.subtle) return history;
     try {
-        const bytes = new TextEncoder().encode(JSON.stringify([target, data]));
-        const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes));
-        const revealKey = 'easyDS.reveal.' + Array.from(digest, b => b.toString(16).padStart(2, '0')).join('');
-        return { revealKey, previousReveal: previousReveal ?? sessionStorage.getItem(revealKey) };
+        history.revealKey = 'easyDS.reveal.' + await digest([target, data]);
+        history.previousReveal ??= sessionStorage.getItem(history.revealKey);
+        if (classificationSetup) {
+            const key = 'easyDS.classReview.' + await digest([target, membership(data, target)]);
+            history.setup = await digest(classificationSetup);
+            history.reviewKey = key;
+            const saved = JSON.parse(sessionStorage.getItem(key));
+            if (saved && typeof saved.name === 'string') {
+                history.previousReveal ??= saved.name;
+                history.previousSetup ??= saved.setup;
+                history.previousTuning ??= saved.tuning;
+            }
+        }
     } catch {
-        return { previousReveal };
+        // Storage or Web Crypto unavailable. Keep the in-memory check.
     }
+    return history;
+}
+
+// Only the same training recipe may be revisited for a change of perspective.
+export function canReview(state, result) {
+    return !state.setup || !state.previousReveal ||
+        (state.previousReveal === result.name && state.previousSetup === state.setup &&
+         state.previousTuning === JSON.stringify(result.tunedParams ?? null));
 }
 
 /** Bind the independent evaluation to just the selected candidate. */
 export function markRevealed(state, result, container) {
     state.holdoutResult = result;
     if (!firstReveal.has(state.rawData)) firstReveal.set(state.rawData, new Map());
-    const history = firstReveal.get(state.rawData);
-    const firstModel = state.previousReveal || result.name;
-    history.set(state.targetCol, firstModel);
+    const record = {
+        name: state.previousReveal || result.name,
+        setup: state.previousSetup ?? state.setup,
+        tuning: state.previousTuning ?? JSON.stringify(result.tunedParams ?? null)
+    };
+    firstReveal.get(state.rawData).set(state.targetCol, record);
     if (state.revealKey && !state.previousReveal) {
         try {
-            sessionStorage.setItem(state.revealKey, firstModel);
+            sessionStorage.setItem(state.revealKey, record.name);
+            if (state.reviewKey) sessionStorage.setItem(state.reviewKey, JSON.stringify(record));
         } catch {
             // Storage unavailable or full. Keep the in-memory record.
         }
@@ -278,6 +318,12 @@ export function renderHoldoutPanel(state, result, renderIntervals, accent) {
         return `<div class="model-config" style="margin-top: 1.5rem;">
             <h4>${escapeHtml(testStatus(state))}</h4>
             <p>この候補は交差検証の結果だけを表示しています。最終テストの結果は、開示したモデルの「詳細」で確認できます。</p>
+        </div>`;
+    }
+    if (!opened && !canReview(state, result)) {
+        return `<div class="model-config">
+            <h4>${escapeHtml(testStatus(state))}</h4>
+            <p data-i18n-en="Only the original model with the same inputs, split and parameters can be reviewed. Use new data to evaluate a change.">同じ入力列・分割・設定で開示したモデルだけを見直せます。条件を変えたモデルの評価には新しいデータを使ってください。</p>
         </div>`;
     }
     const warning = '開示済みのデータを含む可能性があります。結果は参考値です。独立した評価には新しいデータを使ってください。';

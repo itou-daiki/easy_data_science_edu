@@ -334,7 +334,7 @@
                     <li>必要に応じてチューニングし、最終候補を決める</li>
                     <li>選んだモデルについて未使用テストデータを一度だけ開示する</li>
                     <li>評価指標、区間、グラフ、解釈結果を見る</li>
-                    <li>必要に応じてブレンド、スタッキング、ファイナライズを行う。テスト開示後の追加比較は探索的に扱う</li>
+                    <li data-i18n-en="Blend, stack or finalize if needed. Classification ensembles are compared using the last validation fold in the training data.">必要に応じてブレンド、スタッキング、ファイナライズを行う。分類の組み合わせは訓練データ内の最後の検証回で比べる</li>
                     <li>predict_model または予測モードで新しいデータを予測する</li>
                 </ol>
                 <h3 data-i18n-en="When you feel lost, answer these three questions">迷ったときは、この3問に答える</h3>
@@ -460,12 +460,12 @@
                     <li>使用する特徴量を確認する</li>
                     <li>「モデル比較を開始」を押す</li>
                     <li>前処理込みCV Macro F1の平均とfold間SDで候補を選ぶ</li>
-                    <li>最終候補を決めてからテストデータを開示し、Macro F1、Accuracy、MCC、クラス別指標、AUC、二値分類のAverage Precision、混同行列を確認する<p data-i18n-en="Rows are actual classes, columns are predictions. Compare with always predicting the most frequent training class. In binary tasks, choose which class to detect. Select a miss or false alarm count or a matrix cell to inspect the rows.">行は実際のクラス、列は予測したクラスです。全件に訓練側の多数派を予測する基準と比べます。二値分類では、見つけたいクラスを選び、見逃しと誤警報を区別します。表の件数や混同行列のマスから該当する行を開けます。</p><p data-i18n-en="Open “Check individual predictions on the final test set”. If 1 means churn and 0 means stay, choose 1 → 0 to see missed churners. Include correct cases to check for different outcomes under similar conditions.">「最終テストの予測を1件ずつ確かめる」を開きます。例えば解約を1、継続を0とした場合、1 → 0を選ぶと、実際には解約したのに継続と予測した例だけが残ります。正解した例も含め、同じ条件で異なる結果が出ていないか確かめましょう。</p></li>
+                    <li>最終候補を決めてからテストデータを開示し、Macro F1、Accuracy、MCC、クラス別指標、AUC、二値分類のAverage Precision、混同行列を確認する<p data-i18n-en="Rows are actual classes, columns are predictions. Compare with always predicting the most frequent training class. With the same binary predictions, switching the positive class swaps misses and false alarms while accuracy stays the same. Select a count or matrix cell to inspect the rows.">行は実際のクラス、列は予測です。全件を訓練側の多数派と予測する基準と比べます。予測が同じなら、二値分類で陽性を入れ替えると、正解率は変わらず見逃しと誤警報が入れ替わります。件数や混同行列のマスから該当する行を確認できます。</p><p data-i18n-en="Open “Check individual predictions on the final test set”. If 1 means churn and 0 means stay, choose 1 → 0 to see missed churners. Include correct cases to check for different outcomes under similar conditions.">「最終テストの予測を1件ずつ確かめる」を開きます。例えば解約を1、継続を0とした場合、1 → 0を選ぶと、実際には解約したのに継続と予測した例だけが残ります。正解した例も含め、同じ条件で異なる結果が出ていないか確かめましょう。</p></li>
                 </ol>
                 <h3>搭載モデル</h3>
                 <p>ロジスティック回帰、決定木、ランダムフォレスト、K近傍法、ナイーブベイズ、SVM、勾配ブースティング。</p>
                 <div class="manual-alert manual-warning">
-                    クラス不均衡がある場合は、Accuracy だけでなく F1、Precision、Recall、混同行列を確認してください。
+                    <span data-i18n-en="Changing the positive class or renaming classes in this tab does not create a fresh test. Only the same model and settings can be reviewed. Use new data to evaluate changes.">同じタブでクラス名や陽性を変えても、開示済みのテストは同じモデル・設定での見直し専用です。別の条件で評価するには新しいデータを使います。</span>
                 </div>
                 <div class="manual-alert">
                     <strong data-i18n-en="Reading order:">見る順番:</strong>
