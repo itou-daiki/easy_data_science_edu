@@ -333,7 +333,7 @@ function safeColumnName(column, index) {
  * @param {Object[]} data 全行（検出に使うだけで、戻り値には先頭10行の保護済みプレビューだけを含む）
  * @returns {Object} context と同じ構造に maskedColumns を加えたもの
  */
-export function preparePrivateContext(context, data) {
+export function preparePrivateContext(context, data, sample = data) {
     const source = context && typeof context === 'object' ? context : {};
     const previewRows = Array.isArray(source.preview) ? source.preview : [];
     const rows = Array.isArray(data) && data.length > 0 ? data : previewRows;
@@ -350,7 +350,7 @@ export function preparePrivateContext(context, data) {
     const safeResult = sanitizer.walk(resultSummary ?? {}, true);
     return {
         ...sanitizer.walk(rest, true),
-        preview: rows.slice(0, MAX_PREVIEW_ROWS).map(row => Object.fromEntries(
+        preview: (Array.isArray(sample) ? sample : rows).slice(0, MAX_PREVIEW_ROWS).map(row => Object.fromEntries(
             Object.entries(row || {}).map(([column, value]) => [sanitizer.safeNames.get(column), sanitizer.cell(column, value)])
         )),
         resultSummary: safeResult,

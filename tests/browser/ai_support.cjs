@@ -151,6 +151,9 @@ for (const task of ['classification', 'regression']) {
         assert.equal(before.resultSummary.holdoutStatus, '未開封');
         assert.match(await p.innerText('#ai-result-summary'), /未開封/);
         assert.equal(before.resultSummary.splitStrategy, 'random');
+        assert.equal(before.dataStructure.rowCount, before.resultSummary.trainingPartitionRows);
+        assert.equal(before.resultSummary.baseline, undefined);
+        assert.ok(before.dataStructure.rowCount < (task === 'classification' ? 200 : 150));
         assert.equal(before.resultSummary.comparison.length, await p.locator('#comparison-results .btn-detail').count());
         assert.equal(before.resultSummary.comparison[0].mean,
             +(before.resultSummary.cvF1Mean ?? before.resultSummary.cvR2Mean).toFixed(4));
@@ -164,6 +167,8 @@ for (const task of ['classification', 'regression']) {
         assert.match(await p.innerText('#ai-result-summary'), /最終テスト\s+(Macro F1|R²) = /);
         if (task === 'classification') {
             const { confusionMatrix, testRows, accuracy } = after.resultSummary;
+            assert.equal(String(after.resultSummary.positiveClass), await p.inputValue('#positive-class-select'));
+            assert.ok(after.resultSummary.baseline.accuracy >= 0);
             assert.equal(confusionMatrix.flat().reduce((a,b) => a + b, 0), testRows);
             assert.equal(confusionMatrix.reduce((a,row,i) => a + row[i],0) / testRows, accuracy);
         } else assert.ok(after.resultSummary.mae > 0 && after.resultSummary.rmse > 0);

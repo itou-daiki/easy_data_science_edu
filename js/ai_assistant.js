@@ -4,8 +4,8 @@
 import { getLanguage, LANGUAGE_CHANGE_EVENT, tr } from './i18n.js';
 import { createBeginnerGuide } from './utils.js';
 import { isNumericCell } from './data_input.js';
-import { preparePrivateContext, buildMaskedCsv } from './ai_privacy.js?v=20261229-compare';
-import { unsupportedMetrics } from './ai_evidence.js';
+import { preparePrivateContext, buildMaskedCsv } from './ai_privacy.js?v=20261230-depth';
+import { unsupportedMetrics } from './ai_evidence.js?v=20261230-depth';
 import { panelMarkup } from './ai_panel.js?v=20261229-compare';
 import { copyTextToClipboard, openChatGPT } from './chatgpt_handoff.js';
 
@@ -20,7 +20,7 @@ const GEMINI_FALLBACK_MODEL = 'gemini-3.6-flash';
 const GEMINI_INTERACTIONS_ENDPOINT = 'https://generativelanguage.googleapis.com/v1beta/interactions';
 const MAX_PREVIEW_ROWS = 10;
 const MAX_SUMMARY_COLUMNS = 14;
-const MAX_RESULT_ITEMS = 24;
+const MAX_RESULT_ITEMS = 32;
 const INTERPRETATION_MAX_OUTPUT_TOKENS = 1800;
 const CHAT_MAX_OUTPUT_TOKENS = 1200;
 const REQUEST_TIMEOUT_MS = 45000;
@@ -265,7 +265,22 @@ function createSourceContext({ data, characteristics, method, resultSummary = {}
 
 export function buildAnalysisContext(options) {
     const { data, characteristics } = options;
-    const safe = preparePrivateContext(createSourceContext(options), data);
+    // Limit model summaries and optional previews to the training partition.
+    // Detect sensitive values on the entire source, also used by the local CSV.
+    const training = options.trainingRows;
+    let source = options;
+    let sample = data;
+    if (training) {
+        const columns = [...options.resultSummary.features, options.resultSummary.target];
+        const subset = { allColumns: columns };
+        for (const key of ['numericColumns','categoricalColumns','textColumns']) {
+            subset[key] = (characteristics[key] ?? []).filter(name => columns.includes(name));
+        }
+        source = { ...options, data: training, characteristics: subset };
+        sample = training.slice(0, MAX_PREVIEW_ROWS).map(row =>
+            Object.fromEntries(columns.map(name => [name, row[name]])));
+    }
+    const safe = preparePrivateContext(createSourceContext(source), data, sample);
     // A correlation involving an identifier must not survive masking.
     const pair = safe.resultSummary.strongestCorrelation;
     if (pair && safe.maskedColumns.some(col => col === pair.first || col === pair.second)) {
@@ -358,7 +373,10 @@ export function renderAIAssistPanel({
     const hint = !ready ? tr(unavailableReason) : hasKey
         ? aiText('内容を確認してから解釈を生成するか、質問を入力します。質問と直近の会話も送信されます。個人情報は入力しないでください。', 'Review the context, then generate or ask a question. Questions and recent replies are also sent. Avoid personal data.')
         : aiText('結果と注意点をまとめた依頼文を使えます。ほかのAIを使う場合は「AI用テキストをコピー」を選びます。', 'Use the prepared prompt with the analysis and its limitations. Select Copy text for AI to use another service.');
-    el('ai-result-summary').textContent = describeModelEvidence(context.resultSummary);
+    el('ai-result-summary').textContent = describeModelEvidence(context.resultSummary) +
+        (context.resultSummary?.comparison ? aiText(
+            '\n集計と任意の行は訓練側のみ。評価は確定前の選択モデルが対象です。',
+            '\nStatistics and optional rows use the training split. Scores refer to the selected model before refitting.') : '');
     const showContext = () => {
         el('ai-assist-status').textContent = ready ? tr(context.method) : tr(unavailableReason);
         el('ai-context-preview-json').textContent = preview.hidden ? '' : JSON.stringify(

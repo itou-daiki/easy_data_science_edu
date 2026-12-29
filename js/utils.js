@@ -566,73 +566,51 @@ export function renderFeatureImportance(containerId, featureNames, importances) 
     renderPlot(containerId, data, layout);
 }
 
-/**
- * Renders actual vs predicted scatter plot.
- * @param {string} containerId
- * @param {number[]} yTrue
- * @param {number[]} yPred
- */
-export function renderActualVsPredicted(containerId, yTrue, yPred) {
-    const minVal = Math.min(...yTrue, ...yPred);
-    const maxVal = Math.max(...yTrue, ...yPred);
-    const data = [
-        {
-            x: yTrue,
-            y: yPred,
-            mode: 'markers',
-            type: 'scatter',
-            name: 'データ点',
-            marker: { color: '#1e90ff', size: 6, opacity: 0.6 }
-        },
-        {
-            x: [minVal, maxVal],
-            y: [minVal, maxVal],
-            mode: 'lines',
-            name: '理想線 (y=x)',
-            line: { color: '#ef4444', dash: 'dash', width: 2 }
-        }
-    ];
-    const layout = {
-        title: '実測値 vs 予測値',
-        legend: { orientation: 'h', y: -0.25, yanchor: 'top' },
-        xaxis: { title: '実測値' },
-        yaxis: { title: '予測値' }
-    };
-    renderPlot(containerId, data, layout);
+// Treat subtraction noise as zero in the detail table, threshold and plot.
+// No absolute tolerance: a genuinely small measurement near zero stays visible.
+// Scoring always uses the original predictions.
+export function displayedResidual(actual, predicted) {
+    const residual = actual - predicted;
+    const noise = 4 * Number.EPSILON * Math.max(Math.abs(actual), Math.abs(predicted));
+    return Number.isFinite(noise) && Math.abs(residual) <= noise ? 0 : residual;
 }
 
-/**
- * Renders residual plot.
- * @param {string} containerId
- * @param {number[]} yTrue
- * @param {number[]} yPred
- */
-export function renderResidualPlot(containerId, yTrue, yPred) {
-    const residuals = yTrue.map((v, i) => v - yPred[i]);
-    const data = [
-        {
-            x: yPred,
-            y: residuals,
-            mode: 'markers',
-            type: 'scatter',
-            name: '残差',
-            marker: { color: '#1e90ff', size: 6, opacity: 0.6 }
-        },
-        {
-            x: [Math.min(...yPred), Math.max(...yPred)],
-            y: [0, 0],
-            mode: 'lines',
-            name: 'ゼロライン',
-            line: { color: '#ef4444', dash: 'dash', width: 2 }
-        }
-    ];
-    const layout = {
-        title: '残差プロット',
-        legend: { orientation: 'h', y: -0.25, yanchor: 'top' },
-        xaxis: { title: '予測値' },
-        yaxis: { title: '残差' }
+// Keep the imported row identity even when the companion table sorts by error.
+function regressionScatter(containerId, x, y, title, xName, yName, line, { unit = '', numbers, select }) {
+    const suffix = unit ? ' (' + unit + ')' : '';
+    const points = {
+        x, y, customdata: numbers,
+        hovertemplate: (numbers ? tr('番号') + ' %{customdata}<br>' : '') +
+            tr(xName) + ' %{x:.6~g}' + unit + '<br>' + tr(yName) + ' %{y:.6~g}' + unit + '<extra></extra>',
+        mode: 'markers', type: 'scatter',
+        marker: { color: '#1265ae', size: 7, opacity: 0.78 }
     };
-    renderPlot(containerId, data, layout);
+    const reference = {
+        ...line, mode: 'lines', type: 'scatter', hoverinfo: 'skip',
+        line: { color: '#ce4231', dash: 'dash', width: 2 }
+    };
+    renderPlot(containerId, [points, reference], {
+        title: { text: tr(title), font: { size: 15 } },
+        showlegend: false,
+        xaxis: { title: { text: tr(xName) + suffix, standoff: 8 }, automargin: true, nticks: 4 },
+        yaxis: { title: { text: tr(yName) + suffix, standoff: 8 }, automargin: true }
+    });
+    if (select) document.getElementById(containerId).on('plotly_click', e => {
+        const point = e.points?.find(p => p.curveNumber === 0);
+        if (point) select(point.pointNumber);
+    });
+}
+
+export function renderActualVsPredicted(containerId, yTrue, yPred, context = {}) {
+    const extent = [Math.min(...yTrue, ...yPred), Math.max(...yTrue, ...yPred)];
+    regressionScatter(containerId, yTrue, yPred, '実測値 vs 予測値', '実測値', '予測値',
+        { x: extent, y: extent }, context);
+}
+
+export function renderResidualPlot(containerId, yTrue, yPred, context = {}) {
+    const residuals = yTrue.map((v, i) => displayedResidual(v, yPred[i]));
+    regressionScatter(containerId, yPred, residuals, '残差（実測値 − 予測値）', '予測値', '残差',
+        { x: [Math.min(...yPred), Math.max(...yPred)], y: [0, 0] }, context);
 }
 
 /**

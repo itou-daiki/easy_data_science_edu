@@ -244,6 +244,15 @@ test('開示した回帰モデルだけで、絶対誤差順・許容差超過�
     await panel.locator('select').selectOption({ index: 1 });
     assert.equal(Number(await panel.locator('tbody tr').first().locator('td').last().innerText()), Number(values[0]));
     assert.equal(await panel.locator('.case-scroll').evaluate(el => el.scrollWidth - el.clientWidth), 0);
+    await p.setViewportSize({width:320,height:884});
+    const wrapped = await panel.locator('tbody td:not([data-feature])').evaluateAll(cells =>
+        cells.filter(cell => {
+            const range = document.createRange();
+            range.selectNodeContents(cell);
+            return range.getClientRects().length > 1 || cell.scrollWidth > cell.clientWidth;
+        }).map(cell => cell.textContent));
+    assert.deepEqual(wrapped,[]);
+    assert.equal(await panel.locator('.case-scroll').evaluate(el=>el.scrollWidth-el.clientWidth),0);
     await panel.locator('input').fill('-1');
     assert.match(await panel.locator('[role=status]').innerText(), /0以上/);
     await panel.locator('input').fill('10000');
@@ -467,4 +476,124 @@ test('分類のブレンドとスタッキングの練習には最終テスト�
             el.data[0].z.flat().reduce((total, n) => total + n, 0)), 27);
         assert.equal(await p.innerText('.holdout-comparison'), counts);
     }
+});
+
+// The last test row is deliberately expensive. The blank target shifts its
+// imported row number, and the unseen district must not enter training.
+const housing = ['日,受付ID,面積,地域,完了後の集計,価格（万円）', ...Array.from({length:120}, (_, i) => {
+    const area = (i % 5 + 1) * 10;
+    const price = 2000 + 10 * area - (i === 119 ? 2100 : 0);
+    return [i+1,8000+i,area,i === 3 ? '' : i >= 99 ? '新地区' : i%2 ? '甲' : '乙',price+3,price].join(',');
+})];
+housing.splice(14, 0, '13,0,30,甲,0,');
+
+test('予測時に未知の列とIDは初期選択から外し、明示的な変更は分割後も残す', async t => {
+    const p = await setup(t, 'regression', 390, housing.join('\n'));
+    const selected = () => p.locator('#feature-chips input:checked').evaluateAll(es => es.map(e => e.value));
+    assert.deepEqual(await selected(), ['日','面積','地域']);
+    const id = p.locator('input[value="受付ID"]');
+    await id.press('Space');
+    await p.selectOption('#split-strategy-select','group');
+    await p.selectOption('#split-column-select','受付ID');
+    await p.selectOption('#split-strategy-select','time');
+    await p.selectOption('#split-column-select','日');
+    assert.deepEqual(await selected(), ['受付ID','面積','地域']);
+});
+
+test('回帰の時系列でMAEとRMSEの逆転、元の番号、残差とAIの訓練範囲を照合する', async t => {
+    const p = await setup(t,'regression',390,housing.join('\n'));
+    await p.selectOption('#split-strategy-select','time');
+    await p.selectOption('#test-size-select','0.25');
+    for (const name of ['受付ID','完了後の集計']) {
+        const label = p.locator('label[data-value="'+name+'"]');
+        if (await label.locator('input').isChecked()) await label.click();
+    }
+    await compare(p);
+    await detail(p,'線形回帰');
+    await p.click('#btn-reveal-holdout');
+    const summary = await p.innerText('.holdout-comparison');
+    for (const value of ['176.6667','372.8270','70.0000','383.4058','106.6667万円','10.5788万円','21件']) assert.ok(summary.includes(value), summary);
+    await p.locator('.test-cases summary').press('Enter');
+    await p.selectOption('.case-column',{label:'地域'});
+    await p.waitForSelector('.test-cases tbody tr');
+    assert.deepEqual(await p.locator('.test-cases tr').nth(1).locator('td').allTextContents(),['121','400','2500','-2100','新地区']);
+    const detailText = await p.innerText('#evaluation-content');
+    assert.match(detailText,/テスト側の平均を全件に当てるとR²は0/);
+    assert.doesNotMatch(detailText,/0は訓練データ平均/);
+    await p.fill('.case-filter','0');
+    assert.equal(await p.locator('.test-cases tbody tr').count(),1);
+    await p.fill('.case-filter','500');
+    assert.match(await p.innerText('.case-rates'), /新地区.*1 \/ 21/);
+    const plot = await p.locator('#residual-plot').evaluate(el=>el.data[0]);
+    assert.equal(plot.customdata.at(-1),121);
+    assert.ok(Math.abs(plot.y.at(-1)+2100)<1e-8);
+    assert.match(plot.hovertemplate,/万円/);
+    await p.click('#ai-assist-toggle');
+    await p.click('.ai-context-settings summary');
+    await p.click('#ai-preview-context-btn');
+    const ctx = JSON.parse(await p.innerText('#ai-context-preview-json'));
+    assert.equal(ctx.dataStructure.rowCount,90);
+    assert.equal(ctx.resultSummary.baseline.prediction,2300);
+    assert.equal(ctx.summaryStatistics.find(s => s.column === '価格（万円）').min,2100);
+    assert.doesNotMatch(JSON.stringify(ctx),/新地区/);
+});
+
+test('回帰を開き直しても別候補と変更した分割を同じテストで採点できない', async t => {
+    const p = await setup(t,'regression');
+    await compare(p);
+    await detail(p,'線形回帰');
+    await p.click('#btn-reveal-holdout');
+    for (const split of ['0.3','0.25']) {
+        await p.click('.btn-back');
+        await p.click('[data-analysis="regression"]');
+        await p.selectOption('#target-select','価格（万円）');
+        await p.selectOption('#test-size-select',split);
+        await p.click('#btn-compare');
+        await p.waitForSelector('.btn-detail');
+        await detail(p,'決定木');
+        assert.equal(await p.locator('#btn-reveal-holdout').count(),0);
+        assert.equal(await p.locator('#btn-tune').count(),0);
+        await detail(p,'線形回帰');
+        assert.equal(await p.locator('#btn-reveal-holdout').count(),split === '0.3' ? 1 : 0);
+    }
+});
+
+test('回帰の組み合わせ練習は訓練側の検証回を使い、元のテスト値を更新しない', async t => {
+    const p = await setup(t,'regression',390);
+    await compare(p);
+    await p.click('#btn-reveal-holdout');
+    const before = await p.innerText('.holdout-comparison');
+    for (const kind of ['blend','stack']) {
+        await p.click('#btn-'+kind);
+        const output = p.locator('#'+kind+'-results');
+        await output.locator('table').first().waitFor();
+        assert.match(await output.innerText(),/訓練データ.*検証.*21件/);
+        assert.doesNotMatch(await output.innerText(),/上回り|Test R²/);
+        assert.equal(await p.locator('#'+kind+'-avp-plot').evaluate(el=>el.data[0].x.length),21);
+        assert.equal(await p.innerText('.holdout-comparison'),before);
+    }
+});
+
+test('保存したモデルで入力やファイルを替えた後に旧予測を残さない', async t => {
+    const p = await setup(t,'regression',320);
+    await compare(p);
+    await detail(p,'線形回帰');
+    await p.click('#btn-reveal-holdout');
+    await p.click('#btn-finalize');
+    const [dl] = await Promise.all([p.waitForEvent('download'),p.click('#dl-model-json')]);
+    const buffer = await readFile(await dl.path());
+    await p.click('.btn-back');
+    await p.click('[data-analysis="prediction_mode"]');
+    const load = name=>p.setInputFiles('#pm-file-input',{name,mimeType:'application/json',buffer});
+    await load('first.json');
+    for (const [i,v] of [82,20,10,3,5,3].entries()) await p.fill('#pm-feat-'+i,String(v));
+    await p.click('#pm-predict-btn');
+    assert.match(await p.innerText('#pm-result'),/3416\.6288/);
+    await p.fill('#pm-feat-0','90');
+    assert.equal(await p.isVisible('#pm-result'),false);
+    await p.click('#pm-predict-btn');
+    assert.match(await p.innerText('#pm-result'),/万円/);
+    await load('second.json');
+    await p.waitForFunction(()=>document.querySelector('#pm-feat-0')?.value === '');
+    assert.equal(await p.innerText('#pm-result'),'');
 });

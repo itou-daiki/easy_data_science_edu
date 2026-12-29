@@ -3,7 +3,7 @@
 // ==========================================
 import { clearLoadError, reportLoadError } from './data_feedback.js';
 import { showLoadingMessage, hideLoadingMessage, toggleCollapsible, renderDataPreview, renderSummaryStatistics, escapeHtml } from './utils.js';
-import { setupAIAssistSettingsUI, clearAIAssistPanelContext } from './ai_assistant.js?v=20261229-compare';
+import { setupAIAssistSettingsUI, clearAIAssistPanelContext } from './ai_assistant.js?v=20261230-depth';
 import { icon } from './method_diagrams.js';
 import { mountAnalysisIntro } from './analysis_intro.js';
 import { initializeI18n } from './i18n.js';
@@ -430,7 +430,7 @@ async function showAnalysisView(analysisType) {
         activeAnalysisModule = null;
         await ensureAnalysisDependencies(analysisType);
         if (version !== viewVersion) return;
-        const modulePath = `./analyses/${analysisType}.js?v=20261230-review`;
+        const modulePath = `./analyses/${analysisType}.js?v=20261230-depth`;
         const analysisModule = await import(modulePath);
         if (version !== viewVersion) return;
         activeAnalysisModule = analysisModule;

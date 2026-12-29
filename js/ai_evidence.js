@@ -23,6 +23,12 @@ export function unsupportedMetrics(text, summary) {
         if (!key && cv in summary && (!scope || /CV|交差検証/i.test(scope))) {
             candidates.push(summary[cv], ...(summary.comparison || []).map(row => row.mean));
         }
+        // A baseline MAE, RMSE or accuracy is a different claim from a model score.
+        const prefix = normalized.slice(0,match.index).split(/[。！？!?\n,、]/).at(-1);
+        if (summary.baseline && !/CV|交差検証/i.test(scope ?? '')) {
+            const baseline = /(?:基準(?:予測)?|ベースライン|baseline|多数派)(?:の|予測|\s|[:=])*$/i.test(prefix);
+            if (baseline) candidates.splice(0, candidates.length, summary.baseline[key ?? (isF1 ? 'macroF1' : 'r2')]);
+        }
         const value = Number(number.replace('−', '-'));
         const decimals = number.split('.')[1]?.length || 0;
         const scale = percent ? 100 : 1;

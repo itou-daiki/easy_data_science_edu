@@ -332,8 +332,13 @@ summary.beginner-guide-heading::after {
 @media (max-width: 580px) {
     .test-cases table, .test-cases :is(thead,tbody) { display: block; }
     .test-cases tr { display: grid; grid-template-columns: minmax(0, .65fr) repeat(2, minmax(0, 1.5fr)); }
-    .case-regression tr { grid-template-columns: minmax(0,.58fr) minmax(0,1fr) repeat(2,minmax(0,1.4fr)); }
+    .case-regression tr { grid-template-columns: 14% 20% 32% 34%; }
     .test-cases :is(td,th) { padding: .38rem .23rem; font-size: .9rem; white-space: normal; overflow-wrap: anywhere; }
+    .case-regression td:not([data-feature]) {
+        font: 500 clamp(.8125rem, 3.9vw, .94rem)/1.55 ui-monospace, monospace;
+        padding-inline: .1rem;
+    }
+    .case-regression td:nth-child(4) { font-weight: 700; }
     .test-cases .case-feature { display: none; }
     .test-cases td[data-feature] {
         grid-column: 1 / -1; color: var(--suite-muted); text-align: right; padding-block: .16rem;
@@ -406,3 +411,14 @@ summary.beginner-guide-heading::after {
     html:lang(en) .holdout-comparison :is(th,td) { font-size: .82rem; padding-inline: .1rem; }
     .case-host .holdout-comparison button { padding-inline: .35rem; }
 }
+
+#feature-chips label { max-width: 100%; overflow-wrap: anywhere; }
+#feature-chips label small { color: #874000; font-weight: 600; }
+#feature-chips label:focus-within { outline: 2px solid var(--suite-blue); outline-offset: 2px; }
+#pm-result small { font-size: .76em; }
+
+.regression-changes, .case-rates { display: flex; flex-wrap: wrap; gap: .25rem 1.5rem; }
+.regression-changes strong { font-weight: 600; font-variant-numeric: tabular-nums; }
+.case-rates { font-size: .94rem; overflow-wrap: anywhere; }
+.case-rates > span:first-child { color: var(--suite-muted); width: 100%; }
+.case-regression tbody tr:focus { background: #fff3ce; outline: 2px solid #97610a; outline-offset: -2px; }

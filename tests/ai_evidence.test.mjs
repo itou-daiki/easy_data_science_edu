@@ -30,3 +30,25 @@ test('マスク対象列を含む相関は渡さず、通常の相関は有効�
     assert.deepEqual(make('x').strongestCorrelation,pair);
     assert.equal(make('学籍番号').strongestCorrelation,undefined);
 });
+
+test('基準の誤差と開示したモデルの誤差は別に照合する', () => {
+    const summary = {cvR2Mean:.9, mae:70, rmse:383.40579, baseline:{mae:176.66667,rmse:372.827,r2:-.04}};
+    assert.deepEqual(unsupportedMetrics('基準のMAEは176.67、モデルのMAEは70。Baseline RMSE = 372.83',summary), []);
+    assert.deepEqual(unsupportedMetrics('基準のR²は-0.04',summary), []);
+    assert.deepEqual(unsupportedMetrics('基準のMAEは70',summary), ['mae']);
+    assert.deepEqual(unsupportedMetrics('モデルのRMSEは372.83',summary), ['rmse']);
+});
+
+test('AI用の集計と任意の見本行には訓練側で使う入力と答えだけを残す', () => {
+    const data = Array.from({length:24}, (_,i)=>({x:i,y:i+10,完了後:i+100,氏名:'架空'+i}));
+    const context = buildAnalysisContext({
+        data, trainingRows:data.slice(8),
+        characteristics:{allColumns:Object.keys(data[0]), numericColumns:['x','y','完了後'], textColumns:['氏名']},
+        resultSummary:{features:['x'],target:'y'}
+    });
+    assert.deepEqual(context.preview[0],{x:8,y:18});
+    assert.deepEqual(context.summaryStatistics.map(s=>s.min),[8,18]);
+    assert.equal(context.dataStructure.rowCount,16);
+    assert.deepEqual(context.dataStructure.numericColumns,['x','y']);
+    assert.doesNotMatch(JSON.stringify(context), /架空|完了後/);
+});

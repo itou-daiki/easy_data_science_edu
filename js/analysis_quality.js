@@ -349,10 +349,12 @@ function checkResult(add, task, result) {
             }
         }
         if (Number.isFinite(result.r2) && result.r2 < 0) {
-            add('warning', 'Test R²が負です', 'テストデータでは平均値予測より悪い可能性があります。特徴量・外れ値・目的変数を見直してください。');
+            add('warning', 'Test R²が負です', 'テスト側の平均を使った場合より二乗誤差が大きい値です。基準予測には訓練側の平均を使っています。');
         }
         if (result.baseline && Number.isFinite(result.rmse) && Number.isFinite(result.baseline.rmse)) {
-            if (result.rmse >= result.baseline.rmse || result.mae >= result.baseline.mae) {
+            if ((result.rmse - result.baseline.rmse) * (result.mae - result.baseline.mae) < 0) {
+                add('warning', 'MAEとRMSEで判断が分かれます', '基準と比べて一方の誤差だけが減っています。大きな外れの影響を元の行で確認してください。');
+            } else if (result.rmse >= result.baseline.rmse || result.mae >= result.baseline.mae) {
                 add('warning', '単純ベースラインに十分勝っていません', '訓練平均を予測するだけの方法と比べて誤差改善が小さいため、モデルの有用性を慎重に見てください。');
             } else {
                 add('good', 'ベースライン比較', '訓練平均ベースラインより誤差が小さくなっています。');

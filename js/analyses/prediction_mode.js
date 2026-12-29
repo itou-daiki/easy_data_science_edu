@@ -3,6 +3,7 @@
 // JSONモデルファイルを読み込んで予測を実行
 // ==========================================
 import { escapeHtml, formatNumber, deserializeModel } from '../utils.js';
+import { targetUnit } from './test_cases.js?v=20261230-depth';
 import { StandardScaler, MinMaxScaler, LabelEncoder, OneHotEncoder } from '../ml/preprocessing.js';
 
 // Regression models
@@ -320,7 +321,16 @@ export function render(container, _data, _characteristics) {
     let loadedScaler = null;
     let loadedEncoders = null;
     let loadedLabelEncoder = null;
-    let modelData = null;
+    let loadVersion = 0;
+    const form = container.querySelector('#pm-predict-form');
+    const output = container.querySelector('#pm-result');
+    output.setAttribute('role', 'status');
+    function clearPrediction() {
+        output.style.display = 'none';
+        output.replaceChildren();
+    }
+    form.addEventListener('input', clearPrediction);
+    form.addEventListener('change', clearPrediction);
 
     const uploadArea = container.querySelector('#pm-upload-area');
     const fileInput = container.querySelector('#pm-file-input');
@@ -349,10 +359,18 @@ export function render(container, _data, _characteristics) {
         if (e.target === uploadArea || ['I', 'H3', 'P'].includes(e.target.tagName)) fileInput.click();
     });
     fileInput.addEventListener('change', () => {
-        if (fileInput.files[0]) processFile(fileInput.files[0]);
+        const file = fileInput.files[0];
+        fileInput.value = '';
+        if (file) processFile(file);
     });
 
     function processFile(file) {
+        const version = ++loadVersion;
+        const current = () => version === loadVersion && form.isConnected;
+        clearPrediction();
+        form.replaceChildren();
+        form.style.display = 'none';
+        container.querySelector('#pm-model-info').replaceChildren();
         if (!/\.json$/i.test(file.name)) {
             showError('JSON形式のモデルファイルを選択してください。');
             return;
@@ -363,15 +381,15 @@ export function render(container, _data, _characteristics) {
         }
         const reader = new FileReader();
         reader.onload = (ev) => {
+            if (!current()) return;
             try {
-                modelData = deserializeModel(ev.target.result);
-                loadModelFromData(modelData);
+                loadModelFromData(deserializeModel(ev.target.result));
             } catch (err) {
                 showError(err.message);
             }
         };
-        reader.onerror = () => showError('モデルファイルを読み取れませんでした。');
-        reader.onabort = () => showError('モデルファイルの読み取りが中断されました。');
+        reader.onerror = () => current() && showError('モデルファイルを読み取れませんでした。');
+        reader.onabort = () => current() && showError('モデルファイルの読み取りが中断されました。');
         reader.readAsText(file);
     }
 
@@ -460,13 +478,13 @@ export function render(container, _data, _characteristics) {
 
         const featureInputs = inputFeatureNames.map((name, i) => {
             const spec = featureSpecs.find(item => item.name === name);
-            const encoder = loadedEncoders?.get(i);
+            const encoder = pipeline ? null : loadedEncoders?.get(i);
             const categories = spec?.type === 'categorical' ? spec.categories : encoder?._classes;
             if (categories?.length) {
-                const options = categories.map(c => `<option value="${escapeHtml(String(c))}" data-i18n-ignore>${escapeHtml(String(c))}</option>`).join('');
+                const options = '<option value="">選択してください</option>' + categories.map(c => `<option value="${escapeHtml(String(c))}" data-i18n-ignore>${escapeHtml(String(c))}</option>`).join('');
                 return `
                     <div style="margin-bottom: 0.75rem;">
-                        <label style="display: block; font-size: 0.85rem; font-weight: 500; margin-bottom: 0.25rem; color: #374151;">
+                        <label for="pm-feat-${i}" style="display: block; font-size: 0.85rem; font-weight: 500; margin-bottom: 0.25rem; color: #374151;">
                             <span data-i18n-ignore>${escapeHtml(name)}</span> <span style="color: #a78bfa; font-size: 0.75rem;">(カテゴリ)</span>
                         </label>
                         <select id="pm-feat-${i}" class="pm-input" style="
@@ -478,7 +496,7 @@ export function render(container, _data, _characteristics) {
             }
             return `
                 <div style="margin-bottom: 0.75rem;">
-                    <label style="display: block; font-size: 0.85rem; font-weight: 500; margin-bottom: 0.25rem; color: #374151;">
+                    <label for="pm-feat-${i}" style="display: block; font-size: 0.85rem; font-weight: 500; margin-bottom: 0.25rem; color: #374151;">
                         <span data-i18n-ignore>${escapeHtml(name)}</span> <span style="color: #64748b; font-size: 0.75rem;">(数値)</span>
                     </label>
                     <input type="number" id="pm-feat-${i}" class="pm-input" step="any" style="
@@ -494,7 +512,7 @@ export function render(container, _data, _characteristics) {
                 <h3 style="margin: 0 0 1rem 0;">
                     <i class="fas fa-keyboard" style="color: ${THEME};"></i> 特徴量を入力して予測
                 </h3>
-                <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 0 1.5rem;">
+                <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr)); gap: 0 1.5rem;">
                     ${featureInputs}
                 </div>
                 <button id="pm-predict-btn" style="
@@ -526,7 +544,7 @@ export function render(container, _data, _characteristics) {
             }
 
             const spec = featureSpecs.find(item => item.name === inputFeatureNames[i]);
-            const encoder = loadedEncoders?.get(i);
+            const encoder = pipeline ? null : loadedEncoders?.get(i);
             if (spec?.type === 'categorical' || encoder) {
                 inputValues.push(input.value);
             } else {
@@ -560,8 +578,8 @@ export function render(container, _data, _characteristics) {
                 resultDiv.innerHTML = `
                     <div style="background: white; border-radius: 12px; padding: 2rem; margin-top: 1.5rem; text-align: center; box-shadow: 0 1px 3px rgba(0,0,0,0.1);">
                         <p style="font-size: 0.9rem; color: #64748b;">予測結果 (<span data-i18n-ignore>${escapeHtml(data.modelInfo.name)}</span>)</p>
-                        <p style="font-size: 3rem; font-weight: 700; color: ${THEME}; margin: 0.5rem 0;">
-                            ${formatNumber(prediction[0], 4)}
+                        <p style="font-size: clamp(1.25rem, 6vw, 2.5rem); font-weight: 700; color: ${THEME}; margin: 0.5rem 0;">
+                            ${formatNumber(prediction[0], 4)}<small data-i18n-ignore>${targetUnit(data.targetCol)}</small>
                         </p>
                         <p style="font-size: 0.85rem; color: #64748b;">目的変数: <span data-i18n-ignore>${escapeHtml(data.targetCol)}</span></p>
                         <p style="font-size: 0.82rem; color: #92400e;">この値は点予測であり、個別の将来観測に対する予測区間ではありません。</p>
@@ -600,7 +618,7 @@ export function render(container, _data, _characteristics) {
                 resultDiv.innerHTML = `
                     <div style="background: white; border-radius: 12px; padding: 2rem; margin-top: 1.5rem; text-align: center; box-shadow: 0 1px 3px rgba(0,0,0,0.1);">
                         <p style="font-size: 0.9rem; color: #64748b;">予測結果 (<span data-i18n-ignore>${escapeHtml(data.modelInfo.name)}</span>)</p>
-                        <p style="font-size: 3rem; font-weight: 700; color: ${THEME}; margin: 0.5rem 0;">
+                        <p style="font-size: clamp(1.25rem, 6vw, 2.5rem); font-weight: 700; color: ${THEME}; margin: 0.5rem 0;">
                             <span data-i18n-ignore>${escapeHtml(predictedLabel)}</span>
                         </p>
                         <p style="font-size: 0.85rem; color: #64748b;">目的変数: <span data-i18n-ignore>${escapeHtml(data.targetCol)}</span></p>

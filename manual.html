@@ -334,7 +334,7 @@
                     <li>必要に応じてチューニングし、最終候補を決める</li>
                     <li>選んだモデルについて未使用テストデータを一度だけ開示する</li>
                     <li>評価指標、区間、グラフ、解釈結果を見る</li>
-                    <li data-i18n-en="Blend, stack or finalize if needed. Classification ensembles are compared using the last validation fold in the training data.">必要に応じてブレンド、スタッキング、ファイナライズを行う。分類の組み合わせは訓練データ内の最後の検証回で比べる</li>
+                    <li data-i18n-en="Blend, stack or finalize if needed. Regression and classification ensembles are compared using the last validation fold in the training data.">必要に応じてブレンド、スタッキング、ファイナライズを行う。回帰・分類の組み合わせは訓練データ内の最後の検証回で比べる</li>
                     <li>predict_model または予測モードで新しいデータを予測する</li>
                 </ol>
                 <h3 data-i18n-en="When you feel lost, answer these three questions">迷ったときは、この3問に答える</h3>
@@ -433,10 +433,10 @@
                     <li>目的変数を選ぶ</li>
                     <li>データの生成過程に合わせ、無作為・グループ非重複・時系列から分割方法を選ぶ</li>
                     <li>テストデータ割合と交差検証 Fold 数を選ぶ</li>
-                    <li>使用する特徴量を確認する</li>
+                    <li data-i18n-en="Select inputs available at prediction time. Some possible identifiers and later outcomes start unchecked.">予測時点で分かる入力列を選ぶ。識別子や事後の値と推定した一部の列は初めから外れています。</li>
                     <li>「モデル比較を開始」を押す</li>
                     <li>前処理込みCV R2の平均とfold間SDで候補を選ぶ</li>
-                    <li>最終候補を決めてからテストデータを開示し、R2、MAE、RMSEとブートストラップ区間を確認する<p data-i18n-en="Compare the model with always predicting the mean training price. MAE, RMSE and residuals have the same unit as price.">まず、すべての住宅に訓練データの平均価格を予測した場合と、選んだモデルの平均絶対誤差（MAE）を比べます。MAE・RMSE・残差は価格と同じ単位です。</p><p data-i18n-en="Open “Check individual predictions on the final test set”. For prices in units of ¥10,000, enter 100 to see only errors over ¥1 million. Select floor area and compare homes with positive and negative residuals.">「最終テストの予測を1件ずつ確かめる」を開きます。住宅価格が万円単位なら、100と入れると差が100万円を超えた行だけが残ります。「一緒に見る入力列」で面積を選び、残差が正の住宅と負の住宅を比べます。</p></li>
+                    <li>最終候補を決めてからテストデータを開示し、R2、MAE、RMSEとブートストラップ区間を確認する<p data-i18n-en="Compare MAE and RMSE against predicting the mean training price. Select a point to find its row. MAE, RMSE and residuals have the same unit as price.">訓練データの平均価格を使う基準と、選んだモデルのMAEとRMSEを比べます。散布図の点を選ぶと該当する行が開きます。MAE・RMSE・残差は価格と同じ単位です。</p><p data-i18n-en="Open “Check individual predictions on the final test set”. For prices in units of ¥10,000, enter 100 to see only errors over ¥1 million. Select floor area and compare homes with positive and negative residuals.">「最終テストの予測を1件ずつ確かめる」を開きます。住宅価格が万円単位なら、100と入れると差が100万円を超えた行だけが残ります。「一緒に見る入力列」で面積を選び、残差が正の住宅と負の住宅を比べます。</p></li>
                 </ol>
                 <h3>搭載モデル</h3>
                 <p>線形回帰、Ridge回帰、Lasso回帰、決定木、ランダムフォレスト、K近傍法、勾配ブースティング。</p>
@@ -457,7 +457,7 @@
                     <li>二値分類ではAverage Precisionの陽性クラスを確認する</li>
                     <li>無作為層化・グループ非重複・時系列から分割方法を選ぶ</li>
                     <li>テストデータ割合と交差検証 Fold 数を選ぶ</li>
-                    <li>使用する特徴量を確認する</li>
+                    <li data-i18n-en="Select inputs available at prediction time. Some possible identifiers and later outcomes start unchecked.">予測時点で分かる入力列を選ぶ。識別子や事後の値と推定した一部の列は初めから外れています。</li>
                     <li>「モデル比較を開始」を押す</li>
                     <li>前処理込みCV Macro F1の平均とfold間SDで候補を選ぶ</li>
                     <li>最終候補を決めてからテストデータを開示し、Macro F1、Accuracy、MCC、クラス別指標、AUC、二値分類のAverage Precision、混同行列を確認する<p data-i18n-en="Rows are actual classes, columns are predictions. Compare with always predicting the most frequent training class. With the same binary predictions, switching the positive class swaps misses and false alarms while accuracy stays the same. Select a count or matrix cell to inspect the rows.">行は実際のクラス、列は予測です。全件を訓練側の多数派と予測する基準と比べます。予測が同じなら、二値分類で陽性を入れ替えると、正解率は変わらず見逃しと誤警報が入れ替わります。件数や混同行列のマスから該当する行を確認できます。</p><p data-i18n-en="Open “Check individual predictions on the final test set”. If 1 means churn and 0 means stay, choose 1 → 0 to see missed churners. Include correct cases to check for different outcomes under similar conditions.">「最終テストの予測を1件ずつ確かめる」を開きます。例えば解約を1、継続を0とした場合、1 → 0を選ぶと、実際には解約したのに継続と予測した例だけが残ります。正解した例も含め、同じ条件で異なる結果が出ていないか確かめましょう。</p></li>
@@ -491,7 +491,7 @@
                 <h3 data-i18n-en="Before sharing">送信前の確認</h3>
                 <ol>
                 <li data-i18n-en="In AI context and explanation settings, choose high school, standard or research level.">「AIに渡す内容と説明設定」で説明レベルを「高校生向け」「標準」「研究・論文向け」から選びます。</li>
-                <li data-i18n-en="Preview the column names, labels, summaries, results and notes. Cross-validation comparisons and the revealed final test results are separate.">「AIに渡す内容を確認」で列名、クラス名、集計値、分析結果と注意点を確認します。交差検証の比較表と、開示したモデルの最終テスト結果は別の項目です。</li>
+                <li data-i18n-en="Preview the column names, labels, summaries, results and notes. Model summaries and optional rows use the training partition. Test and baseline scores refer to the revealed candidate before refitting.">「AIに渡す内容を確認」で列名、クラス名、集計値、分析結果と注意点を確認します。モデル比較の集計と任意の見本行は訓練側に限ります。最終テストと基準の成績は、開示した候補の確定前の評価です。</li>
                 <li data-i18n-en="Sample rows are off by default. If needed, enable them and review each destination. Review and confirm up to five masked rows for ChatGPT or ten for copying or Gemini. Closing the panel turns sample sharing off.">原データは初期状態では含まれません。必要なときだけチェックし、対象を切り替えて確認します。ChatGPTは先頭5行、コピーとGeminiは先頭10行までです。マスク後の内容を確認してから操作してください。AIパネルを閉じると、原データの選択と確認は解除されます。</li>
                 </ol>
                 <div class="manual-alert manual-warning"><span data-i18n-en="Automatic masking can miss personal data. Check column names, free text and follow-ups. Never share private or confidential information. Use only services approved by your school.">自動処理は氏名・IDなどを見落とすことがあります。列名や自由記述、追加質問も目で確認し、個人情報や機密情報を送らないでください。学校で認められたサービスだけを使います。</span></div>

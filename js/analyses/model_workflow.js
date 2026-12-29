@@ -1,4 +1,4 @@
-import { createVariableChips, escapeHtml, formatNumber } from '../utils.js';
+import { toCSV, createVariableChips, escapeHtml, formatNumber } from '../utils.js';
 import { createRawRowFolds } from '../ml/model_selection.js';
 
 // The detail view offers several optional ways to evaluate a candidate.
@@ -82,6 +82,8 @@ export function comparisonForAI(state, metric) {
         splitStrategy: state.splitStrategy,
         ...(state.splitColumn ? { splitColumn: state.splitColumn } : {}),
         ...(state.splitStrategy === 'time' ? { minimumGap: state.splitGap } : {}),
+        trainingPartitionRows: state.trainRows.length,
+        scope: 'Statistics and any sample rows use the training partition before outlier filtering. Scores refer to the selected candidate before final refit. Do not tune using final test results.',
         comparisonMetric: metric,
         comparison: state.results.filter(row => row.model && Number.isFinite(row.cvMean)).map(row => ({
             model: row.name,
@@ -101,17 +103,34 @@ export function showSetupError(container, message) {
     alert.scrollIntoView({ block: 'nearest' });
 }
 
-/** Retain explicit exclusions even while a feature serves as the split column. */
+// Only use column names here. Looking at the values would use future/test data.
+// Conservative defaults are reversible, even when the split column changes.
+export function featureRisk(name) {
+    const text = name.normalize('NFKC').trim();
+    if (/[a-z]ID$|[a-z]Id$|^(?:連番|識別子|番号)$|(?:受付|個体|顧客|学籍|会員|注文|管理|物件)番号$/u.test(text)
+        || /(?:^|[^A-Za-z])ID$/i.test(text)) return ['識別子候補', 'Possible ID'];
+    if (/(?:完了|終了|成約|契約|決済|配達|到着|採点|試験|退院|解約|予測)後|^事後|^翌(?:日|月|年)|^(?:future|after|post)[ _-]/i.test(text)) {
+        return ['事後の値？', 'Known later?'];
+    }
+    return null;
+}
+
 export function featureSelectionFor(chips) {
-    const excluded = new Set();
+    const choices = new Map();
     chips.addEventListener('change', ({ target }) => {
-        if (target.name !== 'feature') return;
-        if (target.checked) excluded.delete(target.value);
-        else excluded.add(target.value);
+        if (target.name === 'feature') choices.set(target.value, target.checked);
     });
     return features => {
-        const selected = features.filter(name => !excluded.has(name));
+        const selected = features.filter(name => choices.get(name) ?? !featureRisk(name));
         chips.innerHTML = createVariableChips('feature', features, selected);
+        for (const label of chips.querySelectorAll('label')) {
+            const risk = featureRisk(label.dataset.value);
+            if (!risk) continue;
+            const hint = document.createElement('small');
+            hint.textContent = risk[0];
+            hint.dataset.i18nEn = risk[1];
+            label.append(hint);
+        }
     };
 }
 
@@ -250,17 +269,19 @@ function membership(data, target) {
 }
 
 /** Preserve the original data/target key for older sessions and regression. */
-export async function readRevealHistory(data, target, classificationSetup = null) {
+export async function readRevealHistory(data, target, setup = null, task = 'classification') {
     const prior = firstReveal.get(data)?.get(target);
     const history = { previousReveal: prior?.name, previousSetup: prior?.setup, previousTuning: prior?.tuning };
-    if (classificationSetup) history.setup = JSON.stringify(classificationSetup);
+    if (setup) history.setup = JSON.stringify(setup);
     if (!globalThis.crypto?.subtle) return history;
     try {
         history.revealKey = 'easyDS.reveal.' + await digest([target, data]);
         history.previousReveal ??= sessionStorage.getItem(history.revealKey);
-        if (classificationSetup) {
-            const key = 'easyDS.classReview.' + await digest([target, membership(data, target)]);
-            history.setup = await digest(classificationSetup);
+        if (setup) {
+            const key = task === 'regression'
+                ? history.revealKey.replace('easyDS.reveal.', 'easyDS.regReview.')
+                : 'easyDS.classReview.' + await digest([target, membership(data, target)]);
+            history.setup = await digest(setup);
             history.reviewKey = key;
             const saved = JSON.parse(sessionStorage.getItem(key));
             if (saved && typeof saved.name === 'string') {
@@ -280,6 +301,28 @@ export function canReview(state, result) {
     return !state.setup || !state.previousReveal ||
         (state.previousReveal === result.name && state.previousSetup === state.setup &&
          state.previousTuning === JSON.stringify(result.tunedParams ?? null));
+}
+
+// A previously tuned model can only be reconstructed with the same CV grid.
+// canReview also verifies the resulting parameters before evaluating it.
+export function canTune(state, result) {
+    return !state.holdoutResult && (!state.previousReveal ||
+        (state.previousReveal === result.name && state.previousSetup === state.setup &&
+            state.previousTuning != null && state.previousTuning !== 'null'));
+}
+
+export function comparisonCSV(state, metric) {
+    const headers = ['順位', 'モデル', 'Badge', metric + ' (mean)', 'fold間SD',
+        '目的変数', '分割方法', '分割列', 'gap', 'CV回数', '訓練側件数', '最終テスト件数', '入力列', '陽性クラス'];
+    const common = [state.targetCol, state.splitStrategy, state.splitColumn,
+        state.splitStrategy === 'time' ? state.splitGap : '', state.cvFolds,
+        state.trainRows.length, state.testRows.length, JSON.stringify(state.preprocessor.inputFeatureNames),
+        state.positiveLabel ?? ''];
+    const rows = state.results.map((r, i) => [
+        r.model ? i + 1 : '-', r.name, r.badge,
+        r.model ? formatNumber(r.cvMean) : '-', r.model ? formatNumber(r.cvStd) : '-', ...common
+    ]);
+    return toCSV(headers, rows);
 }
 
 /** Bind the independent evaluation to just the selected candidate. */

@@ -3,16 +3,16 @@
 // PyCaret-style: setup → compare_models (CV) → tune_model → predict_model
 // ==========================================
 import { createSelect, createStepIndicator, createBeginnerGuide, escapeHtml, formatNumber, renderClassificationCurve, renderConfusionMatrix, renderROCCurve, renderFeatureImportance, createMetricCard, renderPermutationImportance, renderPDP, renderLearningCurve, renderSHAPSummary, renderSHAPBeeswarm, renderSHAPWaterfall, toCSV, downloadCSV, createDownloadButton, makeExportFileName, renderDataPreview, renderSummaryStatistics, downloadJSON, serializeModel, makeModelFileName } from '../utils.js';
-import { MODEL_STEPS as STEPS, featureSelectionFor, trainingMissingSummary, markModelDetail, modelDataOverview, comparisonForAI, summarizeCv, showSetupError, validateFolds, requireSuccessfulModel, comparisonGap, comparisonTable, readRevealHistory, revealHoldout, testStatus, renderHoldoutPanel, activePipeline, predictFeatureNames, setPredictor, collectPredictInputs } from './model_workflow.js?v=20261230-review';
-import { mountTestCases } from './test_cases.js?v=20261230-review';
+import { MODEL_STEPS as STEPS, featureSelectionFor, trainingMissingSummary, markModelDetail, modelDataOverview, comparisonForAI, comparisonCSV, canTune, summarizeCv, showSetupError, validateFolds, requireSuccessfulModel, comparisonGap, comparisonTable, readRevealHistory, revealHoldout, testStatus, renderHoldoutPanel, activePipeline, predictFeatureNames, setPredictor, collectPredictInputs } from './model_workflow.js?v=20261230-depth';
+import { mountTestCases } from './test_cases.js?v=20261230-depth';
 import { tr } from '../i18n.js';
-import { buildAnalysisContext, renderAIAssistPanel } from '../ai_assistant.js?v=20261229-compare';
+import { buildAnalysisContext, renderAIAssistPanel } from '../ai_assistant.js?v=20261230-depth';
 import { buildAnalysisQualityReport, getAnalysisQualityNotes, renderAnalysisQualityPanel } from '../analysis_quality.js';
 import { kernelSHAP, shapSummary } from '../ml/shap.js';
 import { prepareTrainTestFeatures } from '../ml/preprocessing.js?v=20261229-compare';
 import { crossValidateWithPreprocessing, gridSearchWithPreprocessing, permutationImportance, learningCurveWithPreprocessing } from '../ml/model_selection.js';
 import { accuracy, precisionScore, recallScore, f1Score, confusionMatrix, logLoss, rocAucScore, multiclassRocAucScore, averagePrecisionScore, matthewsCorrelationCoefficient, bootstrapMetricInterval } from '../ml/metrics.js';
-import { practiceEnsemble } from '../ml/classification/ensemble_practice.js';
+import { practiceEnsemble } from '../ml/classification/ensemble_practice.js?v=20261230-depth';
 import { LogisticRegression } from '../ml/classification/logistic.js';
 import { DecisionTreeClassifier } from '../ml/classification/decision_tree.js';
 import { RandomForestClassifier } from '../ml/classification/random_forest.js';
@@ -606,19 +606,7 @@ function renderComparisonResults(container, results, yTest, featureNames, classe
     const dlCompBtn = comparisonDiv.querySelector('#dl-comparison-csv');
     if (dlCompBtn) {
         dlCompBtn.addEventListener('click', () => {
-            const headers = ['順位', 'モデル', 'Badge', 'CV Macro F1 (mean)', 'fold間SD'];
-            const rows = results.map((r, i) => {
-                const row = [
-                    r.model ? i + 1 : '-',
-                    r.name,
-                    r.badge,
-                    r.model ? formatNumber(r.cvMean) : '-',
-                    r.model ? formatNumber(r.cvStd) : '-'
-                ];
-                return row;
-            });
-            const csv = toCSV(headers, rows);
-            downloadCSV(csv, makeExportFileName(_state.fileName, '分類_比較結果'));
+            downloadCSV(comparisonCSV(_state, 'CV Macro F1'), makeExportFileName(_state.fileName, '分類_比較結果'));
         });
     }
 
@@ -714,9 +702,7 @@ function showModelDetail(container, result, yTest, featureNames, classes, classL
     // Viewing another candidate must never trigger an evaluation or reuse its predictor.
     const isRevealed = _state.holdoutResult === result;
     const otherTest = _state.holdoutResult && !isRevealed;
-    const hasTuneGrid = !_state.holdoutResult && PARAM_GRIDS[result.badge] != null &&
-        (!_state.previousReveal || (_state.previousReveal === result.name &&
-            _state.previousSetup === _state.setup && _state.previousTuning !== 'null'));
+    const hasTuneGrid = PARAM_GRIDS[result.badge] != null && canTune(_state, result);
     const holdoutMetrics = isRevealed ? `
         ${createMetricCard('Test Accuracy', result.acc, 'テストデータの正解率')}
         ${createMetricCard('Test Macro Precision', result.prec, 'クラス平均の適合率')}
@@ -993,6 +979,7 @@ function showModelDetail(container, result, yTest, featureNames, classes, classL
     renderAIAssistPanel({
         context: buildAnalysisContext({
             data: _state.rawData,
+            trainingRows: _state.trainRows,
             characteristics: _state.characteristics,
             method: `分類モデル比較 (AutoML) - ${result.name}`,
             resultSummary: {
@@ -1000,6 +987,7 @@ function showModelDetail(container, result, yTest, featureNames, classes, classL
                 selectedModel: result.name,
                 ...comparisonForAI(_state, 'CV Macro F1'),
                 classes: classLabels,
+                ...(_state.positiveLabel != null ? { positiveClass: _state.positiveLabel } : {}),
                 cvFolds: _state.cvFolds,
                 trainRows: _state.XTrain?.length || 0,
                 testRows: _state.XTest?.length || 0,
@@ -1012,6 +1000,8 @@ function showModelDetail(container, result, yTest, featureNames, classes, classL
                     : _state.previousReveal ? '過去に開示済み（参考値）'
                     : isRevealed ? '開示済み' : '未開封',
                 ...(isRevealed ? {
+                    baseline: { majorityClass: classLabels[classes.indexOf(result.baseline.majorityClass)],
+                        accuracy: result.baseline.acc, method: 'training majority' },
                     confusionMatrix: result.cm,
                     matrixOrder: 'classes (rows: actual, columns: predicted)',
                     accuracy: result.acc,
@@ -1708,6 +1698,7 @@ function runPredictModel(container) {
                 const headers = ['項目', '値'];
                 const rows = [
                     ...featureNames.map((f, i) => [f, inputValues[i]]),
+                    ['目的変数', _state.targetCol], ['予測モデル', modelLabel],
                     ['予測クラス', predictedLabel]
                 ];
                 if (proba && proba[0]) {

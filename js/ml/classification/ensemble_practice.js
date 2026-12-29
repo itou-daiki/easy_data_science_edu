@@ -1,18 +1,7 @@
 import { createRawRowFolds } from '../model_selection.js';
-import { prepareTrainValidationFeatures } from '../preprocessing.js';
+import { comparePractice, fitFold } from '../ensemble_practice.js';
 import { LogisticRegression } from './logistic.js';
 import { SoftVotingClassifier, alignProbabilities } from './soft_voting.js';
-
-function fitFold(candidates, rows, target, options, [fit, valid]) {
-    const training = fit.map(i => rows[i]);
-    const fold = prepareTrainValidationFeatures(training, valid.map(i => rows[i]), target, options);
-    const models = candidates.map(({ cls, model }) => {
-        const copy = new cls(model.getParams());
-        copy.fit(fold.XTrain, fold.yTrain);
-        return copy;
-    });
-    return { models, training, X: fold.XTest, y: fold.yTest };
-}
 
 // Class probability columns must have the same order in training and prediction.
 function metaInputs(models, X, classes) {
@@ -61,22 +50,7 @@ export function practiceEnsemble(kind, candidates, rows, target, classes, settin
         ? stack(candidates, models, training, target, classes, options)
         : new SoftVotingClassifier(models, classes);
 
-    // New inputs use the full training partition, just like each single model.
-    const model = build(candidates.map(c => c.model), rows);
-    const split = createRawRowFolds(rows, target, options).at(-1);
-    const fold = fitFold(candidates, rows, target, options, split);
-    // Two minority examples suffice to train the full stack, but not a further
-    // inner split in the outer training subset. Never fall back to test scores.
-    if (kind === 'stack' && smallestClass(fold.training, target) < 2) {
-        return { model, validation: null };
-    }
-    const validationModel = build(fold.models, fold.training);
-    return {
-        model,
-        validation: {
-            actual: fold.y,
-            single: fold.models[0].predict(fold.X),
-            ensemble: validationModel.predict(fold.X)
-        }
-    };
+    // A minority with only two examples may not support another inner split.
+    return comparePractice(candidates, rows, target, options, build,
+        training => kind !== 'stack' || smallestClass(training, target) >= 2);
 }

@@ -1,4 +1,4 @@
-import { escapeHtml, formatNumber } from '../utils.js';
+import { displayedResidual, escapeHtml, formatNumber } from '../utils.js?v=20261230-depth';
 
 const bilingual = (ja, en) =>
     `<span data-i18n-en="${escapeHtml(en)}">${escapeHtml(ja)}</span>`;
@@ -58,12 +58,15 @@ export function targetUnit(target) {
 function regressionComparison(state, result) {
     const { baseline, mae, rmse } = result;
     const unit = targetUnit(state.targetCol);
-    const difference = baseline.mae - mae;
-    const amount = formatNumber(Math.abs(difference)) + unit;
-    const change = difference === 0
-        ? bilingual('平均絶対誤差は基準と同じです。', 'The mean absolute error matches the baseline.')
-        : bilingual(`平均絶対誤差は基準より${amount}${difference > 0 ? '小さく' : '大きく'}なりました。`,
-            `The mean absolute error is ${amount} ${difference > 0 ? 'lower' : 'higher'} than the baseline.`);
+    const changes = ['mae', 'rmse'].map(key => {
+        const delta = result[key] - baseline[key];
+        const label = key.toUpperCase();
+        const amount = formatNumber(Math.abs(delta)) + unit;
+        return delta === 0 ? bilingual(label + 'は同じ', label + ' unchanged')
+            : bilingual(`${label}は${amount}${delta < 0 ? '減少' : '増加'}`,
+                `${label} ${delta < 0 ? 'decreased' : 'increased'} by ${amount}`);
+    });
+    const opposite = (mae - baseline.mae) * (rmse - baseline.rmse) < 0;
     return `
         <p>${bilingual(`基準はどの行にも訓練データの平均（${formatNumber(baseline.prediction)}${unit}）を使います。`,
             `The baseline predicts the training mean (${formatNumber(baseline.prediction)}${unit}) for every row.`)}</p>
@@ -75,9 +78,10 @@ function regressionComparison(state, result) {
                 <tr><th scope="row">${result.badge === 'KNN' ? bilingual(result.name, 'KNN') : escapeHtml(result.name)}</th><td>${formatNumber(mae)}</td><td>${formatNumber(rmse)}</td></tr>
             </tbody>
         </table>
-        <p>${bilingual(`MAE・RMSE・残差の単位は${unit || '目的変数と同じ'}です。`,
-            `MAE, RMSE and residuals use ${unit || 'the target’s unit'}.`)} <strong>${change}</strong></p>
-        <p>${bilingual('最も外れた行では、実際よりどれだけ高く、または低く予測しましたか。', 'For the largest miss, how far above or below the actual value was the prediction?')}</p>`;
+        <p class="regression-changes"><strong>${changes.join('</strong><strong>')}</strong></p>
+        <p>${!unit ? bilingual('誤差は目的変数と同じ単位です。', 'Errors use the target’s unit. ') : ''}
+        ${opposite ? bilingual('大きな外れを重く見るRMSEでは、基準との優劣が逆になります。', 'RMSE gives large errors more weight, reversing the comparison. ') : ''}
+        ${bilingual('一番外れたのはどんな条件のときですか。', 'Under what conditions was the largest error made?')}</p>`;
 }
 
 function unknownCategories({ preprocessInfo }) {
@@ -125,7 +129,7 @@ export function mountTestCases(host, state, result) {
     const labels = classification && new Map(classes.map((c,i) => [c, String(classLabels[i])]));
     const rows = yTest.map((actual, i) => {
         const predicted = result.yPred[i];
-        return { i, actual, predicted, residual: classification ? null : actual - predicted };
+        return { i, actual, predicted, residual: classification ? null : displayedResidual(actual, predicted) };
     });
     if (!classification) rows.sort((a,b) => Math.abs(b.residual) - Math.abs(a.residual));
 
@@ -143,7 +147,7 @@ export function mountTestCases(host, state, result) {
         <div class="case-filters">
             ${classification
                 ? '<label><span data-i18n-en="Actual → predicted">実際 → 予測</span><select class="case-filter"><option value="errors" data-i18n-en="All mistakes">誤判定のみ</option><option value="all" data-i18n-en="All test cases">正解も含める</option></select></label>'
-                : `<label>${bilingual('誤差の絶対値が次の値を超える行' + unitHint, 'Show absolute errors greater than' + unitHint)}<input class="case-filter" type="number" min="0" step="any"><small data-i18n-en="Leave blank to show all. Filter uses unrounded values.">空欄で全件。丸める前の値で判定します。</small></label>`}
+                : `<label>${bilingual('誤差の絶対値が次の値を超える行' + unitHint, 'Show absolute errors greater than' + unitHint)}<input class="case-filter" type="number" min="0" step="any"><small data-i18n-en="Blank shows all. Only floating-point noise is treated as zero.">空欄で全件。計算上の微小なずれだけは0として判定します。</small></label>`}
             <label><span data-i18n-en="Compare an input column">一緒に見る入力列</span><select class="case-column"><option value="" data-i18n-en="None">表示しない</option></select></label>
         </div>
         <p role="status"></p>
@@ -178,6 +182,32 @@ export function mountTestCases(host, state, result) {
 
     let visible = [], start = 0;
     const size = 10;
+    // Compare counts to all cases for that value, including rows on other pages.
+    function showRates() {
+        find('.case-rates')?.remove();
+        if (classification || !filter.value || !filter.validity.valid || column.value === '') return;
+        const name = names[Number(column.value)];
+        const groups = new Map();
+        for (const row of rows) {
+            const value = testRows[row.i][name] ?? '—';
+            if (!groups.has(value)) groups.set(value, { hits: 0, total: 0 });
+            if (groups.size > 6) return;
+            const group = groups.get(value);
+            group.total++;
+            if (Math.abs(row.residual) > Number(filter.value)) group.hits++;
+        }
+        if (groups.size < 2) return;
+        const rates = document.createElement('div');
+        rates.className = 'case-rates';
+        rates.innerHTML = bilingual('値ごとの該当数 / 全件数', 'Matches / total for each value');
+        for (const [name, {hits, total}] of groups) {
+            const item = document.createElement('span');
+            item.setAttribute('data-i18n-ignore', '');
+            item.textContent = `${name}　${hits} / ${total}`;
+            rates.append(item);
+        }
+        status.after(rates);
+    }
     const display = value => classification ? labels.get(value) : Number(value.toPrecision(8));
     function paint() {
         const key = column.value === '' ? null : names[Number(column.value)];
@@ -226,16 +256,32 @@ export function mountTestCases(host, state, result) {
                 : '<strong data-i18n-en="No errors exceed this value. Clear the threshold to show all.">この値を超える行はありません。空欄にすると全件に戻ります。</strong>');
         }
         start = 0;
+        showRates();
         paint();
     }
     filter.addEventListener(classification ? 'change' : 'input', refresh);
-    column.onchange = paint;
+    column.onchange = () => { showRates(); paint(); };
     prev.onclick = () => { start -= size; paint(); };
     next.onclick = () => { start += size; paint(); };
-    panel.addEventListener('toggle', () => { if (panel.open) refresh(); });
+    panel.addEventListener('toggle', () => { if (panel.open && !status.textContent) refresh(); });
     host.append(panel);
     host.insertAdjacentHTML('beforeend', scoreCheck(result, classification));
-    if (!classification) return;
+    if (!classification) {
+        // Plot indices follow the original test order. The table is sorted by |residual|.
+        return index => {
+            const pos = rows.findIndex(row => row.i === index);
+            if (pos === -1) return;
+            filter.value = '';
+            panel.open = true;
+            refresh();
+            start = Math.floor(pos / size) * size;
+            paint();
+            const row = find('tbody').rows[pos % size];
+            row.tabIndex = -1;
+            row.focus({ preventScroll: true });
+            row.scrollIntoView({ block: 'center' });
+        };
+    }
 
     // The matrix and the keyboard-accessible table use the same class order.
     const showPair = (i, j) => {
