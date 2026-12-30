@@ -13,7 +13,7 @@
         integrity="sha384-iw3OoTErCYJJB9mCa8LNS2hbsQ7M3C0EpIsO/H5+EGAkPGc6rk+V8i04oW/K5xq0" crossorigin="anonymous">
     <link href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&amp;display=swap" rel="stylesheet">
     <link rel="stylesheet" href="css/dit-foundation.css">
-    <link rel="stylesheet" href="css/easy-suite.css?v=20261230-design">
+    <link rel="stylesheet" href="css/easy-suite.css?v=20261230-forms">
     <link rel="stylesheet" href="css/manual-guide.css?v=20261226-visual">
     <link rel="stylesheet" href="css/manual-figures.css?v=20261226-ml1">
     <script src="js/manual_guide.js?v=20261226-ml1" defer></script>
@@ -185,7 +185,7 @@
                             </button>
                         </div>
                     </div>
-                    <p><span data-i18n-en="Select Predict → 3410.3208 (about ¥34.1 million). Near 3417? Check all six values. If you selected Finalize, restart Practice 1.">「予測する」→ 予測は3410.3208万円。約3,417万円なら入力値を確認。「モデルを確定」を押したら実習1の最初から。</span></p>
+                    <p><span data-i18n-en="Select Predict. Linear regression gives 3410.3208 in units of ¥10,000. After Finalize, it gives 3416.6288 because it learned from all 150 homes. The test scores describe the earlier model.">「予測する」を押すと、線形回帰では3410.3208万円です。「確定済み」なら150件で学習し直したため3416.6288万円になります。テスト結果は確定前のものです。</span></p>
                 </details>
                 <p><a href="#churn"><span data-i18n-en="Next · How many cancellations can we detect?">実習2へ　解約した人を何人見つけられる？</span></a></p>
             </section>
@@ -517,10 +517,10 @@
 
             <section id="prediction-mode" class="manual-section">
                 <h2><i class="fas fa-crosshairs"></i> 12. モデル保存と予測モード</h2>
-                <p>回帰・分類でファイナライズしたモデルは JSON ファイルとして保存できます。保存済みモデルはトップ画面の「モデル読み込み＆予測」から利用します。</p>
+                <p><span data-i18n-en="Save the finalized model as JSON. From a practice prediction, return to the candidate first. Open the saved file in model prediction mode.">「練習用の予測」からは元の候補に戻り、確定したモデルを JSON として保存します。「モデル読み込み＆予測」で保存したファイルを開けます。</span></p>
                 <ol>
                     <li>JSON モデルファイルをアップロードする</li>
-                    <li>モデル名、タスク、目的変数、特徴量数を確認する</li>
+                    <li data-i18n-en="Check the file name, target, model and number of inputs.">ファイル名、目的変数、モデル名、入力項目数を確認する</li>
                     <li>表示された入力フォームに新しい特徴量を入力する</li>
                     <li>「予測を実行」を押す</li>
                 </ol>

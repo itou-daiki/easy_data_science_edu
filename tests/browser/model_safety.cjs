@@ -111,7 +111,10 @@ test('確定後は確定モデルが使う列をすべて入力でき、入力�
     assert.deepEqual(await p.locator('#predict-inputs label').allTextContents(), ['a', 'b']);
     assert.equal(await p.inputValue('#pred-0'), '90');
     await p.click('#btn-predict');
-    assert.match(await p.innerText('#predict-result'), /すべての特徴量/);
+    assert.equal(await p.getAttribute('#pred-1', 'aria-invalid'), 'true');
+    assert.equal(await p.getAttribute('#pred-0', 'aria-invalid'), null);
+    assert.match(await p.innerText('#error-pred-1'), /数値を入力/);
+    assert.equal(await p.innerText('#predict-result'), '');
     await p.fill('#pred-1', '180');
     await p.click('#btn-predict');
     const value = Number((await p.innerText('#predict-result')).match(/-?\d+\.\d+/)[0]);
@@ -120,6 +123,10 @@ test('確定後は確定モデルが使う列をすべて入力でき、入力�
     await p.click('#btn-create-model');
     await p.getByText('を作成しました').waitFor();
     assert.deepEqual(await p.locator('#predict-inputs label').allTextContents(), ['a']);
+    await p.fill('#pred-0', '95');
+    await p.click('#restore-candidate');
+    assert.equal(await p.inputValue('#pred-0'), '95');
+    assert.equal(await p.inputValue('#pred-1'), '180');
 });
 
 test('確定後はテスト側だけにあったカテゴリも選んで予測できる', async t => {
@@ -132,10 +139,22 @@ test('確定後はテスト側だけにあったカテゴリも選んで予測�
     assert.equal(await p.locator('#predict-inputs option[value="北"]').count(), 0);
     await p.click('#btn-finalize');
     await p.waitForSelector('#dl-model-json');
+    await p.fill('#pred-0', '0');
+    await p.click('#btn-predict');
+    assert.equal(await p.getAttribute('#pred-0', 'aria-invalid'), null);
+    assert.equal(await p.getAttribute('#pred-1', 'aria-invalid'), 'true');
+    assert.match(await p.innerText('#error-pred-1'), /選択/);
     await p.fill('#pred-0', '60');
     await p.selectOption('#pred-1', '北');
+    assert.equal(await p.getAttribute('#pred-1', 'aria-invalid'), null);
     await p.click('#btn-predict');
     assert.match(await p.innerText('#predict-result'), /確定済み/);
+    await p.click('#btn-create-model');
+    await p.getByText('を作成しました').waitFor();
+    assert.equal(await p.locator('#pred-1 option[value="北"]').count(), 0);
+    await p.click('#restore-candidate');
+    assert.equal(await p.inputValue('#pred-1'), '北');
+    await p.click('#btn-predict');
     await p.selectOption('#pred-1', '南');
     assert.equal(await p.locator('#dl-predict-csv').count(), 0);
     assert.equal(await p.innerText('#predict-result'), '');

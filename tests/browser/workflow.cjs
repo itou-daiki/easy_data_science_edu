@@ -474,6 +474,9 @@ test('分類のブレンドとスタッキングの練習には最終テスト�
         assert.equal(await table.evaluate(el => el.scrollWidth - el.clientWidth), 0);
         assert.equal(await p.locator('#' + id + '-cm-plot').evaluate(el =>
             el.data[0].z.flat().reduce((total, n) => total + n, 0)), 27);
+        assert.equal(await p.isVisible('#btn-finalize'), false);
+        await p.locator('#restore-candidate').press('Enter');
+        assert.equal(await p.isVisible('#btn-finalize'), true);
         assert.equal(await p.innerText('.holdout-comparison'), counts);
     }
 });
@@ -654,6 +657,121 @@ test('確定後に別候補を見て戻ると、同じ保存モデルと入力�
         assert.equal(await p.inputValue('#pred-0'), '58');
         assert.equal(await p.innerText('#predict-result'), '');
         assert.match(await p.innerText('#predict-inputs-title'), /決定木.*確定済み/);
+        if (task === 'classification') {
+            const values = ['58', '20', '5300', '0', '16', '3'];
+            const predict = async (prefix, button) => {
+                for (const [i, value] of values.entries()) await p.fill(prefix + i, value);
+                await p.click(button);
+            };
+            await predict('#pred-', '#btn-predict');
+            const label = (await p.innerText('#predict-result p[data-i18n-ignore]')).trim();
+            const probabilities = await p.locator('#predict-result .probability-value').allTextContents();
+            assert.equal(probabilities.length, 2);
+            const [download] = await Promise.all([p.waitForEvent('download'), save.click()]);
+            await p.click('.btn-back');
+            await p.click('[data-analysis="prediction_mode"]');
+            await p.setInputFiles('#pm-file-input', {
+                name: '分類.json', mimeType: 'application/json', buffer: await readFile(await download.path())
+            });
+            await predict('#pm-feat-', '#pm-predict-btn');
+            assert.equal((await p.innerText('#pm-result .estimate')).trim(), label);
+            assert.deepEqual(await p.locator('#pm-result .probability-value').allTextContents(), probabilities);
+            assert.match(await p.innerText('#pm-result'), /分類\.json/);
+        }
         await p.close();
+    }
+});
+
+test('練習の予測からは別のモデルを開示・確定・保存せず、確定モデルに入力を保って戻れる', async t => {
+    const p = await setup(t, 'regression', 390);
+    await compare(p);
+    await detail(p, '線形回帰');
+    const practice = async () => {
+        await p.selectOption('#create-model-select', { label: '決定木 (Tree)' });
+        await p.click('#btn-create-model');
+        await p.getByText('決定木 を作成しました').waitFor();
+        assert.equal(await p.isVisible('#btn-reveal-holdout'), false);
+        assert.equal(await p.isVisible('#btn-finalize'), false);
+        assert.equal(await p.isVisible('#dl-model-json'), false);
+        assert.match(await p.innerText('.prediction-area'), /練習/);
+        await p.locator('#create-model-results a[href="#predict-inputs-title"]').press('Enter');
+        assert.equal(await p.evaluate(() => document.activeElement.id), 'predict-inputs-title');
+    };
+    await practice();
+    await p.locator('#restore-candidate').press('Enter');
+    await p.click('#btn-reveal-holdout');
+    const testResult = await p.innerText('.holdout-comparison');
+    await p.click('#btn-finalize');
+    await p.waitForSelector('#dl-model-json');
+    for (const [i, value] of [82, 20, 10, 3, 5, 3].entries()) await p.fill('#pred-' + i, String(value));
+    await practice();
+    await p.click('#btn-predict');
+    assert.match(await p.innerText('#predict-result'), /決定木.*\s+2978\.2500万円/);
+    await p.locator('#restore-candidate').press('Enter');
+    assert.equal(await p.innerText('#predict-result'), '');
+    assert.match(await p.innerText('#predict-inputs-title'), /線形回帰.*確定済み/);
+    await p.click('#btn-predict');
+    assert.match(await p.innerText('#predict-result'), /3416\.6288万円/);
+    const [file] = await Promise.all([p.waitForEvent('download'), p.click('#dl-model-json')]);
+    assert.equal(JSON.parse(await readFile(await file.path())).modelInfo.badge, 'Linear');
+    assert.equal(await p.innerText('.holdout-comparison'), testResult);
+    assert.equal(await p.locator('#btn-reveal-holdout').count(), 0);
+});
+
+test('住宅の入力漏れは比較中も保存ファイルの読込後も該当欄で直せる', async t => {
+    const p = await setup(t, 'regression', 390);
+    await compare(p);
+    await detail(p, '線形回帰');
+    const correct = async (prefix, button, result) => {
+        for (const [i, value] of ['', 20, 10, 3, 5, 3].entries()) await p.fill(prefix + i, String(value));
+        await p.locator(button).evaluate(b => b.scrollIntoView({ block: 'end', behavior: 'instant' }));
+        await p.locator(button).press('Enter');
+        const area = p.locator(prefix + '0');
+        assert.ok(await area.evaluate(el => el === document.activeElement));
+        assert.equal(await area.getAttribute('aria-invalid'), 'true');
+        const hint = p.locator('#' + await area.getAttribute('aria-describedby'));
+        assert.match(await hint.innerText(), /入力/);
+        const rect = await hint.boundingBox();
+        assert.ok(rect.y >= 0 && rect.y + rect.height <= p.viewportSize().height);
+        await area.press('-');
+        await p.locator(button).press('Enter');
+        assert.match(await hint.innerText(), /数値を確認/);
+        await area.fill('82');
+        assert.equal(await area.getAttribute('aria-invalid'), null);
+        assert.equal(await p.inputValue(prefix + '1'), '20');
+        await p.locator(button).press('Enter');
+        assert.match(await p.innerText(result), /3416\.6288万円/);
+        const bounds = await p.locator(result).boundingBox();
+        assert.ok(bounds.y + bounds.height <= p.viewportSize().height);
+    };
+    await p.click('#btn-reveal-holdout');
+    await p.click('#btn-finalize');
+    await p.waitForSelector('#dl-model-json');
+    await correct('#pred-', '#btn-predict', '#predict-result');
+    const [file] = await Promise.all([p.waitForEvent('download'), p.click('#dl-model-json')]);
+    await p.click('.btn-back');
+    await p.click('[data-analysis="prediction_mode"]');
+    const buffer = await readFile(await file.path());
+    for (const name of ['住宅A.json', '住宅B.json']) {
+        await p.setInputFiles('#pm-file-input', { name, mimeType: 'application/json', buffer });
+        await p.waitForSelector('#pm-feat-0');
+        assert.equal(await p.inputValue('#pm-feat-0'), '');
+        assert.equal(await p.innerText('#pm-result'), '');
+        assert.ok((await p.innerText('.prediction-workspace')).includes(name));
+        await correct('#pm-feat-', '#pm-predict-btn', '#pm-result');
+        assert.ok((await p.innerText('#pm-result')).includes(name));
+        await p.click('[data-language-option=en]');
+        assert.match(await p.innerText('#pm-result'), /Linear regression/);
+        await p.fill('#pm-feat-0', '');
+        await p.locator('#pm-predict-btn').press('Enter');
+        assert.equal(await p.innerText('#error-pm-feat-0'), 'Enter a number');
+        await p.click('[data-language-option=ja]');
+        assert.match(await p.innerText('#error-pm-feat-0'), /数値を入力/);
+        await p.setInputFiles('#pm-file-input', {
+            name: '破損.json', mimeType: 'application/json', buffer: Buffer.from('{}')
+        });
+        await p.waitForSelector('#pm-model-info [role=alert]');
+        assert.equal(await p.isVisible('#pm-predict-form'), false);
+        assert.equal(await p.innerText('#pm-result'), '');
     }
 });

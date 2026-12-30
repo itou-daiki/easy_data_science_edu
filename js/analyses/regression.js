@@ -3,7 +3,8 @@
 // PyCaret-style: setup → compare_models (CV) → tune_model → predict_model
 // ==========================================
 import { createSelect, createStepIndicator, createBeginnerGuide, formatNumber, renderPlot, renderActualVsPredicted, renderResidualPlot, renderFeatureImportance, createMetricCard, renderPermutationImportance, renderPDP, renderLearningCurve, renderSHAPSummary, renderSHAPBeeswarm, renderSHAPWaterfall, toCSV, downloadCSV, createDownloadButton, makeExportFileName, renderDataPreview, renderSummaryStatistics } from '../utils.js?v=20261230-design';
-import { MODEL_STEPS as STEPS, featureSelectionFor, trainingMissingSummary, prepareDetail, restorePrediction, showFinalized, predictionArea, focusResult, modelDataOverview, comparisonForAI, comparisonCSV, canTune, summarizeCv, showSetupError, validateFolds, requireSuccessfulModel, comparisonGap, comparisonTable, readRevealHistory, revealHoldout, testStatus, renderHoldoutPanel, activePipeline, predictFeatureNames, setPredictor, collectPredictInputs } from './model_workflow.js?v=20261230-design';
+import { MODEL_STEPS as STEPS, featureSelectionFor, trainingMissingSummary, prepareDetail, restorePrediction, showFinalized, predictionArea, focusResult, modelDataOverview, comparisonForAI, comparisonCSV, canTune, summarizeCv, showSetupError, validateFolds, requireSuccessfulModel, comparisonGap, comparisonTable, readRevealHistory, revealHoldout, testStatus, renderHoldoutPanel, activePipeline, predictFeatureNames, setPredictor } from './model_workflow.js?v=20261230-forms';
+import { readPredictionInputs, revealPrediction } from './prediction_inputs.js';
 import { mountTestCases, targetUnit } from './test_cases.js?v=20261230-design';
 import { tr } from '../i18n.js';
 import { buildAnalysisContext, renderAIAssistPanel } from '../ai_assistant.js?v=20261230-depth';
@@ -781,7 +782,7 @@ function showModelDetail(container, result, yTest, featureNames) {
     }
 
     // Create model - initialize param inputs and handlers
-    updateCreateModelParams(container, 0);
+    updateCreateModelParams(container, Number(container.querySelector('#create-model-select').value));
     container.querySelector('#create-model-select').addEventListener('change', (e) => {
         updateCreateModelParams(container, parseInt(e.target.value));
     });
@@ -1075,9 +1076,7 @@ async function runCreateModel(container, featureNames) {
                 </div>
                 ` : ''}
 
-                <p style="color: #059669; font-weight: 600; margin-top: 1rem;">
-                    <i class="fas fa-info-circle"></i> 作成したモデルは predict_model で使用できます。
-                </p>
+                <a href="#predict-inputs-title" data-i18n-en="Go to the prediction inputs">予測の入力欄へ</a>
             </div>
         `;
 
@@ -1333,7 +1332,7 @@ async function runEnsemble(container, kind) {
         const badges = candidates.map(c => c.badge);
         output.innerHTML = `
             <h4><span data-i18n-en="${kind === 'stack' ? 'Stacked model' : 'Blended model'}">${label}</span> (${badges.join(', ')})</h4>
-            <p data-i18n-en="New inputs below use this ensemble. The original final test is unchanged.">下の入力欄で予測できます。最終テストの評価は開示したモデルのままです。</p>
+            <a href="#predict-inputs-title" data-i18n-en="Go to the prediction inputs">予測の入力欄へ</a>
             ${model.meta ? `<details><summary data-i18n-en="Weights used for new predictions">新しい入力に使う重み</summary>
                 ${badges.map((badge,i) => badge + ' ' + formatNumber(model.meta.coefficients[i])).join(' ／ ')}
                 <br><span data-i18n-en="Intercept">切片</span> ${formatNumber(model.meta.intercept)}</details>` : ''}`;
@@ -1363,6 +1362,7 @@ async function runEnsemble(container, kind) {
 }
 
 async function runFinalizeModel(container, result, featureNames) {
+    if (_state.holdoutResult !== result || _state.predictor.model !== result.model) return;
     const finalizeResults = container.querySelector('#finalize-results');
     const btnFinalize = container.querySelector('#btn-finalize');
     btnFinalize.disabled = true;
@@ -1426,15 +1426,9 @@ function _escapeHtml(value) {
 function runPredictModel(container) {
     const featureNames = predictFeatureNames(_state);
     const predictResult = container.querySelector('#predict-result');
-    const { values: inputValues, hasEmpty, hasInvalidNumber } = collectPredictInputs(container, _state);
-
-    if (hasEmpty) {
-        predictResult.innerHTML = `<p style="color: #ef4444;"><i class="fas fa-exclamation-triangle"></i> すべての特徴量に値を入力してください。</p>`;
-        return;
-    }
-
-    if (hasInvalidNumber) {
-        predictResult.innerHTML = `<p style="color: #ef4444;"><i class="fas fa-exclamation-triangle"></i> 数値を正しく入力してください。</p>`;
+    const inputValues = readPredictionInputs(container.querySelector('#predict-inputs'));
+    if (!inputValues) {
+        predictResult.replaceChildren();
         return;
     }
 
@@ -1461,13 +1455,14 @@ function runPredictModel(container) {
                 <p style="font-size: 0.85rem; color: var(--text-secondary);">
                     <span data-i18n-en="Target">目的変数</span>　<span data-i18n-ignore>${_escapeHtml(_state.targetCol)}</span>
                 </p>
-                <p style="font-size: 0.82rem; color: #92400e; margin-top: 0.75rem;">
+                <p data-i18n-en="This is a point estimate. It gives no prediction interval for an individual case." style="font-size: 0.82rem; color: #92400e; margin-top: 0.75rem;">
                     この値は点予測です。個別の将来観測に対する予測区間ではありません。
                 </p>
                 ${createDownloadButton('dl-predict-csv', '予測結果をCSVダウンロード')}
             </div>
         `;
 
+        revealPrediction(predictResult);
         const dlPredBtn = predictResult.querySelector('#dl-predict-csv');
         if (dlPredBtn) {
             dlPredBtn.addEventListener('click', () => {

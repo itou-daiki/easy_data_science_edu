@@ -35,6 +35,8 @@ test('住宅と解約の実習を狭い画面でも切り替え、日英で答�
         assert.match(await page.textContent('#housing'), /107\.3566/);
         assert.deepEqual(await page.locator('#housing details dd').allTextContents(), ['82', '20', '10', '3', '5', '3']);
         assert.match(await page.textContent('#housing'), /3410\.3208/);
+        assert.match(await page.textContent('#housing'), /3416\.6288/);
+        assert.match(await page.textContent('#housing'), language === 'ja' ? /テスト結果は確定前/ : /test scores describe the earlier model/);
         assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 320);
         assert.deepEqual(await page.evaluate(() =>
             [...document.querySelectorAll('a[href^="#"]')].filter(a => !document.querySelector(a.hash)).map(a => a.hash)

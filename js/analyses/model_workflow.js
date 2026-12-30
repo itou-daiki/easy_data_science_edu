@@ -1,3 +1,4 @@
+import { predictionField, bindPredictionInputs } from './prediction_inputs.js';
 import { toCSV, createVariableChips, escapeHtml, formatNumber, createDownloadButton, serializeModel, downloadJSON, makeModelFileName } from '../utils.js';
 import { createRawRowFolds } from '../ml/model_selection.js';
 
@@ -197,11 +198,6 @@ export function activePipeline(state) {
 
 /** Each detail view owns its draft. Do not transfer it across candidates or data loads. */
 export function prepareDetail(container, state, result) {
-    const form = container.querySelector('#predict-inputs');
-    if (form && state.viewed) {
-        state.viewed.draft = new Map([...form.querySelectorAll('[id^="pred-"]')]
-            .map(input => [input.labels[0].textContent, input.value]));
-    }
     state.viewed = result;
     markModelDetail(container, state.results, result);
 }
@@ -216,9 +212,14 @@ export function predictionArea(isRevealed) {
             </button>
             <div id="finalize-results" role="status"></div>
         </section>
+        <section class="model-action practice-action" hidden>
+            <h4 data-i18n-en="Practice prediction">練習用の予測</h4>
+            <p data-i18n-en="Practice models are not used for the final test or saved as JSON.">練習用モデルは最終テストとJSON保存の対象外です。</p>
+            <button id="restore-candidate" type="button"></button>
+        </section>
         <section class="model-action predict-action">
             <h4 data-i18n-en="Predict a new case">新しいデータで予測</h4>
-            <p id="predict-inputs-title"></p>
+            <p id="predict-inputs-title" tabindex="-1"></p>
             <div id="predict-inputs"></div>
             <button id="btn-predict" class="btn-analysis" data-i18n-en="Predict">予測する</button>
             <div id="predict-result"></div>
@@ -235,6 +236,7 @@ export function showFinalized(container, state, result) {
         <p data-i18n-en="The test scores refer to the model before refitting. The saved model has no independent test score.">テスト結果は確定前の評価です。確定済みモデルの独立した評価はありません。</p>
         ${createDownloadButton('dl-model-json', 'モデルをJSONダウンロード')}`;
     panel.querySelector('#dl-model-json').onclick = () => {
+        if (state.predictor !== saved) return;
         const data = serializeModel(
             { model: saved.model, name: result.name, badge: result.badge },
             {
@@ -251,13 +253,8 @@ export function showFinalized(container, state, result) {
 }
 
 export function restorePrediction(container, state, result) {
-    setPredictor(container, state, result.finalized ?? { model: result.model, label: result.name });
+    setPredictor(container, state, candidatePredictor(result));
     if (result.finalized) showFinalized(container, state, result);
-    if (result.draft) {
-        for (const input of container.querySelectorAll('#predict-inputs [id^="pred-"]')) {
-            input.value = result.draft.get(input.labels[0].textContent) ?? '';
-        }
-    }
 }
 
 // The automatic detail preview must not scroll past the candidate table.
@@ -268,24 +265,33 @@ export function focusResult(section) {
     heading.scrollIntoView({ block: 'start', behavior: 'instant' });
 }
 
+function candidatePredictor(result) {
+    return result.finalized ?? { model: result.model, label: result.name };
+}
+
+/** Only the selected candidate can be tested, refitted or saved. */
+function syncPredictionActions(container, state) {
+    const candidate = candidatePredictor(state.viewed);
+    // A practice fit can have the same algorithm and label as the selected model.
+    const practicing = state.predictor.model !== candidate.model;
+    const practice = container.querySelector('.practice-action');
+    practice.hidden = !practicing;
+    container.querySelector('.finalize-action').hidden = practicing;
+    const panel = container.querySelector('[data-holdout-action]');
+    if (panel) panel.hidden = practicing;
+    if (!practicing) return;
+
+    const restore = practice.querySelector('#restore-candidate');
+    restore.innerHTML = `<span>${escapeHtml(candidate.label)}</span> <span data-i18n-en="· Use for prediction">に戻る</span>`;
+    restore.onclick = () => {
+        setPredictor(container, state, candidate);
+        container.querySelector('#predict-inputs-title').focus();
+    };
+}
+
 /** Input columns of the active preprocessing pipeline. */
 export function predictFeatureNames(state) {
     return activePipeline(state).preprocessor?.inputFeatureNames ?? state.featureNames;
-}
-
-function renderPredictInput(name, index, spec) {
-    const label = `<label for="pred-${index}" data-i18n-ignore style="font-weight: 600; font-size: 0.85rem; display: block; margin-bottom: 0.25rem;">${escapeHtml(name)}</label>`;
-    if (spec?.type === 'categorical' && spec.categories?.length) {
-        return `<div>${label}
-            <select id="pred-${index}" class="form-select" style="width: 100%;">
-                <option value="">選択してください</option>
-                ${spec.categories.map(value => `<option value="${escapeHtml(String(value))}" data-i18n-ignore>${escapeHtml(String(value))}</option>`).join('')}
-            </select>
-        </div>`;
-    }
-    return `<div>${label}
-        <input type="number" id="pred-${index}" class="form-select" step="any" placeholder="値を入力" style="width: 100%;">
-    </div>`;
 }
 
 /**
@@ -294,43 +300,36 @@ function renderPredictInput(name, index, spec) {
  */
 export function setPredictor(container, state, predictor) {
     const form = container.querySelector('#predict-inputs');
-    const typed = new Map([...form.querySelectorAll('[id^="pred-"]')]
-        .map(input => [input.labels[0]?.textContent, input.value]));
+    // Record edits only. A practice model can lack columns or categories
+    // learned during refitting. Its absent fields must not erase those edits.
+    const typed = state.viewed.draft ??= new Map();
     state.predictor = predictor;
+    syncPredictionActions(container, state);
     const title = container.querySelector('#predict-inputs-title');
     title.innerHTML = `<span data-i18n-ignore>${escapeHtml(state.targetCol)}</span> · <span>${escapeHtml(predictor.label)}</span>`;
     const specs = activePipeline(state).preprocessor?.featureSpecs;
     const names = predictFeatureNames(state);
     form.innerHTML = names.map((name, i) =>
-        renderPredictInput(name, i, specs?.find(spec => spec.name === name))).join('');
+        predictionField('pred-' + i, name, specs?.find(spec => spec.name === name)?.categories)).join('');
     names.forEach((name, i) => {
-        if (typed.has(name)) form.querySelector(`#pred-${i}`).value = typed.get(name);
+        if (!typed.has(name)) return;
+        const input = form.querySelector(`#pred-${i}`);
+        input.value = typed.get(name);
+        if (input.selectedIndex === -1) input.selectedIndex = 0;
     });
     const output = container.querySelector('#predict-result');
     output.replaceChildren();
     // The point estimate, chart and CSV describe only the exact values used.
-    form.oninput = () => output.replaceChildren();
+    bindPredictionInputs(form, input => {
+        typed.set(input.labels[0].textContent, input.value);
+        output.replaceChildren();
+    });
     output.setAttribute('role', 'status');
-}
-
-/** Read the active form. Categorical values stay strings. */
-export function collectPredictInputs(container, state) {
-    const specs = activePipeline(state).preprocessor?.featureSpecs;
-    const inputs = predictFeatureNames(state).map((name, i) => ({
-        raw: container.querySelector(`#pred-${i}`)?.value ?? '',
-        categorical: specs?.find(spec => spec.name === name)?.type === 'categorical',
-    }));
-    const values = inputs.map(({ raw, categorical }) => categorical ? raw : parseFloat(raw));
-    return {
-        values,
-        hasEmpty: inputs.some(({ raw }) => raw === ''),
-        hasInvalidNumber: values.some(value => Number.isNaN(value)),
-    };
 }
 
 /** Evaluate the holdout and record the reveal only when evaluation succeeds. */
 export function revealHoldout(state, result, container, evaluate) {
-    if (state.holdoutResult || !canReview(state, result)) return false;
+    if (state.holdoutResult || (state.predictor && state.predictor.model !== result.model) || !canReview(state, result)) return false;
     try {
         evaluate(result);
     } catch (error) {
@@ -475,7 +474,7 @@ export function renderHoldoutPanel(state, result, renderIntervals, accent) {
             ${renderIntervals(result)}
         </div>`;
     }
-    return `<div class="model-config" style="margin-top: 1.5rem; border-left: 4px solid ${accent};">
+    return `<div data-holdout-action class="model-config" style="margin-top: 1.5rem; border-left: 4px solid ${accent};">
         <h4><i class="fas fa-lock"></i> ${previous ? escapeHtml(testStatus(state)) : '最終テストは未開封です'}</h4>
         <p style="color: var(--text-secondary); font-size: 0.9rem;">
             ${previous ? warning : 'まずCVだけでアルゴリズムとパラメータを決めてください。開示すると、このセッションでは同じテストデータを独立評価として再利用できません。'}

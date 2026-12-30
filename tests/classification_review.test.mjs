@@ -88,3 +88,12 @@ test('正解率は全件を分母にし、少数の誤りを100%に丸めない'
         assert.notEqual(accuracyPercent(n-1,n),accuracyPercent(n-2,n));
     }
 });
+
+test('候補と同じ名前の練習モデルでも最終テストを開示しない', () => {
+    const candidate = { name: '決定木', model: new DecisionTreeClassifier() };
+    const state = { rawData: rows, targetCol: 'result', predictor: { label: candidate.name, model: new DecisionTreeClassifier() } };
+    let calls = 0;
+    assert.equal(revealHoldout(state, candidate, container, () => { calls++; }), false);
+    assert.equal(calls, 0);
+    assert.equal(state.holdoutResult, undefined);
+});

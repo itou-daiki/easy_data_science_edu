@@ -3,7 +3,8 @@
 // PyCaret-style: setup → compare_models (CV) → tune_model → predict_model
 // ==========================================
 import { createSelect, createStepIndicator, createBeginnerGuide, escapeHtml, formatNumber, renderClassificationCurve, renderConfusionMatrix, renderROCCurve, renderFeatureImportance, createMetricCard, renderPermutationImportance, renderPDP, renderLearningCurve, renderSHAPSummary, renderSHAPBeeswarm, renderSHAPWaterfall, toCSV, downloadCSV, createDownloadButton, makeExportFileName, renderDataPreview, renderSummaryStatistics } from '../utils.js';
-import { MODEL_STEPS as STEPS, featureSelectionFor, trainingMissingSummary, prepareDetail, restorePrediction, showFinalized, predictionArea, focusResult, modelDataOverview, comparisonForAI, comparisonCSV, canTune, summarizeCv, showSetupError, validateFolds, requireSuccessfulModel, comparisonGap, comparisonTable, readRevealHistory, revealHoldout, testStatus, renderHoldoutPanel, activePipeline, predictFeatureNames, setPredictor, collectPredictInputs } from './model_workflow.js?v=20261230-design';
+import { MODEL_STEPS as STEPS, featureSelectionFor, trainingMissingSummary, prepareDetail, restorePrediction, showFinalized, predictionArea, focusResult, modelDataOverview, comparisonForAI, comparisonCSV, canTune, summarizeCv, showSetupError, validateFolds, requireSuccessfulModel, comparisonGap, comparisonTable, readRevealHistory, revealHoldout, testStatus, renderHoldoutPanel, activePipeline, predictFeatureNames, setPredictor } from './model_workflow.js?v=20261230-forms';
+import { readPredictionInputs, revealPrediction } from './prediction_inputs.js';
 import { mountTestCases } from './test_cases.js?v=20261230-design';
 import { tr } from '../i18n.js';
 import { buildAnalysisContext, renderAIAssistPanel } from '../ai_assistant.js?v=20261230-depth';
@@ -1084,9 +1085,7 @@ async function runCreateModel(container, featureNames, classes, classLabels) {
                     ${createMetricCard('CV F1 参考', cvMean, `${_state.cvFolds}-Fold 前処理込みCV`)}
                 </div>
                 <p style="color: var(--text-secondary); font-size: 0.9rem;">保持テストはモデル作成・比較には使用していません。</p>
-                <p style="color: #166534; font-weight: 600; margin-top: 1rem;">
-                    <i class="fas fa-info-circle"></i> 作成したモデルを predict_model での予測に使います。
-                </p>
+                <a href="#predict-inputs-title" data-i18n-en="Go to the prediction inputs">予測の入力欄へ</a>
             </div>
         `;
 
@@ -1481,7 +1480,7 @@ async function runEnsemble(container, kind) {
         const badges = candidates.map(c => c.badge).join(', ');
         output.innerHTML = `
             <h4><span data-i18n-en="${en}">${label}</span> (${badges})</h4>
-            <p data-i18n-en="Use the new inputs below for a prediction. The final test stays with the original candidate.">下の入力欄で予測できます。最終テストの評価は開示したモデルのままです。</p>`;
+            <a href="#predict-inputs-title" data-i18n-en="Go to the prediction inputs">予測の入力欄へ</a>`;
         if (!validation) {
             output.insertAdjacentHTML('beforeend', '<p data-i18n-en="Too few training cases per class for a further validation split.">各クラスの訓練件数が少なく、さらに分割して検証できません。</p>');
             return;
@@ -1508,6 +1507,7 @@ async function runEnsemble(container, kind) {
 }
 
 async function runFinalizeModel(container, result, featureNames) {
+    if (_state.holdoutResult !== result || _state.predictor.model !== result.model) return;
     const finalizeResults = container.querySelector('#finalize-results');
     const btnFinalize = container.querySelector('#btn-finalize');
     btnFinalize.disabled = true;
@@ -1575,15 +1575,9 @@ function _escapeHtml(value) {
 function runPredictModel(container) {
     const featureNames = predictFeatureNames(_state);
     const predictResult = container.querySelector('#predict-result');
-    const { values: inputValues, hasEmpty, hasInvalidNumber } = collectPredictInputs(container, _state);
-
-    if (hasEmpty) {
-        predictResult.innerHTML = `<p style="color: #ef4444;"><i class="fas fa-exclamation-triangle"></i> すべての特徴量に値を入力してください。</p>`;
-        return;
-    }
-
-    if (hasInvalidNumber) {
-        predictResult.innerHTML = `<p style="color: #ef4444;"><i class="fas fa-exclamation-triangle"></i> 数値を正しく入力してください。</p>`;
+    const inputValues = readPredictionInputs(container.querySelector('#predict-inputs'));
+    if (!inputValues) {
+        predictResult.replaceChildren();
         return;
     }
 
@@ -1642,6 +1636,7 @@ function runPredictModel(container) {
             ${createDownloadButton('dl-predict-csv', '予測結果をCSVダウンロード')}
         `;
 
+        revealPrediction(predictResult);
         const dlPredBtn = predictResult.querySelector('#dl-predict-csv');
         if (dlPredBtn) {
             dlPredBtn.addEventListener('click', () => {
