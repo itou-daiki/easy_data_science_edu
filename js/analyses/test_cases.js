@@ -1,14 +1,7 @@
-import { displayedResidual, escapeHtml, formatNumber } from '../utils.js?v=20261230-depth';
+import { accuracyPercent, displayedResidual, escapeHtml, formatNumber } from '../utils.js';
 
 const bilingual = (ja, en) =>
     `<span data-i18n-en="${escapeHtml(en)}">${escapeHtml(ja)}</span>`;
-
-// Show enough digits for a one-case difference, even for a rare class.
-export function accuracyPercent(correct, total) {
-    if (!total) return '—';
-    const digits = Math.max(1, Math.ceil(Math.log10(total)) - 2);
-    return Number((100 * correct / total).toFixed(digits)) + '%';
-}
 
 function classificationComparison(state, result, labels) {
     const { classes, yTest, positiveClass } = state;
@@ -30,7 +23,7 @@ function classificationComparison(state, result, labels) {
         <p>${binary ? bilingual(`「${labels.get(positiveClass)}」を見つけます（実際は${positives}件）。`,
             `Target class “${labels.get(positiveClass)}”: ${positives} actual cases. `) : ''}${bilingual(
             `基準は全件を訓練で最も多い「${majority}」と予測します。`,
-            `The baseline always predicts “${majority}”, the most frequent training class.`)}</p>
+            `Baseline predicts “${majority}” for all (most common in training).`)}</p>
         <table${binary ? ' class="binary-results"' : ''}>
             <thead><tr><th scope="col">${bilingual('予測方法', 'Method')}</th><th scope="col">${bilingual('正解', 'Correct')}</th>
             ${binary ? `<th scope="col" id="label-miss">${bilingual('見逃し', 'Misses')}<small data-i18n-ignore>${escapeHtml(labels.get(classes[p]))} → ${escapeHtml(labels.get(classes[n]))}</small></th>
@@ -45,8 +38,8 @@ function classificationComparison(state, result, labels) {
             </tbody>
         </table>
         <p><strong>${bilingual(`正解率　基準${baseRate} → モデル${modelRate}`, `Accuracy: baseline ${baseRate} → model ${modelRate}`)}</strong><br>${binary
-            ? bilingual('見逃しと誤警報のどちらを重く見ますか。件数と影響をもとに説明しましょう。',
-                'Which matters more here, misses or false alarms? Explain using the counts and the consequences of each mistake.')
+            ? bilingual('見逃しと誤警報、どちらの影響が大きいですか。',
+                'Which matters more here, misses or false alarms?')
             : bilingual('どのクラス同士を取り違えましたか。', 'Which classes were confused?')}</p>`;
 }
 
@@ -72,7 +65,7 @@ function regressionComparison(state, result) {
             `The baseline predicts the training mean (${formatNumber(baseline.prediction)}${unit}) for every row.`)}</p>
         <table>
             <thead><tr><th scope="col">${bilingual('予測方法', 'Method')}</th>
-                <th scope="col">MAE</th><th scope="col">RMSE</th></tr></thead>
+                <th scope="col">MAE${unit ? ` (${unit})` : ''}</th><th scope="col">RMSE${unit ? ` (${unit})` : ''}</th></tr></thead>
             <tbody>
                 <tr><th scope="row">${bilingual('基準', 'Baseline')}</th><td>${formatNumber(baseline.mae)}</td><td>${formatNumber(baseline.rmse)}</td></tr>
                 <tr><th scope="row">${result.badge === 'KNN' ? bilingual(result.name, 'KNN') : escapeHtml(result.name)}</th><td>${formatNumber(mae)}</td><td>${formatNumber(rmse)}</td></tr>
@@ -112,11 +105,11 @@ function mountComparison(host, state, result, labels) {
     const count = state.yTest.length;
     region.innerHTML = `
         <h4><span data-i18n-ignore>${escapeHtml(state.targetCol)}</span>　${bilingual(
-            `最終テスト${count}件で基準と比べる${state.previousReveal ? '（参考値）' : ''}`,
-            `Compare with the baseline on ${count} test cases${state.previousReveal ? ' (previously revealed)' : ''}`)}</h4>
+            `${count}件で基準と比べる${state.previousReveal ? '（参考値）' : ''}`,
+            `Baseline vs model · ${count} cases${state.previousReveal ? ' (previously revealed)' : ''}`)}</h4>
         ${labels ? classificationComparison(state, result, labels) : regressionComparison(state, result)}
         ${unknownCategories(state)}`;
-    host.append(region);
+    host.prepend(region);
 }
 
 // Read-only drill-down on predictions already computed by the selected holdout model.
@@ -264,23 +257,37 @@ export function mountTestCases(host, state, result) {
     prev.onclick = () => { start -= size; paint(); };
     next.onclick = () => { start += size; paint(); };
     panel.addEventListener('toggle', () => { if (panel.open && !status.textContent) refresh(); });
+    if (!classification && rows.length && rows[0].residual !== 0) {
+        const { i, actual, predicted, residual } = rows[0];
+        const mark = document.createElement('button');
+        mark.type = 'button';
+        mark.className = 'largest-error';
+        mark.innerHTML = `<strong>${bilingual('最大のずれ　' + testRowNumbers[i] + '番', 'Largest error · Row ' + testRowNumbers[i])}</strong>
+            <span>${bilingual('実測', 'Actual')} <b>${display(actual)}${unit}</b></span>
+            <span>${bilingual('予測', 'Predicted')} <b>${display(predicted)}${unit}</b></span>
+            <span>${bilingual('残差', 'Residual')} <b>${residual > 0 ? '+' : ''}${display(residual)}${unit}</b></span>`;
+        mark.onclick = () => selectRow(i);
+        host.append(mark);
+    }
     host.append(panel);
     host.insertAdjacentHTML('beforeend', scoreCheck(result, classification));
     if (!classification) {
         // Plot indices follow the original test order. The table is sorted by |residual|.
-        return index => {
-            const pos = rows.findIndex(row => row.i === index);
-            if (pos === -1) return;
-            filter.value = '';
-            panel.open = true;
-            refresh();
-            start = Math.floor(pos / size) * size;
-            paint();
-            const row = find('tbody').rows[pos % size];
-            row.tabIndex = -1;
-            row.focus({ preventScroll: true });
-            row.scrollIntoView({ block: 'center' });
-        };
+        return { select: selectRow, highlight: rows[0]?.residual ? rows[0].i : -1 };
+    }
+
+    function selectRow(index) {
+        const pos = rows.findIndex(row => row.i === index);
+        if (pos === -1) return;
+        filter.value = '';
+        panel.open = true;
+        refresh();
+        start = Math.floor(pos / size) * size;
+        paint();
+        const row = find('tbody').rows[pos % size];
+        row.tabIndex = -1;
+        row.focus({ preventScroll: true });
+        row.scrollIntoView({ block: 'center' });
     }
 
     // The matrix and the keyboard-accessible table use the same class order.
@@ -302,5 +309,5 @@ export function mountTestCases(host, state, result) {
         button.onclick = () => button.dataset.error === 'miss'
             ? showPair(positive, 1 - positive) : showPair(1 - positive, positive);
     });
-    return showPair;
+    return { showPair };
 }

@@ -1,7 +1,7 @@
 // ==========================================
 // UI Helpers for easyDataScience
 // ==========================================
-import { tr } from './i18n.js';
+import { tr, LANGUAGE_CHANGE_EVENT } from './i18n.js';
 import { isNumericCell, quantile } from './data_input.js';
 import { rocCurve } from './ml/metrics.js';
 
@@ -439,6 +439,13 @@ export function createStepIndicator(steps, activeIndex = 0) {
     return html;
 }
 
+// Show enough digits for a one-case difference, even for a rare class.
+export function accuracyPercent(correct, total) {
+    if (!total) return '—';
+    const digits = Math.max(1, Math.ceil(Math.log10(total)) - 2);
+    return Number((100 * correct / total).toFixed(digits)) + '%';
+}
+
 /**
  * Formats a number for display.
  * @param {number} value
@@ -494,6 +501,7 @@ export function createProgressBar(progress, label = '') {
 export function renderPlot(containerId, data, layout = {}, config = {}) {
     const defaultLayout = {
         font: { family: 'BIZ UDPGothic, sans-serif', size: 13 },
+        modebar: { bgcolor: 'rgba(255,255,255,0)', color: '#62788e', activecolor: '#075bb8' },
         paper_bgcolor: 'rgba(0,0,0,0)',
         plot_bgcolor: 'rgba(0,0,0,0)',
         ...layout,
@@ -510,6 +518,26 @@ export function renderPlot(containerId, data, layout = {}, config = {}) {
     Plotly.newPlot(containerId, data, defaultLayout, defaultConfig);
 }
 
+// Redraw only the translated text. Preserve point indices, event handlers and zoom.
+const plotLabels = new WeakMap();
+if (typeof window !== 'undefined') {
+    window.addEventListener(LANGUAGE_CHANGE_EVENT, () => {
+        document.querySelectorAll('.js-plotly-plot').forEach(el => plotLabels.get(el)?.());
+    });
+}
+
+function updatePlotLabels(id, labels, hover) {
+    if (typeof document === 'undefined') return;
+    const el = document.getElementById(id);
+    el.dataset.i18nIgnore = '';
+    plotLabels.set(el, () => {
+        const [title, x, y] = labels();
+        Plotly.update(el, hover ? { hovertemplate: [hover()] } : {}, {
+            'title.text': title, 'xaxis.title.text': x, 'yaxis.title.text': y
+        }, [0]);
+    });
+}
+
 /**
  * Renders a confusion matrix as a Plotly heatmap.
  * @param {string} containerId
@@ -522,21 +550,23 @@ export function renderConfusionMatrix(containerId, matrix, labels) {
         x: labels,
         y: labels,
         type: 'heatmap',
-        colorscale: 'Blues',
-        showscale: true,
+        colorscale: [[0, '#eef5fc'], [.5, '#76b5eb'], [1, '#075bb8']],
+        xgap: 3, ygap: 3, showscale: false, zmin: 0, zmax: Math.max(1, ...matrix.flat()),
         text: matrix.map(row => row.map(v => v.toString())),
         texttemplate: '%{text}',
-        textfont: { size: 14 },
+        textfont: { size: labels.length <= 3 ? 22 : 14 },
+        hovertemplate: '%{y} → %{x}<br>%{z}<extra></extra>',
         hoverongaps: false
     }];
     const layout = {
-        title: '混同行列',
-        xaxis: { title: '予測値', type: 'category', side: 'bottom' },
-        yaxis: { title: '実測値', type: 'category', autorange: 'reversed' },
-        autosize: true,
-        height: 400
+        title: { text: tr('混同行列'), font: { size: 17, color: '#142944' }, y: .87, yanchor: 'top' },
+        xaxis: { title: { text: tr('予測値'), standoff: 6 }, type: 'category', automargin: true },
+        yaxis: { title: { text: tr('実測値'), standoff: 6 }, type: 'category', autorange: 'reversed', automargin: true },
+        autosize: true, margin: { t: 82, b: 50, l: 56 },
+        height: labels.length <= 3 ? 315 : 420
     };
     renderPlot(containerId, data, layout);
+    updatePlotLabels(containerId, () => ['混同行列', '予測値', '実測値'].map(name => tr(name)));
 }
 
 /**
@@ -576,25 +606,32 @@ export function displayedResidual(actual, predicted) {
 }
 
 // Keep the imported row identity even when the companion table sorts by error.
-function regressionScatter(containerId, x, y, title, xName, yName, line, { unit = '', numbers, select }) {
+function regressionScatter(containerId, x, y, title, xName, yName, line, { unit = '', numbers, select, highlight = -1 }) {
     const suffix = unit ? ' (' + unit + ')' : '';
+    const hover = () => (numbers ? tr('番号') + ' %{customdata}<br>' : '') +
+        tr(xName) + ' %{x:.6~g}' + unit + '<br>' + tr(yName) + ' %{y:.6~g}' + unit + '<extra></extra>';
     const points = {
-        x, y, customdata: numbers,
-        hovertemplate: (numbers ? tr('番号') + ' %{customdata}<br>' : '') +
-            tr(xName) + ' %{x:.6~g}' + unit + '<br>' + tr(yName) + ' %{y:.6~g}' + unit + '<extra></extra>',
+        x, y, customdata: numbers, hovertemplate: hover(),
         mode: 'markers', type: 'scatter',
-        marker: { color: '#1265ae', size: 7, opacity: 0.78 }
+        marker: {
+            color: x.map((_, i) => i === highlight ? '#ae4309' : '#075bb8'),
+            size: x.map((_, i) => i === highlight ? 14 : 10),
+            symbol: x.map((_, i) => i === highlight ? 'diamond' : 'circle'),
+            opacity: .88, line: { color: 'white', width: 1 }
+        }
     };
     const reference = {
         ...line, mode: 'lines', type: 'scatter', hoverinfo: 'skip',
-        line: { color: '#ce4231', dash: 'dash', width: 2 }
+        line: { color: '#496079', dash: 'dash', width: 1.6 }
     };
     renderPlot(containerId, [points, reference], {
-        title: { text: tr(title), font: { size: 15 } },
+        title: { text: tr(title), font: { size: 17, color: '#142944' }, y: .89, yanchor: 'top' },
+        height: 350, margin: { t: 78, b: 55 }, plot_bgcolor: '#f5f8fc',
         showlegend: false,
         xaxis: { title: { text: tr(xName) + suffix, standoff: 8 }, automargin: true, nticks: 4 },
         yaxis: { title: { text: tr(yName) + suffix, standoff: 8 }, automargin: true }
     });
+    updatePlotLabels(containerId, () => [tr(title), tr(xName) + suffix, tr(yName) + suffix], hover);
     if (select) document.getElementById(containerId).on('plotly_click', e => {
         const point = e.points?.find(p => p.curveNumber === 0);
         if (point) select(point.pointNumber);

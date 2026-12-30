@@ -161,6 +161,8 @@ for (const task of ['classification', 'regression']) {
         await p.click('.ai-context-settings summary');
         await p.check('#ai-include-raw-preview');
         await p.click('#btn-reveal-holdout');
+        assert.match(await p.innerText('#ai-result-summary'), task === 'classification'
+            ? /70% → 60%/ : /811\.9843 → 107\.3566万円/);
         const after = await context();
         assert.equal(after.preview, undefined);
         assert.equal(after.resultSummary.holdoutStatus, '開示済み');

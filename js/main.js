@@ -55,6 +55,23 @@ function setupEventListeners() {
 
     setupAIAssistSettingsUI();
 
+    const methods = document.querySelectorAll('.input-method button');
+    function selectInput(id) {
+        for (const method of methods) {
+            const panel = document.getElementById(method.getAttribute('aria-controls'));
+            panel.hidden = panel.id !== id;
+            method.setAttribute('aria-selected', String(!panel.hidden));
+            method.tabIndex = panel.hidden ? -1 : 0;
+        }
+    }
+    for (const method of methods) {
+        method.addEventListener('click', () => {
+            if (method.getAttribute('aria-selected') === 'true') return;
+            clearLoadError();
+            selectInput(method.getAttribute('aria-controls'));
+        });
+    }
+
     const table = document.getElementById('paste-table');
     const loadTable = document.getElementById('import-table');
     loadTable.addEventListener('click', async () => {
@@ -65,7 +82,7 @@ function setupEventListeners() {
             const loaded = await handleFile(new File([text], 'table.csv', { type: 'text/csv' }));
             if (loaded && table.value === text) {
                 table.value = '';
-                document.getElementById('paste-data').open = false;
+                selectInput('main-upload-area');
                 document.getElementById('go-to-analysis').focus();
             }
         } finally {
@@ -430,7 +447,7 @@ async function showAnalysisView(analysisType) {
         activeAnalysisModule = null;
         await ensureAnalysisDependencies(analysisType);
         if (version !== viewVersion) return;
-        const modulePath = `./analyses/${analysisType}.js?v=20261230-depth`;
+        const modulePath = `./analyses/${analysisType}.js?v=20261230-design`;
         const analysisModule = await import(modulePath);
         if (version !== viewVersion) return;
         activeAnalysisModule = analysisModule;

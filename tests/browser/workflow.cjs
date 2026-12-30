@@ -597,3 +597,63 @@ test('保存したモデルで入力やファイルを替えた後に旧予測�
     await p.waitForFunction(()=>document.querySelector('#pm-feat-0')?.value === '');
     assert.equal(await p.innerText('#pm-result'),'');
 });
+
+test('比較完了後は候補表から読み、開示後は同じ画面内の図と最大誤差から元の行に戻れる', async t => {
+    const p = await setup(t, 'regression');
+    await p.emulateMedia({ reducedMotion: 'reduce' });
+    await compare(p);
+    const table = p.locator('#comparison-results');
+    assert.ok(await table.evaluate(el => el.contains(document.activeElement)));
+    assert.equal(await table.locator('tbody tr').first().locator('.fold-strip circle').count(), 5);
+    assert.equal(await p.locator('#actual-vs-pred-plot').count(), 0);
+    await detail(p, '線形回帰');
+    await p.locator('#btn-reveal-holdout').press('Enter');
+    const plot = p.locator('#residual-plot');
+    const evidence = p.locator('.holdout-comparison');
+    assert.ok((await plot.boundingBox()).y - (await evidence.boundingBox()).y < 410);
+    await p.locator('.largest-error').press('Enter');
+    assert.equal(await p.locator('.test-cases tbody tr:focus td').first().innerText(), '12');
+    await p.click('[data-language-option=en]');
+    await p.waitForFunction(() => document.getElementById('residual-plot').layout.title.text.startsWith('Residual'));
+    assert.match(await plot.locator('.ytitle').textContent(), /Residual.*万円/);
+});
+
+test('確定後に別候補を見て戻ると、同じ保存モデルと入力に戻り、古い予測は残さない', async t => {
+    for (const task of ['classification', 'regression']) {
+        const p = await setup(t, task, 390);
+        if (task === 'classification') {
+            await p.click('[data-language-option=en]');
+            await p.getByText(/^Classes: 2 /).waitFor();
+            await p.selectOption('#target-select', '');
+            assert.equal(await p.innerText('#target-info'), '');
+            await p.selectOption('#target-select', '解約');
+            await p.click('[data-language-option=ja]');
+            await p.getByText(/^クラス数: 2 /).waitFor();
+        }
+        await compare(p);
+        await detail(p, '決定木');
+        await p.click('#btn-reveal-holdout');
+        await p.click('#btn-finalize');
+        const save = p.locator('#dl-model-json');
+        const readSaved = async () => {
+            const [download] = await Promise.all([p.waitForEvent('download'), save.click()]);
+            const { exportDate, ...model } = JSON.parse(await readFile(await download.path(), 'utf8'));
+            return model;
+        };
+        const original = await readSaved();
+        assert.equal(original.taskType, task);
+        assert.equal(original.modelInfo.badge, 'Tree');
+        await p.fill('#pred-0', '58');
+        await detail(p, 'K近傍法');
+        assert.equal(await p.locator('#btn-reveal-holdout').count(), 0);
+        assert.equal(await save.count(), 0);
+        assert.equal(await p.inputValue('#pred-0'), '');
+        await detail(p, '決定木');
+        assert.equal(await save.count(), 1);
+        assert.deepEqual(await readSaved(), original);
+        assert.equal(await p.inputValue('#pred-0'), '58');
+        assert.equal(await p.innerText('#predict-result'), '');
+        assert.match(await p.innerText('#predict-inputs-title'), /決定木.*確定済み/);
+        await p.close();
+    }
+});

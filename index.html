@@ -19,9 +19,10 @@
     <link href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&family=Noto+Serif+JP:wght@400;700&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
 
     <!-- Custom CSS -->
+    <link rel="stylesheet" href="css/dit-foundation.css">
     <link rel="stylesheet" href="css/style.css?v=20261226-lab">
-    <link rel="stylesheet" href="css/easy-suite.css?v=20261227-data">
-    <link rel="stylesheet" href="css/analysis-suite.css?v=20261230-depth">
+    <link rel="stylesheet" href="css/easy-suite.css?v=20261230-design">
+    <link rel="stylesheet" href="css/analysis-suite.css?v=20261230-design">
 </head>
 
 <body>
@@ -57,6 +58,7 @@
                         <div class="info">
                             <strong>住宅価格データ (推奨)</strong>
                             <span>150件・面積や築年数から価格を予測</span>
+                            <span class="demo-example"><span data-i18n-en="Example · 76 m², 17 years old">例　76㎡・築17年</span> → <b data-i18n-en="¥31.16m">3,116万円</b></span>
                         </div>
                     </button>
                     <button class="demo-option-btn" data-demo="tips.csv">
@@ -77,6 +79,7 @@
                         <div class="info">
                             <strong>顧客離反データ</strong>
                             <span>200件・顧客の解約を予測（2クラス）</span>
+                            <span class="demo-example"><span data-i18n-en="Use, duration">利用頻度・契約月数</span> → <b data-i18n-en="Stay (0) or leave (1)">継続 0 ／ 解約 1</b></span>
                         </div>
                     </button>
                     <button class="demo-option-btn" data-demo="iris.csv">
@@ -128,13 +131,13 @@
                     <p class="hero-subtitle" data-i18n-en="Machine learning in your browser">ブラウザで使える機械学習ツール</p>
                 </div>
                 <div class="hero-actions">
-                    <div class="language-switch" role="group"
+                    <div class="language-switch" role="radiogroup"
                     data-language-switch data-i18n-ignore aria-label="表示言語">
                     <i class="fas fa-language" aria-hidden="true"></i>
-                    <button type="button" class="language-option active" data-language-option="ja"
-                        aria-pressed="true">JP</button>
-                    <button type="button" class="language-option" data-language-option="en"
-                        aria-pressed="false">English</button>
+                    <button type="button" class="language-option active" data-language-option="ja" lang="ja" role="radio" aria-label="日本語"
+                        aria-checked="true">JP</button>
+                    <button type="button" class="language-option" data-language-option="en" lang="en" role="radio"
+                        aria-checked="false" tabindex="-1">English</button>
                 </div>
                 <a href="manual.html" target="_blank" class="app-bar-link">
                     <i class="fas fa-book-open"></i> 使い方マニュアル
@@ -185,7 +188,11 @@
         <!-- Data Upload Section -->
         <div class="upload-section-main" id="upload-section-main">
             <div class="suite-step-row">
-                <h2 class="workflow-step"><span aria-hidden="true">1</span><b data-i18n-en="Prepare your data">データを用意する</b></h2>
+                <h2 class="workflow-step" id="input-heading"><span aria-hidden="true">1</span><b data-i18n-en="Prepare your data">データを用意する</b></h2>
+                <div class="input-method" role="tablist" aria-labelledby="input-heading">
+                    <button type="button" id="file-tab" role="tab" aria-controls="main-upload-area" aria-selected="true"><i class="fas fa-file-excel" aria-hidden="true"></i><span data-i18n-en="File">ファイル</span></button>
+                    <button type="button" id="table-tab" role="tab" aria-controls="paste-data" aria-selected="false" tabindex="-1"><i class="fas fa-table" aria-hidden="true"></i><span data-i18n-en="Enter table">表を入力</span></button>
+                </div>
                 <details class="suite-guide">
                     <summary><i class="fas fa-book-open" aria-hidden="true"></i> <b data-i18n-en="First analysis">はじめての分析</b></summary>
                     <section class="beginner-start" aria-labelledby="beginner-start-title">
@@ -199,7 +206,7 @@
                     </section>
                 </details>
             </div>
-            <div class="upload-area" id="main-upload-area">
+            <div class="upload-area" id="main-upload-area" role="tabpanel" aria-labelledby="file-tab">
                 <div class="upload-info">
                     <div class="upload-icon">
                         <i class="fas fa-cloud-upload-alt"></i>
@@ -218,12 +225,11 @@
                     <button class="btn-demo" id="load-demo-btn">デモデータを試す</button>
                 </div>
             </div>
-            <details id="paste-data">
-                <summary data-i18n-en="Enter or paste a table">表を入力・貼り付け</summary>
+            <div id="paste-data" role="tabpanel" aria-labelledby="table-tab" hidden>
                 <label for="paste-table" data-i18n-en="Include the column names in the first row. Separate columns with tabs or commas.">1行目に列名を入れ、列をタブかカンマで区切ります。Excelの表もそのまま貼り付けられます。</label>
                 <textarea id="paste-table" rows="5" autocomplete="off" spellcheck="false" autocorrect="off" data-i18n-ignore></textarea>
                 <button id="import-table" type="button" class="btn-upload" data-i18n-en="Load this table">このデータを読み込む</button>
-            </details>
+            </div>
             <div id="data-load-error" role="alert" data-i18n-ignore hidden></div>
             <div class="data-ready">
                 <div id="main-file-info" class="file-info" style="display: none;"></div>
@@ -262,12 +268,12 @@
             <div class="feature-grid">
                 <section class="method-list">
                     <h3 data-i18n-en="Tabular data">表のデータ</h3>
-                    <p id="table-demo-tip" class="input-hint" data-i18n-en="No file? Choose an analysis below to try it with a demo dataset.">手元に表がなくても、下の分析を選ぶとデモデータで試せます。</p>
+                    <p id="table-demo-tip" class="input-hint" data-i18n-en="No file? Choose an analysis below to try it with a demo dataset.">表がなくても、分析を選ぶとデモデータで試せます。</p>
                     <button type="button" class="feature-card" data-analysis="regression" data-requires="regression">
                         <span class="method-sketch" data-diagram="regression" aria-hidden="true"></span>
                         <span>
                             <span class="feature-card-title" data-i18n-en="Regression model comparison">回帰モデル比較</span>
-                            <span class="feature-card-description" data-i18n-en="Predict a house price from its size and age.">面積や築年数から住宅の価格を予測する</span>
+                            <span class="feature-card-description" data-i18n-en="Predict a house price from its size and age.">面積や築年数から、住宅はいくらになる？</span>
                             <span class="feature-card-requirement" data-i18n-en="Requires a numeric target and another column." style="display: none;">数値の目的変数と、別の特徴量が必要です</span>
                         </span>
                     </button>
@@ -275,7 +281,7 @@
                         <span class="method-sketch" data-diagram="classification" aria-hidden="true"></span>
                         <span>
                             <span class="feature-card-title" data-i18n-en="Classification model comparison">分類モデル比較</span>
-                            <span class="feature-card-description" data-i18n-en="Predict whether a customer will cancel.">利用状況から解約の有無を予測する</span>
+                            <span class="feature-card-description" data-i18n-en="Predict whether a customer will cancel.">利用状況から、継続か解約かを見分ける</span>
                             <span class="feature-card-requirement" data-i18n-en="Requires a target with 2–20 classes and another column." style="display: none;">2〜20種類の目的変数候補と、別の特徴量が必要です</span>
                         </span>
                     </button>
@@ -298,7 +304,7 @@
                 </section>
                 <section class="method-list">
                     <h3 data-i18n-en="Images, audio and video">画像・音声・動画</h3>
-                    <p class="input-hint" data-i18n-en="Choose a tool and add your media on the next screen. No CSV file is needed.">CSVは不要です。使う機能を選び、次の画面で画像や音声、動画を用意します。</p>
+                    <p class="input-hint" data-i18n-en="Choose a tool and add your media on the next screen. No CSV file is needed.">CSVは不要です。素材は次の画面で用意します。</p>
                     <button type="button" class="feature-card" data-analysis="image_classification" data-requires="none">
                         <span class="method-sketch" data-diagram="image" aria-hidden="true"></span>
                         <span>
@@ -495,19 +501,21 @@
     <!-- Custom JavaScript -->
     <script type="importmap">
         {"imports": {
+            "./js/i18n.js": "./js/i18n.js?v=20261230-design",
             "./js/analysis_intro.js": "./js/analysis_intro.js?v=20261226-lab",
-            "./js/utils.js": "./js/utils.js?v=20261226-lab",
+            "./js/utils.js": "./js/utils.js?v=20261230-design",
             "./js/ai_panel.js": "./js/ai_panel.js?v=20261226",
-            "./js/ai_assistant.js": "./js/ai_assistant.js?v=20261226-analysis",
+            "./js/ai_assistant.js": "./js/ai_assistant.js?v=20261230-design",
+            "./js/ai_assistant.js?v=20261230-depth": "./js/ai_assistant.js?v=20261230-design",
             "./js/analyses/prediction_mode.js": "./js/analyses/prediction_mode.js?v=20261226",
             "./js/analyses/eda.js": "./js/analyses/eda.js?v=20261226-analysis",
             "./js/analyses/audio_classification.js": "./js/analyses/audio_classification.js?v=20261226-audio",
-            "./js/analyses/model_workflow.js": "./js/analyses/model_workflow.js?v=20261227-data",
-            "./js/analyses/regression.js": "./js/analyses/regression.js?v=20261226-lab",
-            "./js/analyses/classification.js": "./js/analyses/classification.js?v=20261226-lab"
+            "./js/analyses/model_workflow.js": "./js/analyses/model_workflow.js?v=20261230-design",
+            "./js/analyses/regression.js": "./js/analyses/regression.js?v=20261230-design",
+            "./js/analyses/classification.js": "./js/analyses/classification.js?v=20261230-design"
         }}
     </script>
-    <script type="module" src="js/main.js?v=20261230-depth"></script>
+    <script type="module" src="js/main.js?v=20261230-design"></script>
 </body>
 
 </html>

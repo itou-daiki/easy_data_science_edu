@@ -1,5 +1,5 @@
 // 実習の固定例だけを使う。アプリの分析条件や学習データには触れない。
-import { examples, resultButton } from './manual_examples.js?v=20261226-lab';
+import { examples, resultButton } from './manual_examples.js?v=20261230-design';
 import { getLanguage, LANGUAGE_CHANGE_EVENT } from './i18n.js';
 
 const t = (ja, en) => (getLanguage() === 'en' ? en : ja);
@@ -106,7 +106,7 @@ function showRoute(id, key) {
             ? t('回帰モデル比較', 'Regression model comparison')
             : t('分類モデル比較', 'Classification model comparison');
         const step = (name, title, alt) =>
-            `<div><b>${title}</b><img src="image/manual/${key}-${name}-${getLanguage()}.png?v=20261226-lab2" alt="${alt}"></div>`;
+            `<div><b>${title}</b><img src="image/manual/${key}-${name}-${getLanguage()}.png?v=20261230-design" alt="${alt}"></div>`;
         node.innerHTML =
             step(
                 'demo',

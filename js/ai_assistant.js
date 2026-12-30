@@ -2,7 +2,7 @@
 // AI interpretation, handoff and optional local Gemini connection
 // ==========================================
 import { getLanguage, LANGUAGE_CHANGE_EVENT, tr } from './i18n.js';
-import { createBeginnerGuide } from './utils.js';
+import { accuracyPercent, createBeginnerGuide, formatNumber } from './utils.js';
 import { isNumericCell } from './data_input.js';
 import { preparePrivateContext, buildMaskedCsv } from './ai_privacy.js?v=20261230-depth';
 import { unsupportedMetrics } from './ai_evidence.js?v=20261230-depth';
@@ -394,6 +394,7 @@ export function renderAIAssistPanel({
         const count = raw.checked ? Math.min(context.preview.length, MAX_PREVIEW_ROWS) : 0;
         const rows = el('ai-row-count');
         rows.hidden = !ready;
+        rows.classList.toggle('includes-samples', count > 0);
         rows.textContent = count ? aiText(
             `原データ（マスク済み）　ChatGPT は先頭${Math.min(count, 5)}行、${hasKey ? 'コピー・Gemini' : 'コピー'}は先頭${count}行`,
             `Masked data　ChatGPT includes the first ${Math.min(count, 5)} rows, ${hasKey ? 'copy and Gemini' : 'copy'} up to ${count} rows.`
@@ -631,7 +632,18 @@ function describeModelEvidence(summary) {
             : aiText('このモデルは交差検証の結果だけを使います。', 'Only CV results are included for this model.'));
     }
     const previous = summary.holdoutStatus.includes('参考値') ? aiText('（参考値）', ' (exploratory)') : '';
-    return cv + '\n' + aiText('最終テスト', 'Final test') + `${previous}  ${metric} = ${value.toFixed(4)}`;
+    const test = aiText('最終テスト', 'Final test') + `${previous}  ${metric} = ${value.toFixed(4)}`;
+    let comparison = '';
+    if (Number.isFinite(summary.baseline?.mae) && Number.isFinite(summary.mae)) {
+        const unit = summary.unit === 'target unit' ? '' : summary.unit ?? '';
+        comparison = aiText('基準 → モデル', 'Baseline → model') +
+            `　MAE ${formatNumber(summary.baseline.mae)} → ${formatNumber(summary.mae)}${unit}`;
+    } else if (Number.isFinite(summary.baseline?.accuracy) && Number.isFinite(summary.accuracy)) {
+        const rate = value => accuracyPercent(Math.round(value * summary.testRows), summary.testRows);
+        comparison = aiText('正解率　基準 → モデル', 'Accuracy　baseline → model') +
+            `　${rate(summary.baseline.accuracy)} → ${rate(summary.accuracy)}`;
+    }
+    return [cv, test, comparison].filter(Boolean).join('\n');
 }
 
 function explanationGuide() {

@@ -2,9 +2,9 @@
 // 回帰モデル比較 (AutoML) Module
 // PyCaret-style: setup → compare_models (CV) → tune_model → predict_model
 // ==========================================
-import { createSelect, createStepIndicator, createBeginnerGuide, formatNumber, renderPlot, renderActualVsPredicted, renderResidualPlot, renderFeatureImportance, createMetricCard, renderPermutationImportance, renderPDP, renderLearningCurve, renderSHAPSummary, renderSHAPBeeswarm, renderSHAPWaterfall, toCSV, downloadCSV, createDownloadButton, makeExportFileName, renderDataPreview, renderSummaryStatistics, downloadJSON, serializeModel, makeModelFileName } from '../utils.js?v=20261230-depth';
-import { MODEL_STEPS as STEPS, featureSelectionFor, trainingMissingSummary, markModelDetail, modelDataOverview, comparisonForAI, comparisonCSV, canTune, summarizeCv, showSetupError, validateFolds, requireSuccessfulModel, comparisonGap, comparisonTable, readRevealHistory, revealHoldout, testStatus, renderHoldoutPanel, activePipeline, predictFeatureNames, setPredictor, collectPredictInputs } from './model_workflow.js?v=20261230-depth';
-import { mountTestCases, targetUnit } from './test_cases.js?v=20261230-depth';
+import { createSelect, createStepIndicator, createBeginnerGuide, formatNumber, renderPlot, renderActualVsPredicted, renderResidualPlot, renderFeatureImportance, createMetricCard, renderPermutationImportance, renderPDP, renderLearningCurve, renderSHAPSummary, renderSHAPBeeswarm, renderSHAPWaterfall, toCSV, downloadCSV, createDownloadButton, makeExportFileName, renderDataPreview, renderSummaryStatistics } from '../utils.js?v=20261230-design';
+import { MODEL_STEPS as STEPS, featureSelectionFor, trainingMissingSummary, prepareDetail, restorePrediction, showFinalized, predictionArea, focusResult, modelDataOverview, comparisonForAI, comparisonCSV, canTune, summarizeCv, showSetupError, validateFolds, requireSuccessfulModel, comparisonGap, comparisonTable, readRevealHistory, revealHoldout, testStatus, renderHoldoutPanel, activePipeline, predictFeatureNames, setPredictor, collectPredictInputs } from './model_workflow.js?v=20261230-design';
+import { mountTestCases, targetUnit } from './test_cases.js?v=20261230-design';
 import { tr } from '../i18n.js';
 import { buildAnalysisContext, renderAIAssistPanel } from '../ai_assistant.js?v=20261230-depth';
 import { buildAnalysisQualityReport, getAnalysisQualityNotes, renderAnalysisQualityPanel } from '../analysis_quality.js?v=20261230-depth';
@@ -72,7 +72,7 @@ export function render(container, data, characteristics) {
             purpose: { ja: '面積から価格、学習時間から点数のように、数値を予測するモデルを比べます。', en: 'Compare models that predict a numeric value, such as price from floor area or score from study time.' },
             lookFor: { ja: 'まず「予測したい数値」を目的変数にします。残りの列は予測の手がかりとなる特徴量です。', en: 'First choose the numeric value to predict as the target. The remaining columns are candidate features used as clues.' },
             nextAction: { ja: '目的変数を選び、特徴量を確認して「モデル比較を開始」を押します。迷う場合はテスト割合30%、5-Foldのままで構いません。', en: 'Choose a target, review the features, then select Start model comparison. If unsure, keep the default 30% test split and 5 folds.' },
-            caution: { ja: '未来のデータは時系列、同じ人や学校の反復データはグループ非重複を選びます。分割方法が違うと性能評価も変わります。', en: 'Use a time split for future observations and a non-overlapping group split for repeated people or schools. Evaluation changes with the split design.' },
+            caution: { ja: '未来のデータは時系列、同じ人や学校の反復データはグループ非重複を選びます。分割方法が違うと性能評価も変わります。', en: 'Use a random split for independent rows, a time split for future observations and separate groups for repeated people or schools. Evaluation changes with the split design.' },
             terms: [
                 { term: { ja: '目的変数', en: 'Target' }, meaning: { ja: 'モデルに予測させたい答えの列です。', en: 'The answer column the model should predict.' } },
                 { term: { ja: '特徴量', en: 'Feature' }, meaning: { ja: '予測の手がかりとしてモデルへ入力する列です。', en: 'A column supplied to the model as a clue for prediction.' } }
@@ -85,16 +85,16 @@ export function render(container, data, characteristics) {
 
         <div id="setup-section" class="model-config">
             <h3 data-i18n-en="Step 1　Choose what to predict">Step 1　予測する項目を選ぶ</h3>
-            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 1.5rem; margin: 1.5rem 0;">
+            <div class="setup-fields">
                 <div>
                     <label for="target-select" style="font-weight: 600; display: block; margin-bottom: 0.5rem;">
-                        目的変数（予測したい数値変数）:
+                        <span data-i18n-en="Target number">目的変数（数値）</span>
                     </label>
                     ${createSelect('target-select', numCols, '目的変数を選択')}
                 </div>
                 <div>
                     <label for="test-size-select" style="font-weight: 600; display: block; margin-bottom: 0.5rem;">
-                        テストデータの割合:
+                        <span data-i18n-en="Test share">テストの割合</span>
                     </label>
                     <select id="test-size-select" class="form-select">
                         <option value="0.2">20%</option>
@@ -103,7 +103,7 @@ export function render(container, data, characteristics) {
                     </select>
                 </div>
                 <div>
-                    <label for="split-strategy-select" style="font-weight: 600; display: block; margin-bottom: 0.5rem;">データ分割方法:</label>
+                    <label for="split-strategy-select" style="font-weight: 600; display: block; margin-bottom: 0.5rem;"><span data-i18n-en="Split method">分割方法</span></label>
                     <select id="split-strategy-select" class="form-select">
                         <option value="random" selected>無作為（独立な行）</option>
                         <option value="group">グループ非重複</option>
@@ -120,7 +120,7 @@ export function render(container, data, characteristics) {
                 </div>
                 <div>
                     <label for="cv-fold-select" style="font-weight: 600; display: block; margin-bottom: 0.5rem;">
-                        交差検証 Fold数:
+                        <span data-i18n-en="CV folds">交差検証の回数</span>
                     </label>
                     <select id="cv-fold-select" class="form-select">
                         <option value="3">3-Fold</option>
@@ -455,9 +455,9 @@ function renderComparisonResults(container, results, yTest, featureNames, select
     const scoreGap = comparisonGap(bestModel, runnerUp);
 
     let html = `
-        <h3 style="margin-top: 1rem;">モデル比較結果</h3>
+        <h3 class="compare-title"><span data-i18n-en="Model comparison">モデル比較結果</span><span data-i18n-ignore>${_escapeHtml(_state.targetCol)}</span></h3>
         <p style="color: var(--text-secondary); margin-bottom: 1rem;">
-            <span data-i18n-en="Models are sorted by mean R² across ${_state.cvFolds} validation folds. Fold SD shows how much the scores vary.">交差検証（${_state.cvFolds}回）で、R²の平均が高い順に並べました。各回の点数のばらつきを「fold間SD」で示します。</span>
+            <span data-i18n-en="Models are sorted by mean R² across ${_state.cvFolds} validation folds. Dots show fold scores, SD their spread.">交差検証（${_state.cvFolds}回）で、R²の平均が高い順に並べました。点は各回の値、SDはばらつきです。</span>
             <span data-test-status>${_escapeHtml(testStatus(_state))}</span>
         </p>
         ${createBeginnerGuide({
@@ -494,6 +494,7 @@ function renderComparisonResults(container, results, yTest, featureNames, select
         btn.addEventListener('click', () => {
             const idx = parseInt(btn.dataset.index);
             showModelDetail(container, results[idx], yTest, featureNames);
+            focusResult(container.querySelector('#evaluation-content'));
         });
     });
 
@@ -509,6 +510,10 @@ function renderComparisonResults(container, results, yTest, featureNames, select
         ?? results.find(r => r.model);
     if (selectedBestModel) {
         showModelDetail(container, selectedBestModel, yTest, featureNames);
+        if (!selected) {
+            container.querySelector('.step-indicator').outerHTML = createStepIndicator(STEPS, 2);
+            focusResult(comparisonDiv);
+        }
     }
 }
 
@@ -575,7 +580,7 @@ function renderRegressionIntervals(result) {
 }
 
 function showModelDetail(container, result, yTest, featureNames) {
-    markModelDetail(container, _state.results, result);
+    prepareDetail(container, _state, result);
     const evalSection = container.querySelector('#evaluate-section');
     evalSection.style.display = 'block';
 
@@ -591,39 +596,48 @@ function showModelDetail(container, result, yTest, featureNames) {
         ${createMetricCard('Test MAE', result.mae, '平均絶対誤差')}
         ${createMetricCard('Test RMSE', result.rmse, '大きな誤差をより重く評価')}
     ` : '';
-    const holdoutPanel = renderHoldoutPanel(_state, result, renderRegressionIntervals, '#b45309');
+    const holdoutPanel = renderHoldoutPanel(_state, result, renderRegressionIntervals, 'var(--dit-blue)');
 
     evalContent.innerHTML = `
-        <h3><i class="fas fa-chart-bar" style="color: #d97706;"></i> ${result.name} の詳細評価</h3>
+        <div class="evaluation-header">
+            <h3 class="evaluation-title"><span data-i18n-en="${isRevealed ? 'Final test' : 'Candidate'}">${isRevealed ? '最終テスト評価' : '候補モデル'}</span> <span>${result.name}</span></h3>
 
-        ${createBeginnerGuide({
-            title: { ja: '回帰性能の読み方', en: 'How to read regression performance' },
-            purpose: { ja: 'このモデルが未知の数値をどの程度正確に予測できるかを、複数の指標で確認します。', en: 'Use several metrics to assess how accurately this model may predict unseen numeric values.' },
-            lookFor: otherTest || (_state.previousReveal && !isRevealed)
-                ? { ja: 'この候補ではCV平均とfold間SDを確認できます。', en: 'Review the CV mean and fold SD for this candidate.' }
-                : isRevealed
-                ? {
-                    ja: `最終テストではR²=${formatNumber(result.r2)}、MAE=${formatNumber(result.mae)}、RMSE=${formatNumber(result.rmse)}です。まずMAEを目的変数の単位で読み、次にRMSEとの差と残差図を見ます。`,
-                    en: `On the final test, R²=${formatNumber(result.r2)}, MAE=${formatNumber(result.mae)}, and RMSE=${formatNumber(result.rmse)}. First read MAE in the target’s unit, then compare RMSE and inspect residuals.`
-                }
-                : {
-                    ja: `まだ最終テストは見ていません。CV R²=${formatNumber(result.cvMean)}とfold間SD=${formatNumber(result.cvStd)}は候補選び用です。`,
-                    en: `The final test is still unseen. CV R²=${formatNumber(result.cvMean)} and fold SD=${formatNumber(result.cvStd)} are for candidate selection.`
-                },
-            nextAction: otherTest || (_state.previousReveal && !isRevealed)
-                ? { ja: '別の候補を評価するには、新しい独立データを用意してください。', en: 'Use new independent data to test a different candidate.' }
-                : isRevealed
-                ? { ja: '評価信頼性チェック、予測値対実測値、残差図を確認し、誤差が用途で許容できるかを決めます。その後にモデル解釈へ進みます。', en: 'Review the reliability panel, actual-versus-predicted plot, and residual plot. Decide whether errors are acceptable for the application, then continue to model interpretation.' }
-                : { ja: 'このモデルを最終候補にするなら「最終テストを開示」を1回だけ押します。まだ調整するなら先にCVで行います。', en: 'If this is the final candidate, reveal the final test once. If more tuning is needed, do it first using CV.' },
-            caution: { ja: 'R²が高くても全予測が正確とは限りません。MAE・RMSE、区間、残差、新しい独立データを合わせて判断します。', en: 'A high R² does not mean every prediction is accurate. Also consider MAE, RMSE, intervals, residuals, and new independent data.' },
-            terms: [
-                { term: { ja: 'MAE', en: 'MAE' }, meaning: { ja: '予測が平均でどれくらい外れたか。目的変数と同じ単位で、小さいほど誤差が小さい指標です。', en: 'The average absolute prediction error, in the target’s unit. Smaller means less error.' } },
-                { term: { ja: 'RMSE', en: 'RMSE' }, meaning: { ja: '大きな外れをMAEより重く数える誤差です。MAEとの差が大きいと、大きな失敗が一部にある可能性があります。', en: 'An error measure that penalizes large misses more than MAE. A large gap from MAE can indicate some especially large errors.' } },
-                { term: { ja: '残差', en: 'Residual' }, meaning: { ja: '実測値から予測値を引いた誤差です。規則的な形が残ると、モデルが捉えていない関係が疑われます。', en: 'The observed value minus the prediction. A pattern in residuals can indicate structure the model missed.' } }
-            ]
-        })}
+            ${createBeginnerGuide({
+                title: { ja: '回帰性能の読み方', en: 'How to read regression performance' },
+                purpose: { ja: 'このモデルが未知の数値をどの程度正確に予測できるかを、複数の指標で確認します。', en: 'Use several metrics to assess how accurately this model may predict unseen numeric values.' },
+                lookFor: otherTest || (_state.previousReveal && !isRevealed)
+                    ? { ja: 'この候補ではCV平均とfold間SDを確認できます。', en: 'Review the CV mean and fold SD for this candidate.' }
+                    : isRevealed
+                    ? {
+                        ja: `最終テストではR²=${formatNumber(result.r2)}、MAE=${formatNumber(result.mae)}、RMSE=${formatNumber(result.rmse)}です。まずMAEを目的変数の単位で読み、次にRMSEとの差と残差図を見ます。`,
+                        en: `On the final test, R²=${formatNumber(result.r2)}, MAE=${formatNumber(result.mae)}, and RMSE=${formatNumber(result.rmse)}. First read MAE in the target’s unit, then compare RMSE and inspect residuals.`
+                    }
+                    : {
+                        ja: `まだ最終テストは見ていません。CV R²=${formatNumber(result.cvMean)}とfold間SD=${formatNumber(result.cvStd)}は候補選び用です。`,
+                        en: `The final test is still unseen. CV R²=${formatNumber(result.cvMean)} and fold SD=${formatNumber(result.cvStd)} are for candidate selection.`
+                    },
+                nextAction: otherTest || (_state.previousReveal && !isRevealed)
+                    ? { ja: '別の候補を評価するには、新しい独立データを用意してください。', en: 'Use new independent data to test a different candidate.' }
+                    : isRevealed
+                    ? { ja: '評価信頼性チェック、予測値対実測値、残差図を確認し、誤差が用途で許容できるかを決めます。その後にモデル解釈へ進みます。', en: 'Review the reliability panel, actual-versus-predicted plot, and residual plot. Decide whether errors are acceptable for the application, then continue to model interpretation.' }
+                    : { ja: 'このモデルを最終候補にするなら「最終テストを開示」を1回だけ押します。まだ調整するなら先にCVで行います。', en: 'If this is the final candidate, reveal the final test once. If more tuning is needed, do it first using CV.' },
+                caution: { ja: 'R²が高くても全予測が正確とは限りません。MAE・RMSE、区間、残差、新しい独立データを合わせて判断します。', en: 'A high R² does not mean every prediction is accurate. Also consider MAE, RMSE, intervals, residuals, and new independent data.' },
+                terms: [
+                    { term: { ja: 'MAE', en: 'MAE' }, meaning: { ja: '予測が平均でどれくらい外れたか。目的変数と同じ単位で、小さいほど誤差が小さい指標です。', en: 'The average absolute prediction error, in the target’s unit. Smaller means less error.' } },
+                    { term: { ja: 'RMSE', en: 'RMSE' }, meaning: { ja: '大きな外れをMAEより重く数える誤差です。MAEとの差が大きいと、大きな失敗が一部にある可能性があります。', en: 'An error measure that penalizes large misses more than MAE. A large gap from MAE can indicate some especially large errors.' } },
+                    { term: { ja: '残差', en: 'Residual' }, meaning: { ja: '実測値から予測値を引いた誤差です。規則的な形が残ると、モデルが捉えていない関係が疑われます。', en: 'The observed value minus the prediction. A pattern in residuals can indicate structure the model missed.' } }
+                ]
+            })}
 
-        ${isRevealed ? '<div class="case-host"></div>' : ''}
+        </div>
+        ${isRevealed ? `<div class="case-host regression-report">
+            <div class="evaluation-plots regression-plots">
+                <div><div id="actual-vs-pred-plot"></div></div>
+                <div><div id="residual-plot"></div></div>
+            </div>
+            <p class="plot-key" data-i18n-en="The dashed lines mark exact predictions. Select a point to find the original row.">破線上は実測と予測が一致します。点を選ぶと元の行に移ります。</p>
+        </div>` : ''}
+
         <div class="metrics-grid" style="margin: 1.5rem 0;">
             ${createMetricCard('CV R²', result.cvMean, `${_state.cvFolds}-Fold 前処理込みCV平均`)}
             ${createMetricCard('fold間SD', result.cvStd, 'foldスコアの標準偏差（信頼区間ではない）')}
@@ -631,16 +645,11 @@ function showModelDetail(container, result, yTest, featureNames) {
         </div>
 
         ${holdoutPanel}
+        ${predictionArea(isRevealed)}
 
         ${isRevealed ? renderRegressionPerformanceDiagnostics(result, yTest) : ''}
 
         ${renderAnalysisQualityPanel(createRegressionQualityReport(result), { title: '評価信頼性チェック', maxItems: 10 })}
-
-        ${isRevealed ? `<p class="feature-hint" data-i18n-en="Select a dot to locate its row. The dashed line marks an exact prediction.">点を選ぶと元の番号の行に移ります。破線上は予測が実測と一致します。</p>
-        <div class="evaluation-plots">
-            <div><div id="actual-vs-pred-plot"></div></div>
-            <div><div id="residual-plot"></div></div>
-        </div>` : ''}
 
         ${result.featureImportance ? '<div id="feature-importance-plot" style="margin-top: 2rem;"></div>' : ''}
 
@@ -747,36 +756,12 @@ function showModelDetail(container, result, yTest, featureNames) {
             <div id="stack-results" style="margin-top: 1rem;"></div>
         </div>
 
-        <!-- Finalize Model Section -->
-        <div class="model-action">
-            <h4><i class="fas fa-check-double"></i> finalize_model - モデル確定</h4>
-            <p>
-                全データ（訓練+テスト）で再学習し、本番用モデルとして確定します。
-            </p>
-            <button id="btn-finalize" class="btn-analysis" style="margin-top: 1rem;" ${isRevealed ? '' : 'disabled title="最終テスト評価後に確定してください"'}>
-                <i class="fas fa-flag-checkered"></i> finalize_model を実行
-            </button>
-            <div id="finalize-results" style="margin-top: 1rem;"></div>
-        </div>
-
-        <!-- Predict Section -->
-        <div class="model-action">
-            <h4><i class="fas fa-calculator"></i> predict_model - 新しいデータで予測</h4>
-            <p>
-                各特徴量の値を入力して予測を実行します。
-            </p>
-            <div id="predict-inputs" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 1rem; margin: 1rem 0;"></div>
-            <button id="btn-predict" class="btn-analysis" style="margin-top: 0.5rem;">
-                <i class="fas fa-play"></i> predict_model を実行
-            </button>
-            <div id="predict-result" style="margin-top: 1rem;"></div>
-        </div>
     `;
-    const select = isRevealed && mountTestCases(evalContent.querySelector('.case-host'), _state, result);
-    setPredictor(container, _state, result.finalized ?? { model: result.model, label: result.name });
+    restorePrediction(container, _state, result);
 
     if (isRevealed) {
-        const context = { numbers: _state.testRowNumbers, unit: targetUnit(_state.targetCol), select };
+        const { select, highlight } = mountTestCases(evalContent.querySelector('.case-host'), _state, result);
+        const context = { numbers: _state.testRowNumbers, unit: targetUnit(_state.targetCol), select, highlight };
         renderActualVsPredicted('actual-vs-pred-plot', yTest, result.yPred, context);
         renderResidualPlot('residual-plot', yTest, result.yPred, context);
     }
@@ -791,6 +776,7 @@ function showModelDetail(container, result, yTest, featureNames) {
             if (_state.holdoutResult || !revealButton.isConnected) return;
             if (!revealHoldout(_state, result, container, evaluateRegressionHoldout)) return;
             showModelDetail(container, result, yTest, featureNames);
+            focusResult(container.querySelector('#evaluation-content'));
         });
     }
 
@@ -870,7 +856,7 @@ function showModelDetail(container, result, yTest, featureNames) {
         })
     });
 
-    evalSection.scrollIntoView({ behavior: 'smooth' });
+
 }
 
 async function runTuneModel(container, result, featureNames) {
@@ -1409,6 +1395,8 @@ async function runFinalizeModel(container, result, featureNames) {
 
         // Store for predict
         result.finalized = {
+            count: XFull.length, task: 'regression',
+            featureNames: fullPrepared.featureNames, encoders: fullPrepared.encoders,
             model: finalModel,
             label: `${result.name} (確定済み)`,
             preprocessor: fullPrepared.preprocessor,
@@ -1416,47 +1404,8 @@ async function runFinalizeModel(container, result, featureNames) {
         };
         setPredictor(container, _state, result.finalized);
 
-        finalizeResults.innerHTML = `
-            <div style="background: white; padding: 1.5rem; border-radius: 8px; margin-top: 1rem;">
-                <h4><i class="fas fa-check-circle" style="color: #10b981;"></i> モデル確定完了</h4>
-                <p style="margin: 1rem 0;">
-                    <strong>${result.name}</strong> を全データ (${XFull.length} サンプル) で再学習しました。
-                </p>
-                <div class="metrics-grid" style="margin: 1rem 0;">
-                    ${createMetricCard('学習サンプル数', XFull.length, '訓練+テストの全データ')}
-                </div>
-                <div style="background: #f0fdf4; padding: 1rem; border-radius: 8px; border-left: 4px solid #10b981;">
-                    <p style="color: #166534;">
-                        <i class="fas fa-info-circle"></i>
-                        これは本番用モデルです。前処理も全データでfitし直しており、predict_model では確定済みモデルと同じ前処理で予測を行います。
-                        この確定モデルは全データを学習に使ったため、独立した性能指標は表示しません。確定前に開示したテスト評価は、訓練データだけでfitした直前モデルの評価です。
-                    </p>
-                </div>
-                ${createDownloadButton('dl-model-json', 'モデルをJSONダウンロード')}
-            </div>
-        `;
-
-        // Model download handler
-        const dlModelBtn = finalizeResults.querySelector('#dl-model-json');
-        if (dlModelBtn) {
-            dlModelBtn.addEventListener('click', () => {
-                const exportData = serializeModel(
-                    { model: finalModel, name: result.name, badge: result.badge },
-                    {
-                        featureNames: fullPrepared.featureNames,
-                        inputFeatureNames: fullPrepared.preprocessor?.inputFeatureNames,
-                        pipelineSpec: fullPrepared.preprocessor?.pipelineSpec,
-                        scaler: fullPrepared.scaler,
-                        encoders: fullPrepared.encoders,
-                        targetCol: _state.targetCol,
-                        fileName: _state.fileName,
-                        taskType: 'regression'
-                    }
-                );
-                downloadJSON(exportData, makeModelFileName(_state.fileName, result.badge, 'regression'));
-            });
-        }
-
+        showFinalized(container, _state, result);
+        finalizeResults.querySelector('#dl-model-json').focus();
     } catch (error) {
         finalizeResults.innerHTML = `<p style="color: #ef4444;"><i class="fas fa-exclamation-triangle"></i> 確定エラー: ${_escapeHtml(error.message)}</p>`;
         console.error('Finalize error:', error);
@@ -1505,12 +1454,12 @@ function runPredictModel(container) {
 
         predictResult.innerHTML = `
             <div class="regression-prediction">
-                <p style="font-size: 0.9rem; color: var(--text-secondary);">予測結果 (${_escapeHtml(modelLabel)})</p>
+                <p style="font-size: 0.9rem; color: var(--text-secondary);"><span data-i18n-en="Prediction">予測結果</span> (<span>${_escapeHtml(modelLabel)}</span>)</p>
                 <p class="estimate">
                     ${formatNumber(prediction[0], 4)}<small data-i18n-ignore>${targetUnit(_state.targetCol)}</small>
                 </p>
                 <p style="font-size: 0.85rem; color: var(--text-secondary);">
-                    目的変数: ${_escapeHtml(_state.targetCol)}
+                    <span data-i18n-en="Target">目的変数</span>　<span data-i18n-ignore>${_escapeHtml(_state.targetCol)}</span>
                 </p>
                 <p style="font-size: 0.82rem; color: #92400e; margin-top: 0.75rem;">
                     この値は点予測です。個別の将来観測に対する予測区間ではありません。

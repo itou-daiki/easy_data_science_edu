@@ -293,10 +293,10 @@ const JA_TO_EN = new Map(Object.entries({
     '使用する特徴量（数値・カテゴリ変数）:': 'Features to use (numeric and categorical):',
     '使用できる特徴量がありません。': 'No usable features are available.',
     'データ分割方法:': 'Data-splitting method:',
-    '無作為（独立な行）': 'Random (independent rows)',
-    '無作為層化（独立な行）': 'Random stratified (independent rows)',
-    'グループ非重複': 'Non-overlapping groups',
-    '時系列（未来をテスト）': 'Time ordered (future test set)',
+    '無作為（独立な行）': 'Random',
+    '無作為層化（独立な行）': 'Stratified random',
+    'グループ非重複': 'Separate groups',
+    '時系列（未来をテスト）': 'Test on future rows',
     '分割列:': 'Split column:',
     'グループ列:': 'Group column:',
     '時刻列:': 'Time column:',
@@ -1481,6 +1481,8 @@ const PATTERN_TRANSLATIONS = [
     [/^(\d+)-Foldです。小規模データでは安定性と計算量のバランスを見て調整してください。$/, (_, folds) => `${folds}-fold cross-validation is used. For small datasets, balance stability against computation.`],
     [/^(\d+)-Fold 交差検証スコア（foldごとに前処理をfit、参考値）でソートしています。テストデータ \((\d+) サンプル\) での評価結果も併記。$/, (_, folds, samples) => `Sorted by reference ${folds}-fold CV scores with preprocessing fitted inside each fold. Test-set results for ${samples} samples are also shown.`],
     [/^(\d+)-Fold 前処理込みCV平均$/, (_, folds) => `Mean ${folds}-fold CV score with fold-specific preprocessing`],
+    [/^(.+) \(確定済み\)$/, (_, model) => `${translateJapanese(model)} (finalized)`],
+    [/^(.+) \(作成済み\)$/, (_, model) => `${translateJapanese(model)} (custom)`],
     [/^(.+) の詳細評価$/, (_, model) => `Detailed evaluation: ${translateJapanese(model)}`],
     [/^PDPの説明対象: (.+)$/, (_, label) => `PDP target class: ${label}`],
     [/^SHAPの説明対象: (.+)$/, (_, label) => `SHAP target class: ${label}`],
@@ -1593,6 +1595,24 @@ export function initializeI18n() {
     }
 
     initialized = true;
+    for (const group of document.querySelectorAll('[data-language-switch], .input-method')) {
+        group.addEventListener('keydown', event => {
+            if (event.altKey || event.ctrlKey || event.metaKey) return;
+            const controls = [...group.querySelectorAll('button')];
+            const index = controls.indexOf(event.target);
+            if (index < 0) return;
+            const last = controls.length - 1;
+            const left = index ? index - 1 : last;
+            const right = index === last ? 0 : index + 1;
+            const keys = { ArrowLeft: left, ArrowRight: right, Home: 0, End: last };
+            if (group.hasAttribute('data-language-switch')) Object.assign(keys, { ArrowUp: left, ArrowDown: right });
+            const next = keys[event.key];
+            if (!Number.isInteger(next)) return;
+            event.preventDefault();
+            controls[next].focus();
+            controls[next].click();
+        });
+    }
     originalTitle = document.title;
 
     document.querySelectorAll('[data-language-option]').forEach(button => {
@@ -1769,7 +1789,8 @@ function updateLanguageControls() {
     document.querySelectorAll('[data-language-option]').forEach(button => {
         const active = button.dataset.languageOption === currentLanguage;
         button.classList.toggle('active', active);
-        button.setAttribute('aria-pressed', String(active));
+        button.setAttribute('aria-checked', String(active));
+        button.tabIndex = active ? 0 : -1;
     });
 
     document.querySelectorAll('[data-language-switch]').forEach(control => {

@@ -189,11 +189,15 @@ test('空の表を選んだときに、分析対象のファイルを誤認さ�
 test('表の貼り付けは確認してから読み込み、失敗時は編集中の表も前のデータも保つ', async t => {
     const p = await openCsv(t, 'x,y\n1,2\n3,4');
     await p.setViewportSize({ width: 320, height: 790 });
-    const toggle = p.locator('#paste-data summary');
+    const toggle = p.locator('[aria-controls="paste-data"]');
     assert.equal(await toggle.count(), 1);
     await toggle.press('Enter');
     const box = p.locator('#paste-table');
     await box.fill('grp\tx\ty\tcode');
+    await p.locator('[aria-controls="main-upload-area"]').press('Space');
+    assert.equal(await box.isVisible(), false);
+    await toggle.press('Enter');
+    assert.equal(await box.inputValue(), 'grp\tx\ty\tcode');
     await p.click('#import-table');
     await p.locator('#data-load-error').waitFor();
     assert.match(await p.innerText('#data-load-error'), /test.csv/);
@@ -210,4 +214,23 @@ test('表の貼り付けは確認してから読み込み、失敗時は編集�
     await p.click('#import-table');
     await box.waitFor({state: 'hidden'});
     assert.deepEqual(await p.locator('#dataframe-container th').allTextContents(), ['#', 'x', 'y']);
+});
+
+test('ファイルと表、表示言語は左右キーで切り替え、下書きを残す', async t => {
+    const p = await openCsv(t, 'x,y\n1,2\n3,4');
+    for (const width of [320,390,1280]) {
+        await p.setViewportSize({ width, height: 844 });
+        await p.locator('#file-tab').press('ArrowRight');
+        assert.equal(await p.getAttribute('#table-tab', 'aria-selected'), 'true');
+        assert.equal(await p.isVisible('#main-upload-area'), false);
+        await p.fill('#paste-table', 'a,b\n1,2');
+        await p.locator('[data-language-option=ja]').press('ArrowRight');
+        assert.equal(await p.getAttribute('[data-language-option=en]', 'aria-checked'), 'true');
+        assert.equal(await p.innerText('#table-tab'), 'Enter table');
+        assert.equal(await p.evaluate(() => document.documentElement.scrollWidth), width);
+        await p.locator('[data-language-option=en]').press('Home');
+        await p.locator('#table-tab').press('ArrowLeft');
+        assert.equal(await p.isVisible('#main-upload-area'), true);
+        assert.equal(await p.inputValue('#paste-table'), 'a,b\n1,2');
+    }
 });

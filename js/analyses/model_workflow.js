@@ -1,4 +1,4 @@
-import { toCSV, createVariableChips, escapeHtml, formatNumber } from '../utils.js';
+import { toCSV, createVariableChips, escapeHtml, formatNumber, createDownloadButton, serializeModel, downloadJSON, makeModelFileName } from '../utils.js';
 import { createRawRowFolds } from '../ml/model_selection.js';
 
 // The detail view offers several optional ways to evaluate a candidate.
@@ -15,7 +15,22 @@ export function comparisonGap(first, second) {
     return gap.toLocaleString('en-US', { maximumSignificantDigits: 3, useGrouping: false });
 }
 
+// Every row shares a scale. R² can be negative, including on all folds.
 export function comparisonTable(results, metric) {
+    const all = results.flatMap(r => r.model ? r.cvScores : []).filter(Number.isFinite);
+    const lo = Math.min(...all), hi = Math.max(...all);
+    const x = value => hi > lo ? 6 + 188 * ((value - lo) / (hi - lo)) : 100;
+    const strip = scores => {
+        const values = scores.filter(Number.isFinite);
+        if (!values.length) return '';
+        const label = values.map(value => formatNumber(value)).join(', ');
+        return `<svg class="fold-strip" viewBox="0 0 200 24" role="img" aria-label="${label}">
+            <title>${label}</title>
+            <path d="M6 12H194" stroke="var(--dit-line)"/>
+            <path d="M${x(Math.min(...values))} 12H${x(Math.max(...values))}" stroke="currentColor" stroke-width="2"/>
+            ${values.map(value => `<circle cx="${x(value)}" cy="12" r="4"/>`).join('')}
+        </svg>`;
+    };
     return `<div class="table-container">
         <table class="table model-comparison-table">
             <thead>
@@ -24,6 +39,10 @@ export function comparisonTable(results, metric) {
                     <th scope="col">モデル</th>
                     <th scope="col" data-i18n-en="Mean CV ${metric}">CV ${metric} 平均</th>
                     <th scope="col">fold間SD</th>
+                    <th scope="col" class="fold-heading">
+                        <span data-i18n-en="Score per fold">各回のスコア</span>
+                        <small>${all.length ? formatNumber(lo) + ' – ' + formatNumber(hi) : ''}</small>
+                    </th>
                     <th scope="col">詳細</th>
                 </tr>
             </thead>
@@ -34,6 +53,7 @@ export function comparisonTable(results, metric) {
                         <td>${escapeHtml(r.name)}${renderModelError(r)}</td>
                         <td><span class="mobile-stat" aria-hidden="true" data-i18n-en="Mean CV ${metric}">CV ${metric} 平均</span><strong>${r.model ? formatNumber(r.cvMean) : '-'}</strong></td>
                         <td><span class="mobile-stat" aria-hidden="true" data-i18n-en="Fold SD">fold間SD</span>${r.model ? formatNumber(r.cvStd) : '-'}</td>
+                        <td class="fold-scores">${r.model ? strip(r.cvScores) : ''}</td>
                         <td>${r.model ? `<button type="button" class="btn-detail" data-index="${i}">詳細</button>` : '-'}</td>
                     </tr>`).join('')}
             </tbody>
@@ -175,6 +195,79 @@ export function activePipeline(state) {
     return state.predictor?.preprocessor ? state.predictor : state;
 }
 
+/** Each detail view owns its draft. Do not transfer it across candidates or data loads. */
+export function prepareDetail(container, state, result) {
+    const form = container.querySelector('#predict-inputs');
+    if (form && state.viewed) {
+        state.viewed.draft = new Map([...form.querySelectorAll('[id^="pred-"]')]
+            .map(input => [input.labels[0].textContent, input.value]));
+    }
+    state.viewed = result;
+    markModelDetail(container, state.results, result);
+}
+
+export function predictionArea(isRevealed) {
+    return `<div class="prediction-area">
+        <section class="model-action finalize-action">
+            <h4 data-i18n-en="Finalize and save">モデルを確定・保存</h4>
+            <p data-i18n-en="After the final test, refit the model and preprocessing on all rows.">最終テストの後、前処理を含めて全データで再学習します。</p>
+            <button id="btn-finalize" class="btn-analysis" ${isRevealed ? '' : 'disabled'}>
+                <i class="fas fa-check" aria-hidden="true"></i><span data-i18n-en="Finalize model">モデルを確定</span>
+            </button>
+            <div id="finalize-results" role="status"></div>
+        </section>
+        <section class="model-action predict-action">
+            <h4 data-i18n-en="Predict a new case">新しいデータで予測</h4>
+            <p id="predict-inputs-title"></p>
+            <div id="predict-inputs"></div>
+            <button id="btn-predict" class="btn-analysis" data-i18n-en="Predict">予測する</button>
+            <div id="predict-result"></div>
+        </section>
+    </div>`;
+}
+
+export function showFinalized(container, state, result) {
+    const saved = result.finalized;
+    const panel = container.querySelector('#finalize-results');
+    panel.innerHTML = `
+        <strong>${escapeHtml(result.name)}</strong>
+        <span data-i18n-en="Refitted on all ${saved.count} rows.">全${saved.count}件で再学習しました。</span>
+        <p data-i18n-en="The test scores refer to the model before refitting. The saved model has no independent test score.">テスト結果は確定前の評価です。確定済みモデルの独立した評価はありません。</p>
+        ${createDownloadButton('dl-model-json', 'モデルをJSONダウンロード')}`;
+    panel.querySelector('#dl-model-json').onclick = () => {
+        const data = serializeModel(
+            { model: saved.model, name: result.name, badge: result.badge },
+            {
+                featureNames: saved.featureNames,
+                inputFeatureNames: saved.preprocessor?.inputFeatureNames,
+                pipelineSpec: saved.preprocessor?.pipelineSpec,
+                scaler: saved.scaler, encoders: saved.encoders,
+                labelEncoder: saved.labelEncoder, classLabels: saved.classLabels,
+                targetCol: state.targetCol, fileName: state.fileName, taskType: saved.task
+            }
+        );
+        downloadJSON(data, makeModelFileName(state.fileName, result.badge, saved.task));
+    };
+}
+
+export function restorePrediction(container, state, result) {
+    setPredictor(container, state, result.finalized ?? { model: result.model, label: result.name });
+    if (result.finalized) showFinalized(container, state, result);
+    if (result.draft) {
+        for (const input of container.querySelectorAll('#predict-inputs [id^="pred-"]')) {
+            input.value = result.draft.get(input.labels[0].textContent) ?? '';
+        }
+    }
+}
+
+// The automatic detail preview must not scroll past the candidate table.
+export function focusResult(section) {
+    const heading = section.querySelector('h3');
+    heading.tabIndex = -1;
+    heading.focus({ preventScroll: true });
+    heading.scrollIntoView({ block: 'start', behavior: 'instant' });
+}
+
 /** Input columns of the active preprocessing pipeline. */
 export function predictFeatureNames(state) {
     return activePipeline(state).preprocessor?.inputFeatureNames ?? state.featureNames;
@@ -204,6 +297,8 @@ export function setPredictor(container, state, predictor) {
     const typed = new Map([...form.querySelectorAll('[id^="pred-"]')]
         .map(input => [input.labels[0]?.textContent, input.value]));
     state.predictor = predictor;
+    const title = container.querySelector('#predict-inputs-title');
+    title.innerHTML = `<span data-i18n-ignore>${escapeHtml(state.targetCol)}</span> · <span>${escapeHtml(predictor.label)}</span>`;
     const specs = activePipeline(state).preprocessor?.featureSpecs;
     const names = predictFeatureNames(state);
     form.innerHTML = names.map((name, i) =>

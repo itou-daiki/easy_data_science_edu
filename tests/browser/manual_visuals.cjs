@@ -102,8 +102,8 @@ test('実習で予測価格の図と結果の強調枠が収まり、縦横の�
                 rect = await view.locator('i').boundingBox();
             assert.ok(rect.x > bounds.x + 4 && rect.x + rect.width < bounds.x + bounds.width - 4);
             const img = await view.locator('img').boundingBox();
-            // Leftmost and rightmost digits of 107.3566, and the center of the missed cases cell.
-            for (const x of id === 'housing' ? [0.178, 0.308] : [0.323]) {
+            // The MAE in the middle column of the linear regression row and the bottom-left matrix cell.
+            for (const x of id === 'housing' ? [0.43, 0.55] : [0.32]) {
                 const pos = img.x + x * img.width;
                 assert.ok(rect.x < pos && pos < rect.x + rect.width);
             }
@@ -116,7 +116,7 @@ test('追加の住宅を予測する６項目と実行ボタンを拡大して�
     const page = await manual(t, 'housing', 320);
     const example = page.locator('#housing details').filter({ hasText: 'もう1軒' });
     await example.locator('summary').click();
-    const shot = example.getByRole('button', { name: /predict_model/ });
+    const shot = example.getByRole('button', { name: /予測する/ });
     await shot.click();
     const dialog = page.getByRole('dialog');
     await dialog.locator('img').evaluate((el) => el.decode());

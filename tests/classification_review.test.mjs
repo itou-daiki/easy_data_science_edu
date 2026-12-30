@@ -77,7 +77,7 @@ test('少数クラス2件のスタッキングは検証にテストを流用せ�
 });
 
 test('正解率は全件を分母にし、少数の誤りを100%に丸めない', async () => {
-    const { accuracyPercent } = await import('../js/analyses/test_cases.js');
+    const { accuracyPercent } = await import('../js/utils.js');
     assert.equal(accuracyPercent(53,60),'88.3%');
     assert.equal(accuracyPercent(54,60),'90%');
     assert.equal(accuracyPercent(95,100),'95%');

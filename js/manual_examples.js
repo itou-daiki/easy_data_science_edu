@@ -426,7 +426,7 @@ export function examples(t, lang) {
             [t('実習で予測', 'Predict now'), t('保存する', 'Save'), t('読み直す', 'Reload')],
             (i) =>
                 [
-                    flow(['82 m² ＋ …', 'predict_model', '3410.3208' + unit]) +
+                    flow(['82 m² ＋ …', t('予測する', 'Predict'), '3410.3208' + unit]) +
                         note(
                             t(
                                 '住宅の実習では確定を飛ばす。６項目の入力例は実習１の最後にある。',
@@ -436,7 +436,7 @@ export function examples(t, lang) {
                         link('housing', t('実習１へ', 'Practice 1')),
                     flow([
                         t('最終テストを開示', 'Reveal test'),
-                        'finalize_model',
+                        t('モデルを確定', 'Finalize model'),
                         iconText('prediction-mode', t('JSONを保存', 'Save JSON')),
                     ]) +
                         note(
@@ -486,11 +486,11 @@ export function examples(t, lang) {
                     i
                         ? row(t('実際１・予測０', 'Actual 1 · Predicted 0'), t('見逃し13人', '13 missed')) +
                               t(
-                                  '「評価信頼性チェック」の次の図。行が実際、列が予測。',
-                                  'Find the chart after the evaluation reliability check. Rows are actual classes. Columns are predictions.'
+                                  '件数表に続く混同行列の行が実際、列が予測。',
+                                  'Find the matrix next to or below the counts. Rows are actual classes. Columns are predictions.'
                               )
-                        : row(t('MAEの行・推定値の列', 'MAE row · Estimate column'), '107.3566' + unit) +
-                              t('前後のR²やRMSEと区別しよう。', 'Look between R² and RMSE.')
+                        : row(t('線形回帰の行・MAEの列', 'Linear regression row · MAE column'), '107.3566' + unit) +
+                              t('すぐ上の基準の値と比べよう。', 'Compare with the baseline just above.')
                 ),
             t('評価するときの注意点', 'Checks before interpreting results'),
         ],
@@ -502,15 +502,15 @@ export function resultButton(t, lang, classification, hint = false) {
     const alt = classification
         ? t('混同行列の左下、実際１・予測０', 'Bottom left, actual 1 and predicted 0')
         : t('MAEの推定値', 'MAE estimate');
-    const bounds = classification
-        ? 'left:19%;top:54%;width:24%;height:15%'
-        : 'left:16%;top:53%;width:16%;height:17%';
+    const { width, height, bounds } = classification
+        ? (lang === 'en' ? { width: 771, height: 476, bounds: 'left:12.51%;top:55.11%;width:40.02%;height:27.34%' } : { width: 771, height: 476, bounds: 'left:12.51%;top:55.32%;width:40.02%;height:27.34%' })
+        : (lang === 'en' ? { width: 887, height: 195, bounds: 'left:32.82%;top:61.53%;width:30.7%;height:38.29%' } : { width: 887, height: 191, bounds: 'left:32.82%;top:61.59%;width:30.7%;height:38.09%' });
     const caption = hint
         ? classification
             ? t('混同行列の場所を画面で確認', 'Find the cell on the result screen')
             : t('MAEの場所を画面で確認', 'Find MAE on the result screen')
         : t('画面を拡大', 'Enlarge screenshot');
     return `<button class="${hint ? 'result-hint' : 'result-shot'}" type="button" aria-haspopup="dialog">
-        <span class="shot-frame"><img width="${classification ? 764 : 1358}" height="${classification ? 920 : 372}" src="image/manual/${classification ? 'c' : 'r'}-result-${lang}.png?v=20261226-ui" alt="${alt}"><i style="${bounds}"></i></span>
+        <span class="shot-frame"><img width="${width}" height="${height}" src="image/manual/${classification ? 'c' : 'r'}-result-${lang}.png?v=20261230-design" alt="${alt}"><i style="${bounds}"></i></span>
         <span class="shot-caption">${caption}</span></button>`;
 }

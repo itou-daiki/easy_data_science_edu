@@ -12,7 +12,8 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"
         integrity="sha384-iw3OoTErCYJJB9mCa8LNS2hbsQ7M3C0EpIsO/H5+EGAkPGc6rk+V8i04oW/K5xq0" crossorigin="anonymous">
     <link href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&amp;display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="css/easy-suite.css?v=20261225-classroom">
+    <link rel="stylesheet" href="css/dit-foundation.css">
+    <link rel="stylesheet" href="css/easy-suite.css?v=20261230-design">
     <link rel="stylesheet" href="css/manual-guide.css?v=20261226-visual">
     <link rel="stylesheet" href="css/manual-figures.css?v=20261226-ml1">
     <script src="js/manual_guide.js?v=20261226-ml1" defer></script>
@@ -28,12 +29,12 @@
             <i class="fas fa-arrow-up-right-from-square" aria-hidden="true"></i>
             <span data-i18n-en="Open app in a new tab">アプリを別タブで開く</span>
         </a>
-        <div class="language-switch" role="group"
+        <div class="language-switch" role="radiogroup"
             data-language-switch data-i18n-ignore aria-label="表示言語">
-            <button type="button" class="language-option active" data-language-option="ja"
-                aria-pressed="true">JP</button>
-            <button type="button" class="language-option" data-language-option="en"
-                aria-pressed="false">EN</button>
+            <button type="button" class="language-option active" data-language-option="ja" lang="ja" role="radio" aria-label="日本語"
+                aria-checked="true">JP</button>
+            <button type="button" class="language-option" data-language-option="en" lang="en" role="radio"
+                aria-checked="false" tabindex="-1">English</button>
         </div>
     </header>
     <div class="guide-layout">
@@ -118,11 +119,11 @@
                     </div>
                     <div>
                         <button class="lab-shot" lang="ja" type="button" data-i18n-ignore aria-haspopup="dialog">
-                            <span class="shot-frame"><img src="image/manual/r-target-ja.png?v=20261226-lab" alt="目的変数に「価格（万円）」を選ぶ" width="1176" height="564"><i style="left:2.48%;top:36.18%;width:45.48%;height:15.60%" aria-hidden="true"></i></span>
+                            <span class="shot-frame"><img src="image/manual/r-target-ja.png?v=20261230-design" alt="目的変数に「価格（万円）」を選ぶ" width="1722" height="396"><i style="left:0.26%;top:32.52%;width:24.22%;height:18.94%" aria-hidden="true"></i></span>
                             <span class="shot-caption">画面を拡大</span>
                         </button>
                         <button class="lab-shot" lang="en" type="button" data-i18n-ignore aria-haspopup="dialog">
-                            <span class="shot-frame"><img src="image/manual/r-target-en.png?v=20261226-lab" alt="Select price as the target" width="1176" height="616"><i style="left:2.48%;top:41.44%;width:45.48%;height:14.29%" aria-hidden="true"></i></span>
+                            <span class="shot-frame"><img src="image/manual/r-target-en.png?v=20261230-design" alt="Select price as the target" width="1722" height="396"><i style="left:0.26%;top:32.52%;width:24.22%;height:18.94%" aria-hidden="true"></i></span>
                             <span class="shot-caption">Enlarge screenshot</span>
                         </button>
                     </div>
@@ -133,18 +134,18 @@
                     <p><span data-i18n-en="CV R² closer to 1 means a better fit. Linear regression at 0.9858 and Lasso at 0.9857 are nearly tied.">CV R² は1に近いほど当てはまりがよい。線形回帰の0.9858とLasso回帰の0.9857はほぼ同じ。</span></p>
                 </details>
                 <h3><b>3</b><span data-i18n-en="Compare models → Check for linear regression">「モデル比較を開始」→ 線形回帰か確認</span></h3>
-                <p><span data-i18n-en="The top model opens automatically. Wrong model? Scroll up to the table and select Details at the far right of the linear regression row.">最初は1位のモデルの詳細が自動で開く。別のモデルが開いていたら、上の比較表で線形回帰の行の右端にある「詳細」を押す。</span></p>
+                <p><span data-i18n-en="The top row is selected automatically. Choose Details at the far right of the linear regression row.">1位が自動で選ばれます。比較表で線形回帰の行の右端にある「詳細」を押します。</span></p>
                     <div>
                         <button class="lab-shot" lang="ja" type="button" data-i18n-ignore aria-haspopup="dialog">
-                            <span class="shot-frame"><img src="image/manual/r-models-ja.png?v=20261226-lab" alt="別のモデルが開いたときは線形回帰の「詳細」へ" width="1672" height="326"><i style="left:84.82%;top:33.50%;width:7.13%;height:23.31%" aria-hidden="true"></i></span>
+                            <span class="shot-frame"><img src="image/manual/r-models-ja.png?v=20261230-design" alt="別のモデルが開いたときは線形回帰の「詳細」へ" width="1722" height="278"><i style="left:87.93%;top:35.52%;width:5.71%;height:27.03%" aria-hidden="true"></i></span>
                             <span class="shot-caption">画面を拡大</span>
                         </button>
                         <button class="lab-shot" lang="en" type="button" data-i18n-ignore aria-haspopup="dialog">
-                            <span class="shot-frame"><img src="image/manual/r-models-en.png?v=20261226-lab" alt="If another model opened, select Details for linear regression" width="1672" height="326"><i style="left:84.69%;top:33.20%;width:10.50%;height:23.31%" aria-hidden="true"></i></span>
+                            <span class="shot-frame"><img src="image/manual/r-models-en.png?v=20261230-design" alt="If another model opened, select Details for linear regression" width="1722" height="278"><i style="left:87.83%;top:35.71%;width:8.17%;height:27.03%" aria-hidden="true"></i></span>
                             <span class="shot-caption">Enlarge screenshot</span>
                         </button>
                     </div>
-                <p class="test-instruction"><span data-i18n-en="Scroll down and click “Reveal the final test set for this model” once. Read TEST MAE for 45 homes, between TEST R² and TEST RMSE.">下の「このモデルで最終テストを開示」を1回押す。45件の「TEST MAE」を読む。「TEST R²」と「TEST RMSE」の間にある。</span></p>
+                <p class="test-instruction"><span data-i18n-en="Select “Reveal the final test set for this model” once. In the table for 45 homes, compare the MAE column for the baseline and linear regression.">「このモデルで最終テストを開示」を1回押します。45件の比較表で、MAEの列を上から下に読み、基準と線形回帰を比べます。</span></p>
                 <div class="lab-pair">
                     <div>
                         <h3><b>4</b><span data-i18n-en="Read the size of the error">予測と実際の差を読む</span></h3>
@@ -163,7 +164,7 @@
                 </details>
                 <details>
                     <summary><span data-i18n-en="Try one more home of 82 m², built 20 years ago">もう1軒を予測する　82㎡、築20年なら？</span></summary>
-                    <p><span data-i18n-en="Find the blue predict_model form at the bottom. Skip Finalize model. Match each value to its field name.">一番下までスクロールし、「predict_model」の青い入力欄を探す。すぐ上の「finalize_model」は飛ばし、項目名を見て半角数字を入力。</span></p>
+                    <p><span data-i18n-en="Use Predict a new case. Skip Finalize model for this example. Enter the six values below.">「新しいデータで予測」の6項目に下の値を入力します。この例では「モデルを確定」は押しません。</span></p>
                     <div class="prediction-guide">
                         <dl>
                             <dt><span data-i18n-en="Area (m²)">面積（㎡）</span></dt><dd>82</dd>
@@ -175,16 +176,16 @@
                         </dl>
                         <div>
                             <button class="lab-shot" lang="ja" type="button" data-i18n-ignore aria-haspopup="dialog">
-                                <span class="shot-frame"><img src="image/manual/r-input-ja.png?v=20261226-ui" alt="６項目を確かめて「predict_model を実行」を押す" width="1374" height="492"><i style="left:29.40%;top:80.23%;width:41.35%;height:15.45%" aria-hidden="true"></i></span>
+                                <span class="shot-frame"><img src="image/manual/r-input-ja.png?v=20261230-design" alt="6項目を確かめて「予測する」を押す" width="1131" height="498"><i style="left:0.48%;top:79.54%;width:34.75%;height:15.66%" aria-hidden="true"></i></span>
                                 <span class="shot-caption">入力例を拡大</span>
                             </button>
                             <button class="lab-shot" lang="en" type="button" data-i18n-ignore aria-haspopup="dialog">
-                                <span class="shot-frame"><img src="image/manual/r-input-en.png?v=20261226-ui" alt="Check the six values and select Run predict_model" width="1374" height="492"><i style="left:29.40%;top:79.88%;width:41.35%;height:15.45%" aria-hidden="true"></i></span>
+                                <span class="shot-frame"><img src="image/manual/r-input-en.png?v=20261230-design" alt="Check the six values and select Predict" width="1131" height="498"><i style="left:0.48%;top:79.51%;width:34.75%;height:15.66%" aria-hidden="true"></i></span>
                                 <span class="shot-caption">Enlarge the input example</span>
                             </button>
                         </div>
                     </div>
-                    <p><span data-i18n-en="Run predict_model → 3410.3208 (about ¥34.1 million). Near 3417? Check all six values. If you selected Finalize, restart Practice 1.">「predict_model を実行」→ 予測は3410.3208万円。約3,417万円なら入力値を確認。「モデル確定」を押したら実習1の最初から。</span></p>
+                    <p><span data-i18n-en="Select Predict → 3410.3208 (about ¥34.1 million). Near 3417? Check all six values. If you selected Finalize, restart Practice 1.">「予測する」→ 予測は3410.3208万円。約3,417万円なら入力値を確認。「モデルを確定」を押したら実習1の最初から。</span></p>
                 </details>
                 <p><a href="#churn"><span data-i18n-en="Next · How many cancellations can we detect?">実習2へ　解約した人を何人見つけられる？</span></a></p>
             </section>
@@ -217,28 +218,28 @@
                     </div>
                     <div>
                         <button class="lab-shot" lang="ja" type="button" data-i18n-ignore aria-haspopup="dialog">
-                            <span class="shot-frame"><img src="image/manual/c-target-ja.png?v=20261226-lab" alt="解約と陽性クラス1を選ぶ" width="1176" height="844"><i style="left:2.48%;top:24.18%;width:45.48%;height:10.43%" aria-hidden="true"></i><i style="left:52.04%;top:24.18%;width:45.48%;height:10.43%" aria-hidden="true"></i></span>
+                            <span class="shot-frame"><img src="image/manual/c-target-ja.png?v=20261230-design" alt="解約と陽性クラス1を選ぶ" width="1722" height="498"><i style="left:0.26%;top:25.86%;width:19.2%;height:15.06%" aria-hidden="true"></i><i style="left:20.33%;top:25.86%;width:19.2%;height:15.06%" aria-hidden="true"></i></span>
                             <span class="shot-caption">画面を拡大</span>
                         </button>
                         <button class="lab-shot" lang="en" type="button" data-i18n-ignore aria-haspopup="dialog">
-                            <span class="shot-frame"><img src="image/manual/c-target-en.png?v=20261226-lab" alt="Select cancellation and positive class 1" width="1176" height="894"><i style="left:2.48%;top:28.55%;width:45.48%;height:9.84%" aria-hidden="true"></i><i style="left:52.04%;top:22.83%;width:45.48%;height:9.84%" aria-hidden="true"></i></span>
+                            <span class="shot-frame"><img src="image/manual/c-target-en.png?v=20261230-design" alt="Select cancellation and positive class 1" width="1722" height="534"><i style="left:0.26%;top:24.12%;width:19.2%;height:14.04%" aria-hidden="true"></i><i style="left:20.33%;top:30.88%;width:19.2%;height:14.04%" aria-hidden="true"></i></span>
                             <span class="shot-caption">Enlarge screenshot</span>
                         </button>
                     </div>
                 </div>
                 <h3><b>2</b><span data-i18n-en="Compare models → Check for K-nearest neighbors">「モデル比較を開始」→ K近傍法か確認</span></h3>
-                <p><span data-i18n-en="The top model opens automatically. Wrong model? Scroll up to the table and select Details at the far right of the K-nearest neighbors row.">最初は1位のモデルの詳細が自動で開く。別のモデルが開いていたら、上の比較表でK近傍法の行の右端にある「詳細」を押す。</span></p>
+                <p><span data-i18n-en="The top row is selected automatically. Choose Details at the far right of the K-nearest neighbors row.">1位が自動で選ばれます。比較表でK近傍法の行の右端にある「詳細」を押します。</span></p>
                     <div>
                         <button class="lab-shot" lang="ja" type="button" data-i18n-ignore aria-haspopup="dialog">
-                            <span class="shot-frame"><img src="image/manual/c-models-ja.png?v=20261226-lab" alt="別のモデルが開いたときはK近傍法の「詳細」へ" width="1672" height="326"><i style="left:86.64%;top:33.50%;width:7.13%;height:23.31%" aria-hidden="true"></i></span>
+                            <span class="shot-frame"><img src="image/manual/c-models-ja.png?v=20261230-design" alt="別のモデルが開いたときはK近傍法の「詳細」へ" width="1722" height="278"><i style="left:89.28%;top:35.52%;width:5.71%;height:27.03%" aria-hidden="true"></i></span>
                             <span class="shot-caption">画面を拡大</span>
                         </button>
                         <button class="lab-shot" lang="en" type="button" data-i18n-ignore aria-haspopup="dialog">
-                            <span class="shot-frame"><img src="image/manual/c-models-en.png?v=20261226-lab" alt="If another model opened, select Details for K-nearest neighbors" width="1672" height="326"><i style="left:86.11%;top:33.20%;width:10.50%;height:23.31%" aria-hidden="true"></i></span>
+                            <span class="shot-frame"><img src="image/manual/c-models-en.png?v=20261230-design" alt="If another model opened, select Details for K-nearest neighbors" width="1722" height="278"><i style="left:88.89%;top:35.71%;width:8.17%;height:27.03%" aria-hidden="true"></i></span>
                             <span class="shot-caption">Enlarge screenshot</span>
                         </button>
                     </div>
-                <p class="test-instruction"><span data-i18n-en="After comparing on 140 people, scroll down and click “Reveal the final test set for this model” once. After the evaluation reliability check, look for the Confusion matrix for 60 people. It is to the left of the ROC curve or above it on narrow screens.">140人で比較後、下の「このモデルで最終テストを開示」を1回押す。「評価信頼性チェック」を過ぎたら、60人の「混同行列」を探そう。ROC曲線の左側、狭い画面ではその上にある。</span></p>
+                <p class="test-instruction"><span data-i18n-en="After comparing on 140 people, select “Reveal the final test set for this model” once. The confusion matrix for 60 people is beside the counts or below them on a small screen.">140人で比較後、「このモデルで最終テストを開示」を1回押します。60人の「混同行列」は件数表の右、狭い画面では下にあります。</span></p>
                 <div class="lab-pair">
                     <div>
                         <h3><b>3</b><span data-i18n-en="Read the actual cancellations row">実際に解約した人の行を読む</span></h3>
@@ -325,7 +326,7 @@
             <section id="basic-flow" class="manual-section">
                 <h2><i class="fas fa-route"></i> 3. 基本操作</h2>
                 <ol>
-                    <li data-i18n-en="Choose a file or demo, or open Enter or paste a table. Include column names and use tabs or commas between columns. Select Load this table.">ファイルかデモを選びます。「表を入力・貼り付け」では、列名を含む表をタブかカンマで区切り、「このデータを読み込む」を押します。</li>
+                    <li data-i18n-en="Choose a file or demo, or select Enter table. Include column names and use tabs or commas between columns. Select Load this table.">ファイルかデモを選びます。「表を入力」では、列名を含む表をタブかカンマで区切り、「このデータを読み込む」を押します。</li>
                     <li>データプレビューと要約統計量を確認する</li>
                     <li>必要に応じて EDA で分布、相関、欠損値を確認する</li>
                     <li>目的変数の種類に合わせて「回帰」または「分類」を選ぶ</li>
@@ -335,7 +336,7 @@
                     <li>選んだモデルについて未使用テストデータを一度だけ開示する</li>
                     <li>評価指標、区間、グラフ、解釈結果を見る</li>
                     <li data-i18n-en="Blend, stack or finalize if needed. Regression and classification ensembles are compared using the last validation fold in the training data.">必要に応じてブレンド、スタッキング、ファイナライズを行う。回帰・分類の組み合わせは訓練データ内の最後の検証回で比べる</li>
-                    <li>predict_model または予測モードで新しいデータを予測する</li>
+                    <li data-i18n-en="Use Predict a new case or open a saved model.">「新しいデータで予測」を使うか、保存したモデルを開く</li>
                 </ol>
                 <h3 data-i18n-en="When you feel lost, answer these three questions">迷ったときは、この3問に答える</h3>
                 <div class="manual-alert">
@@ -643,9 +644,10 @@
         </main>
     </div>
 
+    <script type="importmap">{"imports":{"./js/i18n.js":"./js/i18n.js?v=20261230-design"}}</script>
     <script type="module">
         import { initializeI18n } from './js/i18n.js';
-        import { initializeFigures } from './js/manual_figures.js?v=20261226-lab2';
+        import { initializeFigures } from './js/manual_figures.js?v=20261230-design';
         initializeI18n();
         initializeFigures();
     </script>
