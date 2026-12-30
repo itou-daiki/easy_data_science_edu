@@ -491,23 +491,55 @@ export function createProgressBar(progress, label = '') {
     </div>`;
 }
 
-/**
- * Renders a Plotly chart safely.
- * @param {string} containerId
- * @param {Object[]} data
- * @param {Object} layout
- * @param {Object} config
- */
+// Plotly needs literal colours for both the live chart and its image export.
+function plotColors() {
+    const styles = typeof document === 'undefined' ? null : getComputedStyle(document.documentElement);
+    const color = (name, fallback) => styles?.getPropertyValue('--dit-' + name).trim() || fallback;
+    return {
+        ink: color('ink', '#142944'), muted: color('muted', '#496079'),
+        blue: color('blue', '#075bb8'), accent: color('accent', '#ae4309'),
+        paper: color('paper', '#fff'), ground: color('ground', '#f5f8fc'),
+        line: color('line', '#cbd9e8'), border: color('border', '#778fa8')
+    };
+}
+
+export function plotLayout(layout) {
+    const c = plotColors();
+    const axis = { gridcolor: c.line, zerolinecolor: c.border };
+    return {
+        ...layout, paper_bgcolor: c.paper, plot_bgcolor: c.ground,
+        font: { family: 'BIZ UDPGothic, sans-serif', size: 13, ...layout.font, color: c.ink },
+        modebar: { bgcolor: 'transparent', color: c.muted, activecolor: c.blue },
+        xaxis: { ...axis, ...layout.xaxis }, yaxis: { ...axis, ...layout.yaxis }
+    };
+}
+
+// Change only presentation. Keep zoom, selection, data order and the evaluated model.
+const pointStyles = new WeakMap();
+if (typeof window !== 'undefined') {
+    window.addEventListener('dit-theme-change', () => {
+        const c = plotColors();
+        document.querySelectorAll('.js-plotly-plot').forEach(el => {
+            if (!el.layout || !el.data) return;
+            const layout = {
+                paper_bgcolor: c.paper, plot_bgcolor: c.ground, 'font.color': c.ink,
+                'modebar.color': c.muted, 'modebar.activecolor': c.blue,
+                'xaxis.gridcolor': c.line, 'yaxis.gridcolor': c.line,
+                'xaxis.zerolinecolor': c.border, 'yaxis.zerolinecolor': c.border
+            };
+            const style = pointStyles.get(el);
+            if (style) Plotly.update(el, style(c), layout, [0, 1]);
+            else Plotly.relayout(el, layout);
+        });
+    });
+}
+
 export function renderPlot(containerId, data, layout = {}, config = {}) {
-    const defaultLayout = {
-        font: { family: 'BIZ UDPGothic, sans-serif', size: 13 },
-        modebar: { bgcolor: 'rgba(255,255,255,0)', color: '#62788e', activecolor: '#075bb8' },
-        paper_bgcolor: 'rgba(0,0,0,0)',
-        plot_bgcolor: 'rgba(0,0,0,0)',
+    const defaultLayout = plotLayout({
         ...layout,
         // Reserve the top row for the Plotly toolbar, even in a narrow column.
         margin: { t: layout.title ? 96 : 40, r: 20, b: 55, l: 60, ...layout.margin }
-    };
+    });
     const defaultConfig = {
         responsive: true,
         displayModeBar: true,
@@ -559,7 +591,7 @@ export function renderConfusionMatrix(containerId, matrix, labels) {
         hoverongaps: false
     }];
     const layout = {
-        title: { text: tr('混同行列'), font: { size: 17, color: '#142944' }, y: .87, yanchor: 'top' },
+        title: { text: tr('混同行列'), font: { size: 17 }, y: .87, yanchor: 'top' },
         xaxis: { title: { text: tr('予測値'), standoff: 6 }, type: 'category', automargin: true },
         yaxis: { title: { text: tr('実測値'), standoff: 6 }, type: 'category', autorange: 'reversed', automargin: true },
         autosize: true, margin: { t: 82, b: 50, l: 56 },
@@ -610,29 +642,38 @@ function regressionScatter(containerId, x, y, title, xName, yName, line, { unit 
     const suffix = unit ? ' (' + unit + ')' : '';
     const hover = () => (numbers ? tr('番号') + ' %{customdata}<br>' : '') +
         tr(xName) + ' %{x:.6~g}' + unit + '<br>' + tr(yName) + ' %{y:.6~g}' + unit + '<extra></extra>';
+    const c = plotColors();
+    const pointColors = palette => x.map((_, i) => i === highlight ? palette.accent : palette.blue);
     const points = {
         x, y, customdata: numbers, hovertemplate: hover(),
         mode: 'markers', type: 'scatter',
         marker: {
-            color: x.map((_, i) => i === highlight ? '#ae4309' : '#075bb8'),
+            color: pointColors(c),
             size: x.map((_, i) => i === highlight ? 14 : 10),
             symbol: x.map((_, i) => i === highlight ? 'diamond' : 'circle'),
-            opacity: .88, line: { color: 'white', width: 1 }
+            opacity: .88, line: { color: c.paper, width: 1 }
         }
     };
     const reference = {
         ...line, mode: 'lines', type: 'scatter', hoverinfo: 'skip',
-        line: { color: '#496079', dash: 'dash', width: 1.6 }
+        line: { color: c.muted, dash: 'dash', width: 1.6 }
     };
     renderPlot(containerId, [points, reference], {
-        title: { text: tr(title), font: { size: 17, color: '#142944' }, y: .89, yanchor: 'top' },
-        height: 350, margin: { t: 78, b: 55 }, plot_bgcolor: '#f5f8fc',
+        title: { text: tr(title), font: { size: 17 }, y: .89, yanchor: 'top' },
+        height: 350, margin: { t: 78, b: 55 },
         showlegend: false,
         xaxis: { title: { text: tr(xName) + suffix, standoff: 8 }, automargin: true, nticks: 4 },
         yaxis: { title: { text: tr(yName) + suffix, standoff: 8 }, automargin: true }
     });
     updatePlotLabels(containerId, () => [tr(title), tr(xName) + suffix, tr(yName) + suffix], hover);
-    if (select) document.getElementById(containerId).on('plotly_click', e => {
+    if (typeof document === 'undefined') return;
+    const plot = document.getElementById(containerId);
+    pointStyles.set(plot, palette => ({
+        'marker.color': [pointColors(palette), undefined],
+        'marker.line.color': [palette.paper, undefined],
+        'line.color': [undefined, palette.muted]
+    }));
+    if (select) plot.on('plotly_click', e => {
         const point = e.points?.find(p => p.curveNumber === 0);
         if (point) select(point.pointNumber);
     });

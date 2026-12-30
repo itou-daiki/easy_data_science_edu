@@ -3,7 +3,7 @@
 // PyCaret-style: setup → compare_models (CV) → tune_model → predict_model
 // ==========================================
 import { createSelect, createStepIndicator, createBeginnerGuide, escapeHtml, formatNumber, renderClassificationCurve, renderConfusionMatrix, renderROCCurve, renderFeatureImportance, createMetricCard, renderPermutationImportance, renderPDP, renderLearningCurve, renderSHAPSummary, renderSHAPBeeswarm, renderSHAPWaterfall, toCSV, downloadCSV, createDownloadButton, makeExportFileName, renderDataPreview, renderSummaryStatistics } from '../utils.js';
-import { MODEL_STEPS as STEPS, featureSelectionFor, trainingMissingSummary, prepareDetail, restorePrediction, showFinalized, predictionArea, focusResult, modelDataOverview, comparisonForAI, comparisonCSV, canTune, summarizeCv, showSetupError, validateFolds, requireSuccessfulModel, comparisonGap, comparisonTable, readRevealHistory, revealHoldout, testStatus, renderHoldoutPanel, activePipeline, predictFeatureNames, setPredictor } from './model_workflow.js?v=20261230-forms';
+import { MODEL_STEPS as STEPS, featureSelectionFor, trainingMissingSummary, prepareDetail, restorePrediction, showFinalized, predictionArea, focusResult, modelDataOverview, comparisonForAI, comparisonCSV, canTune, summarizeCv, showSetupError, validateFolds, requireSuccessfulModel, comparisonGap, comparisonTable, readRevealHistory, revealHoldout, testStatus, renderHoldoutPanel, activePipeline, predictFeatureNames, setPredictor } from './model_workflow.js';
 import { readPredictionInputs, revealPrediction } from './prediction_inputs.js';
 import { mountTestCases } from './test_cases.js?v=20261230-design';
 import { tr } from '../i18n.js';
@@ -113,7 +113,7 @@ export function render(container, data, characteristics) {
     });
 
     container.innerHTML = `
-        <h2><i class="fas fa-robot" style="color: #0891b2;"></i> 分類モデル比較 (AutoML)</h2>
+        <h2><i class="fas fa-robot" style="color: var(--ds-teal);"></i> 分類モデル比較 (AutoML)</h2>
         <p data-i18n-en="Choose the category to predict, such as whether a customer will leave. Compare how the models classify it.">解約の有無など、予測したいグループを「目的変数」に選び、モデルごとに分類の結果を比べます。</p>
 
         ${createBeginnerGuide({
@@ -279,7 +279,7 @@ export function render(container, data, characteristics) {
         const splitColumn = strategy === 'random' ? null : splitColumnSelect.value;
         const features = allCols.filter(c => c !== target && c !== splitColumn);
         if (features.length === 0) {
-            featureChips.innerHTML = '<p style="color: #ef4444;">使用できる特徴量がありません。</p>';
+            featureChips.innerHTML = '<p style="color: var(--ds-danger);">使用できる特徴量がありません。</p>';
             featureSelection.style.display = 'block';
             btnCompare.disabled = true;
             nextStepStatus.dataset.i18nEn = 'At least one feature besides the target is required.';
@@ -344,7 +344,7 @@ async function runComparison(container, data, characteristics) {
 
     const progressArea = container.querySelector('#progress-area');
     progressArea.innerHTML = `<div style="text-align: center; padding: 2rem;">
-        <i class="fas fa-spinner fa-spin fa-2x" style="color: #0891b2;"></i>
+        <i class="fas fa-spinner fa-spin fa-2x" style="color: var(--ds-teal);"></i>
         <p style="margin-top: 1rem; font-weight: 600;">モデルを学習・比較しています...</p>
         <div id="model-progress" style="margin-top: 1rem;"></div>
     </div>`;
@@ -432,8 +432,8 @@ async function runComparison(container, data, characteristics) {
 
         // Show preprocessing summary (in dedicated div so it persists after training)
         container.querySelector('#preprocess-summary').innerHTML = `
-            <div style="background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 12px; padding: 1.25rem; margin-bottom: 1.5rem;">
-                <h3 style="margin: 0 0 1rem 0; font-size: 1.1rem; color: #166534;">
+            <div style="background: var(--ds-good-bg); border: 1px solid #bbf7d0; border-radius: 12px; padding: 1.25rem; margin-bottom: 1.5rem;">
+                <h3 style="margin: 0 0 1rem 0; font-size: 1.1rem; color: var(--ds-good);">
                     <span data-i18n-en="Step 2　Automatic preprocessing complete">Step 2　前処理が完了しました</span>
                 </h3>
                 <div class="preprocess-summary-grid">
@@ -473,7 +473,7 @@ async function runComparison(container, data, characteristics) {
                         <i class="fas fa-check-circle"></i>
                         <span>スケーリング: ${scalingApplied ? 'StandardScaler (平均0, 分散1)' : 'なし'}</span>
                     </div>
-                    <div style="display: flex; align-items: center; gap: 0.5rem; color: #15803d;">
+                    <div style="display: flex; align-items: center; gap: 0.5rem; color: var(--ds-good);">
                         <i class="fas fa-check-circle"></i>
                         <span>データ分割: 訓練${XTrain.length}件 / テスト${XTest.length}件（${getCvMethodLabel()}）${preprocessInfo.splitGapRows ? ` / gap除外${preprocessInfo.splitGapRows}件` : ''}</span>
                     </div>
@@ -484,7 +484,7 @@ async function runComparison(container, data, characteristics) {
         // Show spinner in progress-area (cleared after training completes)
         progressArea.innerHTML = `
             <div style="text-align: center; padding: 2rem;">
-                <i class="fas fa-spinner fa-spin fa-2x" style="color: #0891b2;"></i>
+                <i class="fas fa-spinner fa-spin fa-2x" style="color: var(--ds-teal);"></i>
                 <p style="margin-top: 1rem; font-weight: 600;">モデルを学習・比較しています...</p>
                 <div id="model-progress" style="margin-top: 1rem;"></div>
             </div>
@@ -787,7 +787,7 @@ function showModelDetail(container, result, yTest, featureNames, classes, classL
 
         ${isRevealed ? `<div style="margin-top: 2rem;">
             <h4>結果の解釈</h4>
-            <div style="background: #f8fafc; padding: 1.5rem; border-radius: 8px; border-left: 4px solid #0891b2; line-height: 1.8;">
+            <div style="background: var(--dit-ground); padding: 1.5rem; border-radius: 8px; border-left: 4px solid #0891b2; line-height: 1.8;">
                 ${interpretResults(result)}
             </div>
         </div>` : ''}
@@ -1037,7 +1037,7 @@ async function runCreateModel(container, featureNames, classes, classLabels) {
     container.querySelector('.step-indicator').outerHTML = createStepIndicator(STEPS, 3);
 
     createResults.innerHTML = `<div style="text-align: center; padding: 1rem;">
-        <i class="fas fa-spinner fa-spin" style="color: #b45309;"></i>
+        <i class="fas fa-spinner fa-spin" style="color: var(--ds-warn);"></i>
         <span style="margin-left: 0.5rem;">モデルを作成中...</span>
     </div>`;
 
@@ -1076,8 +1076,8 @@ async function runCreateModel(container, featureNames, classes, classLabels) {
         setPredictor(container, _state, { model, label: `${modelDef.name} (作成済み)` });
 
         createResults.innerHTML = `
-            <div style="background: white; padding: 1.5rem; border-radius: 8px; margin-top: 1rem;">
-                <h4><i class="fas fa-check-circle" style="color: #10b981;"></i> ${modelDef.name} を作成しました</h4>
+            <div style="background: var(--dit-paper); padding: 1.5rem; border-radius: 8px; margin-top: 1rem;">
+                <h4><i class="fas fa-check-circle" style="color: var(--ds-good);"></i> ${modelDef.name} を作成しました</h4>
                 <p style="color: var(--text-secondary); margin: 0.5rem 0;">
                     パラメータ: ${JSON.stringify(mergedParams)}
                 </p>
@@ -1091,7 +1091,7 @@ async function runCreateModel(container, featureNames, classes, classLabels) {
 
 
     } catch (error) {
-        createResults.innerHTML = `<p style="color: #ef4444;"><i class="fas fa-exclamation-triangle"></i> モデル作成エラー: ${escapeHtml(error.message)}</p>`;
+        createResults.innerHTML = `<p style="color: var(--ds-danger);"><i class="fas fa-exclamation-triangle"></i> モデル作成エラー: ${escapeHtml(error.message)}</p>`;
         console.error('Create model error:', error);
     }
 
@@ -1106,7 +1106,7 @@ async function runTuneModel(container, result, featureNames, classes, classLabel
     container.querySelector('.step-indicator').outerHTML = createStepIndicator(STEPS, 3);
 
     tuneResults.innerHTML = `<div style="text-align: center; padding: 1rem;">
-        <i class="fas fa-spinner fa-spin" style="color: #0891b2;"></i>
+        <i class="fas fa-spinner fa-spin" style="color: var(--ds-teal);"></i>
         <span style="margin-left: 0.5rem;">GridSearch CV 実行中...</span>
     </div>`;
 
@@ -1137,7 +1137,7 @@ async function runTuneModel(container, result, featureNames, classes, classLabel
         const improved = bestScore > result.cvMean;
 
         tuneResults.innerHTML = `
-            <div style="background: white; padding: 1.5rem; border-radius: 8px; margin-top: 1rem;">
+            <div style="background: var(--dit-paper); padding: 1.5rem; border-radius: 8px; margin-top: 1rem;">
                 <h4>GridSearch 結果</h4>
                 <p><strong>Best Params:</strong> ${JSON.stringify(bestParams)}</p>
                 <p><strong>Best CV F1 参考 (mean):</strong> ${formatNumber(bestScore)}</p>
@@ -1153,7 +1153,7 @@ async function runTuneModel(container, result, featureNames, classes, classLabel
                                 <td>CV F1 参考 (mean)</td>
                                 <td>${formatNumber(result.cvMean)}</td>
                                 <td>${formatNumber(bestScore)}</td>
-                                <td style="color: ${bestScore > result.cvMean ? '#10b981' : '#ef4444'};">
+                                <td style="color: ${bestScore > result.cvMean ? 'var(--ds-good)' : 'var(--ds-danger)'};">
                                     ${bestScore > result.cvMean ? '+' : ''}${formatNumber(bestScore - result.cvMean)}
                                 </td>
                             </tr>
@@ -1162,10 +1162,10 @@ async function runTuneModel(container, result, featureNames, classes, classLabel
                 </div>
 
                 ${improved
-                    ? `<p style="color: #10b981; font-weight: 600; margin-top: 1rem;">
+                    ? `<p style="color: var(--ds-good); font-weight: 600; margin-top: 1rem;">
                         <i class="fas fa-check-circle"></i> チューニングによりCV性能が改善しました。以降はチューニング済みモデルを使用します。
                       </p>`
-                    : `<p style="color: #f59e0b; font-weight: 600; margin-top: 1rem;">
+                    : `<p style="color: var(--ds-warn); font-weight: 600; margin-top: 1rem;">
                         <i class="fas fa-info-circle"></i> CV F1参考値が改善しなかったため、元のモデルを維持します。
                       </p>`
                 }
@@ -1204,7 +1204,7 @@ async function runTuneModel(container, result, featureNames, classes, classLabel
             container.querySelector('#tune-results').innerHTML = report;
         }
     } catch (error) {
-        tuneResults.innerHTML = `<p style="color: #ef4444;"><i class="fas fa-exclamation-triangle"></i> チューニングエラー: ${escapeHtml(error.message)}</p>`;
+        tuneResults.innerHTML = `<p style="color: var(--ds-danger);"><i class="fas fa-exclamation-triangle"></i> チューニングエラー: ${escapeHtml(error.message)}</p>`;
         console.error('Tune error:', error);
     }
 
@@ -1220,7 +1220,7 @@ async function runInterpretModel(container, result, featureNames) {
     container.querySelector('.step-indicator').outerHTML = createStepIndicator(STEPS, 3);
 
     interpretResults.innerHTML = `<div style="text-align: center; padding: 1rem;">
-        <i class="fas fa-spinner fa-spin" style="color: #16a34a;"></i>
+        <i class="fas fa-spinner fa-spin" style="color: var(--ds-good);"></i>
         <span style="margin-left: 0.5rem;">モデル解釈を計算中...</span>
     </div>`;
 
@@ -1228,7 +1228,7 @@ async function runInterpretModel(container, result, featureNames) {
     if (!btnInterpret.isConnected) return;
 
     try {
-        let html = '<div style="background: white; padding: 1.5rem; border-radius: 8px; margin-top: 1rem;">';
+        let html = '<div style="background: var(--dit-paper); padding: 1.5rem; border-radius: 8px; margin-top: 1rem;">';
         html += createBeginnerGuide({
             title: { ja: 'モデル解釈の進め方', en: 'How to interpret the model' },
             purpose: { ja: 'モデルがどの特徴量を手がかりにクラスを分けたかを、全体と1件ごとの両方から調べます。', en: 'Examine which features the model used to separate classes, both overall and for individual predictions.' },
@@ -1238,12 +1238,12 @@ async function runInterpretModel(container, result, featureNames) {
         });
 
         // 1. Permutation Feature Importance
-        html += '<h4><i class="fas fa-sort-amount-down" style="color: #16a34a;"></i> Permutation Feature Importance</h4>';
+        html += '<h4><i class="fas fa-sort-amount-down" style="color: var(--ds-good);"></i> Permutation Feature Importance</h4>';
         html += '<p style="color: var(--text-secondary); font-size: 0.9rem; margin-bottom: 1rem;">各特徴量をシャッフルしてスコアへの影響を計測。モデルに依存しない汎用的な重要度指標です。</p>';
         html += '<div id="perm-importance-plot"></div>';
 
         // 2. PDP
-        html += '<h4 style="margin-top: 2rem;"><i class="fas fa-chart-line" style="color: #16a34a;"></i> Partial Dependence Plot (PDP)</h4>';
+        html += '<h4 style="margin-top: 2rem;"><i class="fas fa-chart-line" style="color: var(--ds-good);"></i> Partial Dependence Plot (PDP)</h4>';
         html += '<p style="color: var(--text-secondary); font-size: 0.9rem; margin-bottom: 0.5rem;">PDPとSHAPは、選択した同じクラスのモデル出力を説明します。SVMの確率形式の値は校正済み確率ではありません。</p>';
         html += '<div style="margin-bottom: 1rem;"><label for="interpret-class-select" style="font-weight: 600; margin-right: 0.5rem;">説明対象クラス:</label>';
         html += `<select id="interpret-class-select" class="form-select" style="display: inline-block; width: auto;">
@@ -1257,12 +1257,12 @@ async function runInterpretModel(container, result, featureNames) {
         html += '<div id="pdp-plot"></div>';
 
         // 3. Learning Curve
-        html += '<h4 style="margin-top: 2rem;"><i class="fas fa-graduation-cap" style="color: #16a34a;"></i> Learning Curve（学習曲線）</h4>';
+        html += '<h4 style="margin-top: 2rem;"><i class="fas fa-graduation-cap" style="color: var(--ds-good);"></i> Learning Curve（学習曲線）</h4>';
         html += '<p style="color: var(--text-secondary); font-size: 0.9rem; margin-bottom: 1rem;">訓練データ量と性能の関係を可視化。過学習・未学習の診断に使います。</p>';
         html += '<div id="learning-curve-plot"></div>';
 
         // 4. SHAP Analysis
-        html += '<h4 style="margin-top: 2rem;"><i class="fas fa-puzzle-piece" style="color: #16a34a;"></i> SHAP (SHapley Additive exPlanations)</h4>';
+        html += '<h4 style="margin-top: 2rem;"><i class="fas fa-puzzle-piece" style="color: var(--ds-good);"></i> SHAP (SHapley Additive exPlanations)</h4>';
         html += '<p style="color: var(--text-secondary); font-size: 0.85rem; margin-bottom: 0.75rem;">非線形モデルでは、訓練データを背景に固定seedの順列近似で局所的な寄与を計算します。予測値との加法整合性を保ちますが、相関した特徴量間の配分は背景データに依存します。</p>';
         html += '<p style="color: var(--text-secondary); font-size: 0.9rem; margin-bottom: 1rem;">ゲーム理論に基づく各特徴量の貢献度を計算し、モデルの予測を説明します。</p>';
         html += '<p id="shap-target-note" style="color: var(--text-secondary); font-size: 0.85rem;"></p>';
@@ -1329,7 +1329,7 @@ async function runInterpretModel(container, result, featureNames) {
         container.querySelector('#interpret-analysis').innerHTML = analysisHtml;
 
     } catch (error) {
-        interpretResults.innerHTML = `<p style="color: #ef4444;"><i class="fas fa-exclamation-triangle"></i> 解釈エラー: ${escapeHtml(error.message)}</p>`;
+        interpretResults.innerHTML = `<p style="color: var(--ds-danger);"><i class="fas fa-exclamation-triangle"></i> 解釈エラー: ${escapeHtml(error.message)}</p>`;
         console.error('Interpret error:', error);
     }
 
@@ -1431,8 +1431,8 @@ function generateInterpretAnalysis(featureNames, importancesMean, lcResult) {
     const gap = lastTrainScore - lastTestScore;
 
     let html = `
-        <h4><i class="fas fa-lightbulb" style="color: #0891b2;"></i> 解釈の総合分析</h4>
-        <div style="background: #f8fafc; padding: 1.5rem; border-radius: 8px; border-left: 4px solid #16a34a; line-height: 1.8;">
+        <h4><i class="fas fa-lightbulb" style="color: var(--ds-teal);"></i> 解釈の総合分析</h4>
+        <div style="background: var(--dit-ground); padding: 1.5rem; border-radius: 8px; border-left: 4px solid #16a34a; line-height: 1.8;">
             <p><strong>重要な特徴量:</strong></p>
             <ul>
     `;
@@ -1515,7 +1515,7 @@ async function runFinalizeModel(container, result, featureNames) {
     container.querySelector('.step-indicator').outerHTML = createStepIndicator(STEPS, 3);
 
     finalizeResults.innerHTML = `<div style="text-align: center; padding: 1rem;">
-        <i class="fas fa-spinner fa-spin" style="color: #dc2626;"></i>
+        <i class="fas fa-spinner fa-spin" style="color: var(--ds-danger);"></i>
         <span style="margin-left: 0.5rem;">全データで再学習中...</span>
     </div>`;
 
@@ -1556,7 +1556,7 @@ async function runFinalizeModel(container, result, featureNames) {
         showFinalized(container, _state, result);
         finalizeResults.querySelector('#dl-model-json').focus();
     } catch (error) {
-        finalizeResults.innerHTML = `<p style="color: #ef4444;"><i class="fas fa-exclamation-triangle"></i> 確定エラー: ${escapeHtml(error.message)}</p>`;
+        finalizeResults.innerHTML = `<p style="color: var(--ds-danger);"><i class="fas fa-exclamation-triangle"></i> 確定エラー: ${escapeHtml(error.message)}</p>`;
         console.error('Finalize error:', error);
     }
 
@@ -1612,7 +1612,7 @@ function runPredictModel(container) {
                         const p = Math.max(0, Math.min(1, Number(proba[0][i]) || 0));
                         return `<div style="display: flex; align-items: center; margin: 0.25rem 0;">
                             <span data-i18n-ignore style="width: 80px; font-size: 0.85rem;">${_escapeHtml(label)}</span>
-                            <div style="flex: 1; background: #e2e8f0; border-radius: 4px; height: 20px; margin: 0 0.5rem;">
+                            <div style="flex: 1; background: var(--dit-ground); border-radius: 4px; height: 20px; margin: 0 0.5rem;">
                                 <div style="width: ${(p * 100).toFixed(1)}%; background: #0891b2; border-radius: 4px; height: 100%;"></div>
                             </div>
                             <span class="probability-value">${(p * 100).toFixed(1)}%</span>
@@ -1623,7 +1623,7 @@ function runPredictModel(container) {
         }
 
         predictResult.innerHTML = `
-            <div style="background: white; padding: 1.5rem; border-radius: 8px; text-align: center;">
+            <div style="background: var(--dit-paper); padding: 1.5rem; border-radius: 8px; text-align: center;">
                 <p style="font-size: 0.9rem; color: var(--text-secondary);"><span data-i18n-en="Prediction">予測結果</span> (<span>${_escapeHtml(modelLabel)}</span>)</p>
                 <p data-i18n-ignore style="font-size: 2rem; font-weight: 700; color: var(--dit-blue); margin: 0.5rem 0;">
                     ${_escapeHtml(predictedLabel)}
@@ -1657,7 +1657,7 @@ function runPredictModel(container) {
             });
         }
     } catch (error) {
-        predictResult.innerHTML = `<p style="color: #ef4444;"><i class="fas fa-exclamation-triangle"></i> 予測エラー: ${escapeHtml(error.message)}</p>`;
+        predictResult.innerHTML = `<p style="color: var(--ds-danger);"><i class="fas fa-exclamation-triangle"></i> 予測エラー: ${escapeHtml(error.message)}</p>`;
         console.error('Predict error:', error);
     }
 }

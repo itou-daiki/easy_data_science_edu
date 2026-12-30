@@ -58,10 +58,10 @@
 }
 .analysis-title h2 i { display: none; }
 #analysis-content .analysis-title p {
-    margin: 0 !important; color: #374151 !important; font: 400 1rem/1.6 var(--suite-type) !important;
+    margin: 0 !important; color: var(--dit-ink) !important; font: 400 1rem/1.6 var(--suite-type) !important;
 }
 .analysis-illustration {
-    width: 100%; padding: 0; border: none; background: white; cursor: zoom-in;
+    width: 100%; padding: 0; border: none; background: var(--dit-paper); cursor: zoom-in;
     color: var(--suite-deep); font: 400 .875rem/1.4 var(--suite-type);
 }
 .analysis-illustration > span {
@@ -77,12 +77,12 @@
 .analysis-example form { text-align: right; }
 .analysis-example button, #analysis-content .btn-detail {
     padding: .4rem .9rem !important; border-radius: 6px; border: 1px solid #93a4c0; cursor: pointer;
-    background: white; color: var(--suite-deep); font: 700 .9rem/1.5 var(--suite-type) !important;
+    background: var(--dit-paper); color: var(--suite-deep); font: 700 .9rem/1.5 var(--suite-type) !important;
     min-height: 38px;
 }
-#analysis-content .btn-detail:hover, .analysis-example button:hover { background: #e9f3ff; }
+#analysis-content .btn-detail:hover, .analysis-example button:hover { background: var(--dit-selected); }
 #analysis-content .beginner-guide {
-    background: white; padding: 0; border: 0; border-block: 1px solid var(--suite-rule); border-radius: 0; margin: .75rem 0 1rem;
+    background: var(--dit-paper); padding: 0; border: 0; border-block: 1px solid var(--suite-rule); border-radius: 0; margin: .75rem 0 1rem;
 }
 #analysis-content .analysis-intro .beginner-guide { margin-bottom: 0; border: 0; }
 #analysis-content .analysis-intro summary.beginner-guide-heading {
@@ -105,7 +105,7 @@ summary.beginner-guide-heading::after {
     background: var(--suite-tint);
 }
 #analysis-content .beginner-guide-step :is(strong,p), #analysis-content .beginner-guide-caution { font-size: .9rem; }
-#analysis-content .beginner-guide-number { background: var(--suite-blue); }
+#analysis-content .beginner-guide-number { background: var(--ds-action); }
 #analysis-content :is(.beginner-guide-caution,.beginner-guide-terms) { margin: .5rem 1rem .75rem; }
 #analysis-content :is(.tab-container,.lg-tabs) {
     flex-wrap: wrap; gap: 0; overflow: visible; border-bottom: 1px solid var(--suite-rule); margin: 0 0 1rem;
@@ -115,13 +115,13 @@ summary.beginner-guide-heading::after {
     border-radius: 0; margin: 0; border-bottom-width: 2px; white-space: normal; max-width: 100%;
 }
 #analysis-content :is(.tab-btn,.lg-tab).active {
-    color: var(--suite-deep); border-bottom-color: var(--suite-blue); background: white;
+    color: var(--suite-deep); border-bottom-color: var(--suite-blue); background: var(--dit-paper);
 }
 
 /* A quiet reading order. Only the current stage has an underline. */
 #analysis-content .step-indicator {
     display: flex; flex-wrap: wrap; gap: 0 clamp(.8rem, 3vw, 2.75rem);
-    padding: 0; background: white; margin: 0 0 1rem; overflow: visible;
+    padding: 0; background: var(--dit-paper); margin: 0 0 1rem; overflow: visible;
     border-bottom: 1px solid var(--suite-rule); border-radius: 0; justify-content: flex-start;
 }
 #analysis-content .step-indicator .step {
@@ -134,7 +134,7 @@ summary.beginner-guide-heading::after {
 #analysis-content .step-indicator .step-number { display: none; }
 
 /* Settings and action hierarchy */
-#analysis-content .model-config { background: white; border: 1px solid var(--suite-rule); padding: 1.25rem; }
+#analysis-content .model-config { background: var(--dit-paper); border: 1px solid var(--suite-rule); padding: 1.25rem; }
 #analysis-content :is(h3,h4) { color: var(--suite-ink); line-height: 1.55; }
 #analysis-content h3 > i:first-child { color: var(--suite-blue) !important; }
 #analysis-content :is(select,.form-select,input[type=number],input[type=text]) {
@@ -147,11 +147,11 @@ summary.beginner-guide-heading::after {
 }
 #analysis-content .btn-analysis { width: fit-content; min-width: min(16rem, 100%); }
 #analysis-content :is(.btn-analysis,#ic-add-class-btn,#ac-add-class,.va-btn-primary,.va-mode-btn.active,#pm-select-btn):enabled {
-    background: var(--suite-blue) !important; border-color: var(--suite-blue) !important;
+    background: var(--ds-action) !important; border-color: var(--suite-blue) !important;
     color: white !important; box-shadow: none;
 }
 #analysis-content :is(.btn-analysis,#ic-add-class-btn,#ac-add-class,.va-btn-primary,#pm-select-btn):enabled:hover {
-    background: var(--suite-deep) !important; filter: none;
+    background: var(--ds-action-strong) !important; filter: none;
 }
 #analysis-content .evaluation-plots {
     display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 21rem), 1fr));
@@ -163,14 +163,14 @@ summary.beginner-guide-heading::after {
     gap: 0; border-top: 2px solid var(--suite-ink); border-bottom: 1px solid var(--suite-rule);
 }
 #analysis-content .metric-card {
-    margin: 0; padding: 1rem; text-align: left; background: white; border: none; border-radius: 0;
+    margin: 0; padding: 1rem; text-align: left; background: var(--dit-paper); border: none; border-radius: 0;
     transform: none; box-shadow: none;
 }
 #analysis-content .metric-card::after { display: none; }
 #analysis-content .metric-label { color: var(--suite-muted); font-size: .875rem; text-transform: none; }
 #analysis-content .metric-value { font-size: 1.5rem; color: var(--suite-ink); font-variant-numeric: tabular-nums; }
 #analysis-content .table th {
-    font-size: 1rem; color: var(--suite-ink); background: white; padding: .5rem .75rem;
+    font-size: 1rem; color: var(--suite-ink); background: var(--dit-paper); padding: .5rem .75rem;
     border-bottom: 1px solid var(--suite-ink);
 }
 
@@ -218,7 +218,7 @@ summary.beginner-guide-heading::after {
 #data-overview-section details > div { padding: 0 1rem .75rem; }
 #data-overview-section details > summary, [data-suite] .info-sections .collapsible-header {
     display: flex; gap: .5rem; align-items: center; padding: .7rem 1rem; min-height: 48px;
-    list-style: none; cursor: pointer; background: white; border-radius: 6px;
+    list-style: none; cursor: pointer; background: var(--dit-paper); border-radius: 6px;
 }
 #data-overview-section details > summary::-webkit-details-marker { display: none; }
 #data-overview-section details > summary:hover, [data-suite] .info-sections .collapsible-header:hover {
@@ -240,7 +240,7 @@ summary.beginner-guide-heading::after {
 #feature-chips label:focus-within { outline: 2px solid var(--suite-deep); outline-offset: 1px; }
 .analysis-download {
     display: inline-flex; align-items: center; gap: .5rem; padding: .55rem .9rem;
-    border: 1px solid #93a4c0; border-radius: 6px; background: white; color: var(--suite-deep);
+    border: 1px solid #93a4c0; border-radius: 6px; background: var(--dit-paper); color: var(--suite-deep);
     font: 700 .9rem/1.45 var(--suite-type); margin-top: .75rem; min-height: 44px; cursor: pointer;
 }
 .analysis-download:hover { background: var(--suite-tint); }
@@ -281,18 +281,18 @@ summary.beginner-guide-heading::after {
     line-height: 1.65; margin-top: .25rem;
 }
 [open] > .beginner-guide-heading .guide-finding { display: none; }
-#analysis-content aside.beginner-guide .beginner-guide-heading { cursor: default; background: white; }
+#analysis-content aside.beginner-guide .beginner-guide-heading { cursor: default; background: var(--dit-paper); }
 
 
 #analysis-content .model-action {
     border: 1px solid var(--suite-rule); border-radius: 6px; padding: clamp(.8rem, 2vw, 1.5rem);
-    background: white; margin: 1.5rem 0;
+    background: var(--dit-paper); margin: 1.5rem 0;
 }
 #analysis-content .model-action > h4 { font: 700 1.05rem/1.55 var(--suite-type); margin: 0; }
 .model-action > h4 i { color: var(--suite-blue); }
 .model-action > p { color: var(--suite-muted); margin: .5rem 0; }
 .model-action > p + .btn-analysis { margin-top: .5rem; }
-#analysis-content .btn-analysis:disabled { color: #52627a !important; }
+#analysis-content .btn-analysis:disabled { color: var(--dit-muted) !important; }
 
 /* 最終テストの明細 */
 .test-cases {
@@ -308,12 +308,12 @@ summary.beginner-guide-heading::after {
 .test-cases label small { font-weight: 400; }
 .test-cases :is(select,input,button) {
     min-height: 44px; min-width: 0; box-sizing: border-box; max-width: 100%; border-radius: 4px;
-    font: inherit; background: white; color: inherit; padding: .45rem .7rem; border: 1px solid #a0b2c7;
+    font: inherit; background: var(--dit-paper); color: inherit; padding: .45rem .7rem; border: 1px solid #a0b2c7;
 }
 .test-cases .case-scroll { overflow: auto; margin-block: .6rem; }
 .test-cases table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
-.test-cases :is(th,td) { text-align: right; padding: .4rem .65rem; border-bottom: 1px solid #d3dfe9; white-space: nowrap; }
-.test-cases th { background: #edf4fc; color: var(--suite-ink); }
+.test-cases :is(th,td) { text-align: right; padding: .4rem .65rem; border-bottom: 1px solid var(--dit-line); white-space: nowrap; }
+.test-cases th { background: var(--dit-ground); color: var(--suite-ink); }
 .test-cases nav:not([hidden]) { display: flex; flex-wrap: wrap; justify-content: center; gap: .6rem; align-items: center; margin-bottom: .75rem; }
 .test-cases button:enabled { color: var(--suite-blue); cursor: pointer; }
 .test-cases button:disabled { opacity: .55; }
@@ -323,7 +323,7 @@ summary.beginner-guide-heading::after {
 .test-cases [role="status"] strong { display: block; color: var(--suite-ink); font-size: 1.05rem; }
 .test-cases :is(td,th):first-child { text-align: left; color: var(--suite-muted); }
 .test-cases .case-miss td:nth-child(3),
-.case-regression td:nth-child(4) { font-weight: 700; color: #064b92; background: #f2f7ff; }
+.case-regression td:nth-child(4) { font-weight: 700; color: var(--dit-blue); background: var(--dit-ground); }
 .test-cases :is(p,summary) { overflow-wrap: anywhere; }
 @media (max-width: 580px) {
     .test-cases table, .test-cases :is(thead,tbody) { display: block; }
@@ -352,7 +352,7 @@ summary.beginner-guide-heading::after {
 #analysis-content .holdout-comparison h4 { font: 700 1.15rem/1.55 var(--suite-type); margin: 0; }
 .holdout-comparison h4 > span { display: inline-block; max-width: 100%; vertical-align: top; text-wrap: balance; }
 .regression-prediction {
-    container-type: inline-size; text-align: center; background: white;
+    container-type: inline-size; text-align: center; background: var(--dit-paper);
     padding: 1.5rem clamp(.5rem, 3vw, 1.5rem); border-radius: 8px;
 }
 .regression-prediction .estimate {
@@ -378,10 +378,10 @@ summary.beginner-guide-heading::after {
 }
 .holdout-comparison tbody tr:last-child { background: var(--suite-tint); font-weight: 700; }
 .holdout-comparison button {
-    min-width: 44px; min-height: 44px; padding: .35rem .65rem; cursor: pointer; background: white;
+    min-width: 44px; min-height: 44px; padding: .35rem .65rem; cursor: pointer; background: var(--dit-paper);
     font: inherit; color: var(--suite-blue); border: 1px solid currentColor; border-radius: 5px;
 }
-.holdout-comparison button:is(:hover,:focus-visible) { background: var(--suite-deep); color: white; }
+.holdout-comparison button:is(:hover,:focus-visible) { background: var(--ds-action-strong); color: white; }
 .test-cases { scroll-margin-top: 1rem; }
 @media (max-width: 580px) {
     .holdout-comparison :is(th, td) { padding: .35rem .18rem; font-size: .92rem; }
@@ -408,7 +408,7 @@ summary.beginner-guide-heading::after {
 }
 
 #feature-chips label { max-width: 100%; overflow-wrap: anywhere; }
-#feature-chips label small { color: #874000; font-weight: 600; }
+#feature-chips label small { color: var(--ds-warn); font-weight: 600; }
 #feature-chips label:focus-within { outline: 2px solid var(--suite-blue); outline-offset: 2px; }
 #pm-result small { font-size: .76em; }
 
@@ -416,7 +416,7 @@ summary.beginner-guide-heading::after {
 .regression-changes strong { font-weight: 600; font-variant-numeric: tabular-nums; word-break: keep-all; text-wrap: balance; }
 .case-rates { font-size: .94rem; overflow-wrap: anywhere; }
 .case-rates > span:first-child { color: var(--suite-muted); width: 100%; }
-.case-regression tbody tr:focus { background: #fff3ce; outline: 2px solid #97610a; outline-offset: -2px; }
+.case-regression tbody tr:focus { background: var(--ds-warn-bg); outline: 2px solid #97610a; outline-offset: -2px; }
 
 /* Keep the target, supporting columns and validation settings on one work surface. */
 #analysis-content #setup-section { border: 0; padding: 0; margin: 16px 0; }
@@ -535,7 +535,7 @@ summary.beginner-guide-heading::after {
 
 #restore-candidate {
     min-height: 44px; padding: 8px 12px; font: 700 .94rem/1.45 var(--dit-ui); color: var(--dit-blue);
-    background: white; border: 1px solid var(--dit-blue); border-radius: var(--dit-radius); cursor: pointer;
+    background: var(--dit-paper); border: 1px solid var(--dit-blue); border-radius: var(--dit-radius); cursor: pointer;
 }
 #restore-candidate:hover { background: var(--dit-selected); }
 

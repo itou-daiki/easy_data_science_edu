@@ -41,7 +41,7 @@ async function data(p, task = 'eda') {
 
 test('ロゴを設定し、授業用ページにはキー入力を出さず、AI用の依頼をコピー・引継ぎできる', async t => {
     const p = await openApp(t, { hosted: true });
-    assert.match(await p.locator('.app-brand').evaluate(el => getComputedStyle(el, '::before').backgroundImage), /favicon\.svg/);
+    assert.equal(await p.getAttribute('header [data-dit-logo] img', 'src'), 'image/dit-lab.svg');
     assert.equal(await p.locator('#ai-config-section').isVisible(), false);
     // 公開版では設定行が非表示でも、ヘッダーと最初の操作の間に余白を残す。
     const gap = await p.evaluate(() =>

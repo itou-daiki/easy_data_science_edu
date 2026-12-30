@@ -125,7 +125,7 @@ function renderMissingTab(data, allCols, numCols) {
             lookFor: { ja: 'このデータでは空欄として検出されたセルはありません。', en: 'No blank cells were detected in this dataset.' },
             nextAction: { ja: '次に「スケーリング」を開き、数値列の単位差を確認します。', en: 'Next, open Scaling and review differences in numeric units.' },
             caution: { ja: '0、「不明」、999などが欠損の代わりに入力されていないかは元データで確認します。', en: 'Check the source data for codes such as 0, “unknown,” or 999 that may represent missing values.' }
-        })}<div style="text-align: center; padding: 2rem; color: #10b981;">
+        })}<div style="text-align: center; padding: 2rem; color: var(--ds-good);">
             <i class="fas fa-check-circle fa-3x" style="margin-bottom: 1rem;"></i>
             <h3>欠損値はありません</h3>
             <p>すべてのセルにデータが入っています。前処理は不要です。</p>
@@ -180,7 +180,7 @@ function renderMissingTab(data, allCols, numCols) {
                             <td><strong data-i18n-ignore>${escapeHtml(m.col)}</strong></td>
                             <td>${m.missing}</td>
                             <td>${m.rate.toFixed(1)}%</td>
-                            <td><span style="color: #1e90ff; font-weight: 600;">${method}</span></td>
+                            <td><span style="color: var(--dit-blue); font-weight: 600;">${method}</span></td>
                             <td style="color: var(--text-secondary);">${reason}</td>
                         </tr>`;
                     }).join('')}
@@ -229,7 +229,7 @@ function renderScalingTab(data, numCols) {
                 meaning: { ja: '平均を0、標準偏差を1にする変換です。元の単位ではなく「平均から何標準偏差か」で表します。', en: 'A transformation to mean 0 and standard deviation 1, expressing values by their distance from the mean in standard deviations.' }
             }]
         })}
-        <div style="background: ${needsScaling ? '#fef3c7' : '#d1fae5'}; padding: 1rem; border-radius: 8px; margin-bottom: 1.5rem; border-left: 4px solid ${needsScaling ? '#f59e0b' : '#10b981'};">
+        <div style="background: ${needsScaling ? 'var(--ds-warn-bg)' : 'var(--ds-good-bg)'}; padding: 1rem; border-radius: 8px; margin-bottom: 1.5rem; border-left: 4px solid ${needsScaling ? '#f59e0b' : '#10b981'};">
             <strong>${needsScaling ? '<i class="fas fa-exclamation-triangle"></i> スケーリング推奨' : '<i class="fas fa-check-circle"></i> スケールは概ね均一'}</strong>
             <p style="margin-top: 0.5rem; color: var(--text-secondary);">
                 ${needsScaling ? '変数間でスケールに大きな差があります。KNN や SVM などの距離ベースのアルゴリズムではスケーリングが重要です。' : '変数間のスケール差は比較的小さいです。ただし、スケーリングは一般的に推奨されます。'}
@@ -319,7 +319,7 @@ function renderEncodingTab(data, catCols, numCols) {
                             <td>${c.uniqueCount}</td>
                             <td data-i18n-ignore>${escapeHtml(c.values.join(', '))}${c.uniqueCount > 5 ? '...' : ''}</td>
                             <td>${c.isNumericCoded ? '数値' : '文字列'}</td>
-                            <td><span style="color: #1e90ff; font-weight: 600;">${method}</span></td>
+                            <td><span style="color: var(--dit-blue); font-weight: 600;">${method}</span></td>
                         </tr>`;
                     }).join('')}
                 </tbody>

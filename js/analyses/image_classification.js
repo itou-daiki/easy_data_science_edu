@@ -198,8 +198,8 @@ function showError(container, message) {
     const errorEl = container.querySelector('#ic-error-message');
     if (errorEl) {
         errorEl.innerHTML = `
-            <div style="background: #fef2f2; border: 1px solid #fecaca; border-radius: 8px;
-                        padding: 1rem; margin: 1rem 0; color: #dc2626;">
+            <div style="background: var(--ds-danger-bg); border: 1px solid #fecaca; border-radius: 8px;
+                        padding: 1rem; margin: 1rem 0; color: var(--ds-danger);">
                 <i class="fas fa-exclamation-triangle"></i> ${escapeHtml(message)}
             </div>`;
         setTimeout(() => { errorEl.innerHTML = ''; }, 8000);
@@ -210,8 +210,8 @@ function showSuccess(container, message) {
     const errorEl = container.querySelector('#ic-error-message');
     if (errorEl) {
         errorEl.innerHTML = `
-            <div style="background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 8px;
-                        padding: 1rem; margin: 1rem 0; color: #16a34a;">
+            <div style="background: var(--ds-good-bg); border: 1px solid #bbf7d0; border-radius: 8px;
+                        padding: 1rem; margin: 1rem 0; color: var(--ds-good);">
                 <i class="fas fa-check-circle"></i> ${escapeHtml(message)}
             </div>`;
         setTimeout(() => { errorEl.innerHTML = ''; }, 5000);
@@ -248,7 +248,7 @@ function createClassCard(classData, classIndex) {
                 <div style="display: flex; align-items: center; gap: 0.75rem; min-width: 0; flex: 1;">
                     <div style="width: 32px; height: 32px; background: ${THEME_COLOR_LIGHT};
                                 border-radius: 8px; display: flex; align-items: center;
-                                justify-content: center; color: ${THEME_COLOR}; font-weight: 700; font-size: 0.85rem;">
+                                justify-content: center; color: var(--ds-good); font-weight: 700; font-size: 0.85rem;">
                         ${classIndex + 1}
                     </div>
                     <input type="text" class="ic-class-name" data-class="${classIndex}"${translatedValue}
@@ -261,7 +261,7 @@ function createClassCard(classData, classIndex) {
                         <i class="fas fa-images"></i> ${classData.files.length} 枚
                     </span>
                     <button class="ic-remove-class" data-class="${classIndex}" aria-label="${escapeHtml(classData.name)}を削除"
-                            style="background: none; border: 1px solid #fecaca; color: #ef4444;
+                            style="background: none; border: 1px solid #fecaca; color: var(--ds-danger);
                                    border-radius: 6px; padding: 0.25rem 0.5rem; font-size: 0.75rem; cursor: pointer;">
                         <i class="fas fa-trash"></i>
                     </button>
@@ -306,7 +306,7 @@ export function render(container, _data, _characteristics) {
     };
 
     container.innerHTML = `
-        <h2><i class="fas fa-image" style="color: ${THEME_COLOR};"></i> 画像分類 (Image Classification)</h2>
+        <h2><i class="fas fa-image" style="color: var(--ds-good);"></i> 画像分類 (Image Classification)</h2>
         <p style="color: var(--text-secondary); margin-bottom: 1.5rem;">
             MobileNet の転移学習を使って、ブラウザ上で画像分類モデルを構築します。
             データのアップロードから学習・予測まですべてブラウザ内で完結します。
@@ -320,13 +320,13 @@ export function render(container, _data, _characteristics) {
 
         <!-- Step 1: Data Preparation -->
         <div id="ic-step-setup" class="model-config">
-            <h3><i class="fas fa-folder-open" style="color: ${THEME_COLOR};"></i> Step 1: 学習データの準備</h3>
+            <h3><i class="fas fa-folder-open" style="color: var(--ds-good);"></i> Step 1: 学習データの準備</h3>
             <p style="color: var(--text-secondary); font-size: 0.85rem; margin: 0.5rem 0 1rem;">
                 各クラスに最低2枚ずつ画像をアップロードしてください。クラスは2つ以上必要です。
             </p>
             <div id="ic-classes-container"></div>
             <button id="ic-add-class-btn" style="background: none; border: 2px dashed ${THEME_COLOR_BORDER};
-                    color: ${THEME_COLOR}; border-radius: 8px; padding: 0.6rem 1.25rem;
+                    color: var(--ds-good); border-radius: 8px; padding: 0.6rem 1.25rem;
                     font-size: 0.85rem; cursor: pointer; width: 100%; margin-top: 0.5rem;
                     transition: all 0.3s ease;">
                 <i class="fas fa-plus"></i> クラスを追加
@@ -348,7 +348,7 @@ export function render(container, _data, _characteristics) {
                                font-size: 0.85rem; cursor: pointer; padding: 0.25rem 0; margin-bottom: 0.75rem;">
                     <i class="fas fa-arrow-left" style="margin-right: 0.3rem;"></i>データ準備に戻る
                 </button>
-                <h3><i class="fas fa-brain" style="color: ${THEME_COLOR};"></i> Step 2: モデル学習</h3>
+                <h3><i class="fas fa-brain" style="color: var(--ds-good);"></i> Step 2: モデル学習</h3>
                 <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin: 1rem 0;">
                     <div>
                         <label style="font-weight: 600; display: block; margin-bottom: 0.5rem;">エポック数:</label>
@@ -374,7 +374,7 @@ export function render(container, _data, _characteristics) {
                             <span id="ic-progress-label" style="font-weight: 500; font-size: 0.9rem;">
                                 準備中...
                             </span>
-                            <span id="ic-progress-percent" style="color: ${THEME_COLOR}; font-weight: 700;">
+                            <span id="ic-progress-percent" style="color: var(--ds-good); font-weight: 700;">
                                 0%
                             </span>
                         </div>
@@ -403,50 +403,50 @@ export function render(container, _data, _characteristics) {
                                font-size: 0.85rem; cursor: pointer; padding: 0.25rem 0; margin-bottom: 0.75rem;">
                     <i class="fas fa-arrow-left" style="margin-right: 0.3rem;"></i>学習設定に戻る
                 </button>
-                <h3><i class="fas fa-chart-bar" style="color: ${THEME_COLOR};"></i> Step 3: 評価結果</h3>
+                <h3><i class="fas fa-chart-bar" style="color: var(--ds-good);"></i> Step 3: 評価結果</h3>
                 <div class="metrics-grid" id="ic-metrics-grid"></div>
                 <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; margin-top: 1.5rem;">
                     <div>
                         <h4 style="font-size: 0.95rem; margin-bottom: 0.5rem;">
-                            <i class="fas fa-chart-line" style="color: ${THEME_COLOR};"></i> 学習曲線
+                            <i class="fas fa-chart-line" style="color: var(--ds-good);"></i> 学習曲線
                         </h4>
                         <div id="ic-loss-chart" style="width: 100%; height: 300px;"></div>
                     </div>
                     <div>
                         <h4 style="font-size: 0.95rem; margin-bottom: 0.5rem;">
-                            <i class="fas fa-chart-area" style="color: ${THEME_COLOR};"></i> 精度曲線
+                            <i class="fas fa-chart-area" style="color: var(--ds-good);"></i> 精度曲線
                         </h4>
                         <div id="ic-accuracy-chart" style="width: 100%; height: 300px;"></div>
                     </div>
                 </div>
                 <div id="ic-per-class-section" style="margin-top: 1.5rem;">
                     <h4 style="font-size: 0.95rem; margin-bottom: 0.5rem;">
-                        <i class="fas fa-table" style="color: ${THEME_COLOR};"></i> クラス別再現率
+                        <i class="fas fa-table" style="color: var(--ds-good);"></i> クラス別再現率
                     </h4>
                     <div id="ic-per-class-table"></div>
                 </div>
                 <div id="ic-confusion-matrix-section" style="margin-top: 1.5rem;">
                     <h4 style="font-size: 0.95rem; margin-bottom: 0.5rem;">
-                        <i class="fas fa-th" style="color: ${THEME_COLOR};"></i> 混同行列
+                        <i class="fas fa-th" style="color: var(--ds-good);"></i> 混同行列
                     </h4>
                     <div id="ic-confusion-matrix" style="max-width: 500px; margin: 0 auto;"></div>
                 </div>
                 <!-- Model Insights Section -->
                 <div id="ic-insights-section" style="margin-top: 2rem;">
                     <h3 style="font-size: 1.1rem; margin-bottom: 1rem; border-top: 2px solid ${THEME_COLOR_BORDER}; padding-top: 1.5rem;">
-                        <i class="fas fa-brain" style="color: ${THEME_COLOR};"></i> モデルの学習内容を理解する
+                        <i class="fas fa-brain" style="color: var(--ds-good);"></i> モデルの学習内容を理解する
                     </h3>
                     <p style="color: var(--text-secondary); font-size: 0.85rem; margin-bottom: 1.5rem;">
                         モデルがどのような特徴を捉えて分類しているかを、3つの視点から分析します。
                     </p>
                     <div id="ic-insights-loading" style="text-align: center; padding: 2rem; color: var(--text-secondary);">
-                        <i class="fas fa-spinner fa-spin" style="font-size: 1.5rem; color: ${THEME_COLOR};"></i>
+                        <i class="fas fa-spinner fa-spin" style="font-size: 1.5rem; color: var(--ds-good);"></i>
                         <p style="margin-top: 0.5rem;">分析中...</p>
                     </div>
                     <!-- 1. PCA Feature Space -->
                     <div id="ic-pca-section" style="display: none; margin-bottom: 2rem;">
                         <h4 style="font-size: 0.95rem; margin-bottom: 0.5rem;">
-                            <i class="fas fa-project-diagram" style="color: ${THEME_COLOR};"></i> 特徴空間の可視化 (PCA)
+                            <i class="fas fa-project-diagram" style="color: var(--ds-good);"></i> 特徴空間の可視化 (PCA)
                         </h4>
                         <p style="color: var(--text-secondary); font-size: 0.8rem; margin-bottom: 0.75rem;">
                             MobileNetが抽出した1280次元の特徴を2次元に圧縮したものです。
@@ -457,7 +457,7 @@ export function render(container, _data, _characteristics) {
                     <!-- 2. Confidence Analysis -->
                     <div id="ic-confidence-section" style="display: none; margin-bottom: 2rem;">
                         <h4 style="font-size: 0.95rem; margin-bottom: 0.5rem;">
-                            <i class="fas fa-star-half-alt" style="color: ${THEME_COLOR};"></i> 検証データの予測スコア
+                            <i class="fas fa-star-half-alt" style="color: var(--ds-good);"></i> 検証データの予測スコア
                         </h4>
                         <p style="color: var(--text-secondary); font-size: 0.8rem; margin-bottom: 0.75rem;">
                             モデルが最も自信を持って正しく分類した画像と、判断に迷った画像を表示します。
@@ -468,11 +468,11 @@ export function render(container, _data, _characteristics) {
                     <!-- 3. Occlusion Sensitivity -->
                     <div id="ic-occlusion-section" style="display: none; margin-bottom: 2rem;">
                         <h4 style="font-size: 0.95rem; margin-bottom: 0.5rem;">
-                            <i class="fas fa-eye" style="color: ${THEME_COLOR};"></i> 注目領域の可視化（オクルージョン感度）
+                            <i class="fas fa-eye" style="color: var(--ds-good);"></i> 注目領域の可視化（オクルージョン感度）
                         </h4>
                         <p style="color: var(--text-secondary); font-size: 0.8rem; margin-bottom: 0.75rem;">
                             画像の各領域を隠したときの予測変化を調べ、モデルが分類に重要視している部分を
-                            ヒートマップで表示します。<span style="color: #ef4444;">赤い領域</span>ほど分類に重要な部分です。
+                            ヒートマップで表示します。<span style="color: var(--ds-danger);">赤い領域</span>ほど分類に重要な部分です。
                         </p>
                         <div id="ic-occlusion-content"></div>
                     </div>
@@ -493,7 +493,7 @@ export function render(container, _data, _characteristics) {
                                font-size: 0.85rem; cursor: pointer; padding: 0.25rem 0; margin-bottom: 0.75rem;">
                     <i class="fas fa-arrow-left" style="margin-right: 0.3rem;"></i>評価結果に戻る
                 </button>
-                <h3><i class="fas fa-magic" style="color: ${THEME_COLOR};"></i> Step 4: 新しい画像を分類</h3>
+                <h3><i class="fas fa-magic" style="color: var(--ds-good);"></i> Step 4: 新しい画像を分類</h3>
                 <p style="color: var(--text-secondary); font-size: 0.85rem; margin-bottom: 1rem;">
                     分類したい画像をアップロードしてください。学習済みモデルで予測を行います。
                 </p>
@@ -501,7 +501,7 @@ export function render(container, _data, _characteristics) {
                      style="border: 2px dashed ${THEME_COLOR_BORDER}; border-radius: 12px; padding: 2rem;
                             text-align: center; cursor: pointer; transition: all 0.3s ease;
                             background: var(--background);">
-                    <i class="fas fa-cloud-upload-alt" style="font-size: 2rem; color: ${THEME_COLOR}; margin-bottom: 0.5rem;"></i>
+                    <i class="fas fa-cloud-upload-alt" style="font-size: 2rem; color: var(--ds-good); margin-bottom: 0.5rem;"></i>
                     <p style="color: var(--text-secondary); font-size: 0.9rem;">
                         画像をドラッグ＆ドロップ、またはクリックしてファイルを選択
                     </p>
@@ -786,12 +786,12 @@ function updateDataSummary(container, state) {
 
         summaryEl.innerHTML = `
             <div style="display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.25rem;">
-                <i class="fas fa-info-circle" style="color: ${THEME_COLOR};"></i>
+                <i class="fas fa-info-circle" style="color: var(--ds-good);"></i>
                 <strong>データ概要:</strong> ${state.classes.length}クラス / 合計 ${totalImages}枚
             </div>
             <div style="font-size: 0.8rem; margin-left: 1.5rem;">${classDetails}</div>
             ${warnings.length > 0 ? `
-                <div style="color: #dc2626; font-size: 0.8rem; margin-top: 0.5rem; margin-left: 1.5rem;">
+                <div style="color: var(--ds-danger); font-size: 0.8rem; margin-top: 0.5rem; margin-left: 1.5rem;">
                     <i class="fas fa-exclamation-circle"></i> ${warnings.join('、')}
                 </div>` : ''}
         `;
@@ -825,7 +825,7 @@ function renderDataPreparationSummary(container, state) {
             : '';
         return `
             <div style="display: flex; align-items: center; gap: 0.75rem; padding: 0.5rem 0;">
-                <span style="font-weight: 600; min-width: 80px; color: ${THEME_COLOR};">${escapeHtml(cls.name)}</span>
+                <span style="font-weight: 600; min-width: 80px; color: var(--ds-good);">${escapeHtml(cls.name)}</span>
                 <div style="display: flex; gap: 3px; flex-wrap: wrap; align-items: center;">
                     ${thumbs}${extra}
                 </div>
@@ -835,16 +835,16 @@ function renderDataPreparationSummary(container, state) {
 
     summaryDiv.style.display = 'block';
     summaryDiv.innerHTML = `
-        <div style="background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 12px;
+        <div style="background: var(--ds-good-bg); border: 1px solid #bbf7d0; border-radius: 12px;
                     padding: 1.25rem; margin-bottom: 1.5rem;">
-            <h3 style="margin: 0 0 0.75rem 0; font-size: 1.1rem; color: #166534;">
+            <h3 style="margin: 0 0 0.75rem 0; font-size: 1.1rem; color: var(--ds-good);">
                 <i class="fas fa-check-circle" style="margin-right: 0.5rem;"></i>
                 Step 1: データ準備 (完了)
             </h3>
             <div style="display: flex; gap: 1.5rem; margin-bottom: 0.75rem; font-size: 0.9rem;">
-                <span><i class="fas fa-layer-group" style="color: ${THEME_COLOR}; margin-right: 0.3rem;"></i>
+                <span><i class="fas fa-layer-group" style="color: var(--ds-good); margin-right: 0.3rem;"></i>
                     <strong>${state.classes.length}</strong> クラス</span>
-                <span><i class="fas fa-images" style="color: ${THEME_COLOR}; margin-right: 0.3rem;"></i>
+                <span><i class="fas fa-images" style="color: var(--ds-good); margin-right: 0.3rem;"></i>
                     合計 <strong>${totalImages}</strong> 枚</span>
             </div>
             ${classCards}
@@ -1052,19 +1052,19 @@ function renderEvaluation(container, state) {
     metricsGrid.innerHTML = `
         <div class="metric-card">
             <div class="metric-label">訓練精度</div>
-            <div class="metric-value" style="color: ${THEME_COLOR};">${formatNumber(finalAcc, 4)}</div>
+            <div class="metric-value" style="color: var(--ds-good);">${formatNumber(finalAcc, 4)}</div>
         </div>
         <div class="metric-card">
             <div class="metric-label">検証精度</div>
-            <div class="metric-value" style="color: ${THEME_COLOR};">${formatNumber(finalValAcc, 4)}</div>
+            <div class="metric-value" style="color: var(--ds-good);">${formatNumber(finalValAcc, 4)}</div>
         </div>
         <div class="metric-card">
             <div class="metric-label">訓練損失</div>
-            <div class="metric-value" style="color: #f59e0b;">${formatNumber(finalLoss, 4)}</div>
+            <div class="metric-value" style="color: var(--ds-warn);">${formatNumber(finalLoss, 4)}</div>
         </div>
         <div class="metric-card">
             <div class="metric-label">検証損失</div>
-            <div class="metric-value" style="color: #f59e0b;">${formatNumber(finalValLoss, 4)}</div>
+            <div class="metric-value" style="color: var(--ds-warn);">${formatNumber(finalValLoss, 4)}</div>
         </div>
         <div class="metric-card">
             <div class="metric-label">訓練データ数</div>
@@ -1308,7 +1308,7 @@ function renderConfidenceAnalysis(container, history) {
 
         html += `<div style="margin-bottom: 1.5rem; padding: 1rem; background: var(--background); border-radius: 0.5rem; border: 1px solid var(--border-color);">`;
         html += `<h5 style="font-size: 0.9rem; margin-bottom: 0.75rem; color: var(--text-primary);">
-                    <i class="fas fa-tag" style="color: ${THEME_COLOR};"></i> ${escapeHtml(className)}
+                    <i class="fas fa-tag" style="color: var(--ds-good);"></i> ${escapeHtml(className)}
                     <span style="font-size: 0.75rem; color: var(--text-secondary); margin-left: 0.5rem;">
                         (検証再現率: ${correct.length}/${samples.length} = ${formatNumber(correct.length / samples.length, 2)})
                     </span>
@@ -1317,7 +1317,7 @@ function renderConfidenceAnalysis(container, history) {
         if (correct.length > 0) {
             const top = correct.slice(0, 3);
             html += `<div style="margin-bottom: 0.75rem;">
-                <span style="font-size: 0.8rem; color: #059669; font-weight: 600;">
+                <span style="font-size: 0.8rem; color: var(--ds-good); font-weight: 600;">
                     <i class="fas fa-check-circle"></i> 正解クラスの予測スコアが高い例
                 </span>
                 <div style="display: flex; gap: 0.5rem; margin-top: 0.4rem; flex-wrap: wrap;">`;
@@ -1332,7 +1332,7 @@ function renderConfidenceAnalysis(container, history) {
             if (correct.length > 1) {
                 const bottom = correct.slice(-Math.min(2, correct.length - 1));
                 html += `<div style="margin-bottom: 0.75rem;">
-                    <span style="font-size: 0.8rem; color: #f59e0b; font-weight: 600;">
+                    <span style="font-size: 0.8rem; color: var(--ds-warn); font-weight: 600;">
                         <i class="fas fa-exclamation-triangle"></i> 正解だが予測スコアが低い例
                     </span>
                     <div style="display: flex; gap: 0.5rem; margin-top: 0.4rem; flex-wrap: wrap;">`;
@@ -1348,7 +1348,7 @@ function renderConfidenceAnalysis(container, history) {
 
         if (incorrect.length > 0) {
             html += `<div>
-                <span style="font-size: 0.8rem; color: #ef4444; font-weight: 600;">
+                <span style="font-size: 0.8rem; color: var(--ds-danger); font-weight: 600;">
                     <i class="fas fa-times-circle"></i> 誤分類 (${incorrect.length}件)
                 </span>
                 <div style="display: flex; gap: 0.5rem; margin-top: 0.4rem; flex-wrap: wrap;">`;
@@ -1356,7 +1356,7 @@ function renderConfidenceAnalysis(container, history) {
                 const predictedName = classNames[s.predictedClass];
                 html += `<div style="text-align: center;">
                     <img src="${validationThumbnails[s.idx]}" style="width: 56px; height: 56px; object-fit: cover; border-radius: 4px; border: 2px solid #ef4444;">
-                    <div style="font-size: 0.65rem; color: #ef4444;">→ ${escapeHtml(predictedName)}</div>
+                    <div style="font-size: 0.65rem; color: var(--ds-danger);">→ ${escapeHtml(predictedName)}</div>
                     <div style="font-size: 0.65rem; color: var(--text-secondary);">${formatNumber(s.correctProb * 100, 1)}%</div>
                 </div>`;
             });
@@ -1552,7 +1552,7 @@ async function renderOcclusionAnalysis(container, state, history) {
             }
         } catch (e) {
             const statusEl = container.querySelector(`#ic-occlusion-status-${idx}`);
-            if (statusEl) statusEl.innerHTML = `<span style="color: #ef4444;">分析エラー</span>`;
+            if (statusEl) statusEl.innerHTML = `<span style="color: var(--ds-danger);">分析エラー</span>`;
         }
     }
 }
@@ -1572,7 +1572,7 @@ async function renderInsights(container, state) {
         await renderOcclusionAnalysis(container, state, history);
     } catch (e) {
         if (loadingEl) {
-            loadingEl.innerHTML = `<p style="color: #ef4444;"><i class="fas fa-exclamation-circle"></i> 分析中にエラーが発生しました</p>`;
+            loadingEl.innerHTML = `<p style="color: var(--ds-danger);"><i class="fas fa-exclamation-circle"></i> 分析中にエラーが発生しました</p>`;
         }
     }
 }
@@ -1675,7 +1675,7 @@ async function predictImage(container, state, file) {
                     <div style="background: ${THEME_COLOR_LIGHT}; border: 1px solid ${THEME_COLOR_BORDER};
                                 border-radius: 10px; padding: 1rem; margin-bottom: 1rem;">
                         <div style="font-size: 0.8rem; color: var(--text-secondary); margin-bottom: 0.25rem;">予測結果</div>
-                        <div style="font-size: 1.5rem; font-weight: 700; color: ${THEME_COLOR};">
+                        <div style="font-size: 1.5rem; font-weight: 700; color: var(--ds-good);">
                             ${escapeHtml(predictedClass)}
                         </div>
                         <div style="font-size: 0.85rem; color: var(--text-secondary); margin-top: 0.25rem;">
@@ -1726,8 +1726,8 @@ async function predictImage(container, state, file) {
     } catch (error) {
         console.error('Prediction error:', error);
         resultEl.innerHTML = `
-            <div style="background: #fef2f2; border: 1px solid #fecaca; border-radius: 8px;
-                        padding: 1rem; color: #dc2626;">
+            <div style="background: var(--ds-danger-bg); border: 1px solid #fecaca; border-radius: 8px;
+                        padding: 1rem; color: var(--ds-danger);">
                 <i class="fas fa-exclamation-triangle"></i> 予測中にエラーが発生しました: ${escapeHtml(error.message)}
             </div>`;
     }

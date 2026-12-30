@@ -206,7 +206,7 @@ function renderDistribution(data, colName) {
     const plotData = [{
         x: values,
         type: 'histogram',
-        marker: { color: '#2c5f8a', line: { color: '#204767', width: 1 } },
+        marker: { color: '#287fc4', line: { color: '#204767', width: 1 } },
         opacity: 0.8,
         name: colName
     }];
@@ -342,7 +342,7 @@ function renderMissing(data, allCols) {
             lookFor: { ja: 'このデータでは空欄として検出された値はありません。', en: 'No blank values were detected in this dataset.' },
             nextAction: { ja: '「分布」で極端な値や入力ミスを確認します。0や「不明」が欠損の代わりに使われていないかも確認します。', en: 'Inspect distributions for extreme values or entry errors, and check whether 0 or labels such as “unknown” were used in place of missing values.' },
             caution: { ja: '欠損0件はデータが正しいことの証明ではありません。', en: 'Zero detected missing values does not prove that the data is correct.' }
-        })}<div style="text-align: center; padding: 2rem; color: #10b981;">
+        })}<div style="text-align: center; padding: 2rem; color: var(--ds-good);">
             <i class="fas fa-check-circle fa-3x" style="margin-bottom: 1rem;"></i>
             <h3>欠損値はありません</h3>
             <p>すべての変数にデータが揃っています。</p>
@@ -382,7 +382,7 @@ function renderMissing(data, allCols) {
                             <td><strong data-i18n-ignore>${escapeHtml(m.col)}</strong></td>
                             <td>${m.missing}</td>
                             <td>${m.rate.toFixed(1)}%</td>
-                            <td>${m.rate > 50 ? '<span style="color:#ef4444;">要注意</span>' : m.rate > 20 ? '<span style="color:#f59e0b;">注意</span>' : '<span style="color:#10b981;">軽微</span>'}</td>
+                            <td>${m.rate > 50 ? '<span style="color:var(--ds-danger);">要注意</span>' : m.rate > 20 ? '<span style="color:var(--ds-warn);">注意</span>' : '<span style="color:var(--ds-good);">軽微</span>'}</td>
                         </tr>
                     `).join('')}
                 </tbody>

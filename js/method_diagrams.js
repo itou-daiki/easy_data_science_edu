@@ -1,8 +1,8 @@
 // 図に使う数値は公開デモの集計または明示した説明用の例。
-const blue = '#1066ae',
-    rust = '#ae430d',
-    ink = '#183654',
-    teal = '#067469';
+const blue = 'var(--dit-blue)',
+    rust = 'var(--dit-accent)',
+    ink = 'var(--dit-ink)',
+    teal = 'var(--ds-teal)';
 const sum = (items, draw) => items.map(draw).join('');
 const seq = (n, draw) => Array.from({ length: n }, (_, j) => draw(j)).join('');
 const svg = (w, h, body, alt) =>
@@ -25,12 +25,12 @@ function icon(id) {
         ),
         eda: sum([9, 18, 36, 29, 12, 4], (v, j) => rect(4 + 11 * j, 44 - v, 10, v)),
         'data-rules': seq(9, (j) =>
-            rect(3 + (j % 3) * 23, 4 + Math.floor(j / 3) * 14, 21, 12, j < 3 ? blue : '#b4d7f3')
+            rect(3 + (j % 3) * 23, 4 + Math.floor(j / 3) * 14, 21, 12, j < 3 ? blue : 'var(--dit-border)')
         ),
         workflow: seq(5, (j) => rect(2 + 14 * j, 8, 12, 31, j === 4 ? rust : blue)),
         'prediction-mode':
             rect(2, 8, 40, 32, ink) +
-            label(22, 28, 'JSON', 'white', 11) +
+            label(22, 28, 'JSON', 'var(--dit-paper)', 11) +
             line(45, 24, 69, 24) +
             line(61, 16, 69, 24) +
             line(61, 32, 69, 24),
@@ -41,7 +41,7 @@ function icon(id) {
         audio: sum([5, 16, 10, 32, 42, 21, 12, 29, 18, 8, 4], (v, j) => rect(3 + 6 * j, 24 - v / 2, 4, v, teal)),
         video:
             rect(2, 7, 68, 35, ink) +
-            seq(3, (j) => rect(5 + 22 * j, 10, 18, 29, '#e1effa') + dot(12 + 22 * j, 31 - j * 8, 5, rust)),
+            seq(3, (j) => rect(5 + 22 * j, 10, 18, 29, 'var(--dit-paper)') + dot(12 + 22 * j, 31 - j * 8, 5, rust)),
     };
     return svg(72, 48, icons[id]);
 }

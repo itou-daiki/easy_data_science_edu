@@ -373,8 +373,8 @@ export function render(container, _data, _characteristics) {
     function showError(message, en = 'Unable to load this file. Choose a valid model JSON saved by easyDataScience.') {
         const infoDiv = container.querySelector('#pm-model-info');
         infoDiv.innerHTML = `
-            <div style="background: #fef2f2; border: 1px solid #fecaca; border-radius: 12px; padding: 1.25rem; margin-bottom: 1rem;">
-                <p style="color: #dc2626; margin: 0;" role="alert"><span data-i18n-en="${escapeHtml(en)}">${escapeHtml(message)}</span></p>
+            <div style="background: var(--ds-danger-bg); border: 1px solid #fecaca; border-radius: 12px; padding: 1.25rem; margin-bottom: 1rem;">
+                <p style="color: var(--ds-danger); margin: 0;" role="alert"><span data-i18n-en="${escapeHtml(en)}">${escapeHtml(message)}</span></p>
             </div>
         `;
         infoDiv.style.display = 'block';
@@ -477,8 +477,8 @@ export function render(container, _data, _characteristics) {
                         <p class="estimate">
                             ${formatNumber(prediction[0], 4)}<small data-i18n-ignore>${targetUnit(data.targetCol)}</small>
                         </p>
-                        <p style="font-size: 0.85rem; color: #64748b;"><span data-i18n-en="Target">目的変数</span>　<span data-i18n-ignore>${escapeHtml(data.targetCol)}</span></p>
-                        <p data-i18n-en="This is a point estimate. It gives no prediction interval for an individual case." style="font-size: 0.82rem; color: #92400e;">この値は点予測です。個別の将来観測に対する予測区間ではありません。</p>
+                        <p style="font-size: 0.85rem; color: var(--dit-muted);"><span data-i18n-en="Target">目的変数</span>　<span data-i18n-ignore>${escapeHtml(data.targetCol)}</span></p>
+                        <p data-i18n-en="This is a point estimate. It gives no prediction interval for an individual case." style="font-size: 0.82rem; color: var(--ds-warn);">この値は点予測です。個別の将来観測に対する予測区間ではありません。</p>
                     </div>
                 `;
             } else {
@@ -499,7 +499,7 @@ export function render(container, _data, _characteristics) {
                                         const p = Math.min(1, Math.max(0, Number(proba[0][idx]) || 0));
                                         return `<div style="display: flex; align-items: center; margin: 0.35rem 0;">
                                             <span style="width: 100px; font-size: 0.85rem; flex-shrink: 0;" data-i18n-ignore>${escapeHtml(label)}</span>
-                                            <div style="flex: 1; background: #e2e8f0; border-radius: 4px; height: 22px; margin: 0 0.5rem;">
+                                            <div style="flex: 1; background: var(--dit-ground); border-radius: 4px; height: 22px; margin: 0 0.5rem;">
                                                 <div style="width: ${(p * 100).toFixed(1)}%; background: ${THEME}; border-radius: 4px; height: 100%; transition: width 0.5s;"></div>
                                             </div>
                                             <span class="probability-value">${(p * 100).toFixed(1)}%</span>
@@ -517,7 +517,7 @@ export function render(container, _data, _characteristics) {
                         <p class="estimate">
                             <span data-i18n-ignore>${escapeHtml(predictedLabel)}</span>
                         </p>
-                        <p style="font-size: 0.85rem; color: #64748b;"><span data-i18n-en="Target">目的変数</span>　<span data-i18n-ignore>${escapeHtml(data.targetCol)}</span></p>
+                        <p style="font-size: 0.85rem; color: var(--dit-muted);"><span data-i18n-en="Target">目的変数</span>　<span data-i18n-ignore>${escapeHtml(data.targetCol)}</span></p>
                         ${probaHtml}
                     </div>
                 `;
@@ -533,8 +533,8 @@ export function render(container, _data, _characteristics) {
 
     function showResultError(div, message) {
         div.innerHTML = `
-            <div style="background: #fef2f2; border: 1px solid #fecaca; border-radius: 12px; padding: 1rem; margin-top: 1rem;">
-                <p style="color: #dc2626; margin: 0;" role="alert"><i class="fas fa-exclamation-triangle"></i> ${escapeHtml(message)}</p>
+            <div style="background: var(--ds-danger-bg); border: 1px solid #fecaca; border-radius: 12px; padding: 1rem; margin-top: 1rem;">
+                <p style="color: var(--ds-danger); margin: 0;" role="alert"><i class="fas fa-exclamation-triangle"></i> ${escapeHtml(message)}</p>
             </div>
         `;
         div.style.display = 'block';

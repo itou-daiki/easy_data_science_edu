@@ -1595,6 +1595,12 @@ export function initializeI18n() {
     }
 
     initialized = true;
+    // The guide opens in a separate tab. Apply its preference without writing it back.
+    window.addEventListener('storage', event => {
+        if (event.key === LANGUAGE_STORAGE_KEY && event.newValue !== currentLanguage) {
+            setLanguage(event.newValue, { persist: false });
+        }
+    });
     for (const group of document.querySelectorAll('[data-language-switch], .input-method')) {
         group.addEventListener('keydown', event => {
             if (event.altKey || event.ctrlKey || event.metaKey) return;

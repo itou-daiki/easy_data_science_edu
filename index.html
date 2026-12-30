@@ -3,6 +3,7 @@
 
 <head>
     <meta charset="UTF-8">
+    <script src="js/dit-theme.js"></script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>easyDataScience - ブラウザ機械学習アプリ</title>
 
@@ -20,9 +21,11 @@
 
     <!-- Custom CSS -->
     <link rel="stylesheet" href="css/dit-foundation.css">
-    <link rel="stylesheet" href="css/style.css?v=20261226-lab">
-    <link rel="stylesheet" href="css/easy-suite.css?v=20261230-forms">
-    <link rel="stylesheet" href="css/analysis-suite.css?v=20261230-forms">
+    <link rel="stylesheet" href="css/style.css?v=20261231-theme">
+    <link rel="stylesheet" href="css/easy-suite.css?v=20261231-theme">
+    <link rel="stylesheet" href="css/analysis-suite.css?v=20261231-theme">
+    <link rel="stylesheet" href="css/dit-chrome.css">
+    <link rel="stylesheet" href="css/appearance.css">
 </head>
 
 <body>
@@ -126,23 +129,22 @@
     <main id="main-app" data-suite="ml" style="display: none;">
         <header class="hero-section">
             <div class="app-bar">
+                <a data-dit-logo href="https://dit-lab.jp/" target="_blank" rel="noopener noreferrer"><img src="image/dit-lab.svg" alt="Dit-Lab." width="38" height="38"></a>
                 <div class="app-brand">
                     <h1 class="hero-title">easyDataScience</h1>
-                    <p class="hero-subtitle" data-i18n-en="Machine learning in your browser">ブラウザで使える機械学習ツール</p>
+                    <a data-dit-credit="header" href="https://dit-lab.jp/profile/" target="_blank" rel="noopener noreferrer">Created by Dit-Lab,(Daiki ITO)</a>
                 </div>
                 <div class="hero-actions">
-                    <div class="language-switch" role="radiogroup"
-                    data-language-switch data-i18n-ignore aria-label="表示言語">
-                    <i class="fas fa-language" aria-hidden="true"></i>
-                    <button type="button" class="language-option active" data-language-option="ja" lang="ja" role="radio" aria-label="日本語"
-                        aria-checked="true">JP</button>
-                    <button type="button" class="language-option" data-language-option="en" lang="en" role="radio"
-                        aria-checked="false" tabindex="-1">English</button>
+                    <div class="language-switch" role="radiogroup" data-language-switch data-i18n-ignore aria-label="表示言語">
+                        <button type="button" class="language-option active" data-language-option="ja" lang="ja" role="radio" aria-label="日本語" aria-checked="true">JP</button>
+                        <button type="button" class="language-option" data-language-option="en" lang="en" role="radio" aria-checked="false" tabindex="-1">English</button>
+                    </div>
+                    <a href="manual.html" target="_blank" rel="noopener" class="app-bar-link">
+                        <i class="fas fa-book-open" aria-hidden="true"></i>
+                        <span data-i18n-en="User guide">使い方マニュアル</span>
+                    </a>
                 </div>
-                <a href="manual.html" target="_blank" class="app-bar-link">
-                    <i class="fas fa-book-open"></i> 使い方マニュアル
-                </a>
-                </div>
+                <button type="button" data-dit-theme-toggle data-i18n-ignore aria-label="ダークモード" aria-pressed="false"></button>
             </div>
         </header>
         <div class="app-utilities">
@@ -484,11 +486,8 @@
         <!-- Footer -->
         <footer class="footer">
             <div class="footer-content">
-                <a class="dit-lab-link" href="https://dit-lab.jp/" target="_blank" rel="noopener noreferrer">
-                    <img src="image/dit-lab.png" width="80" height="80" loading="lazy" alt="Dit-Lab">
-                </a>
                 <p>&copy; 2022-2026 Dit-Lab (Daiki Ito). All Rights Reserved.</p>
-                <p>Created by Dit-Lab,(Daiki ITO)</p>
+                <a data-dit-credit="footer" href="https://dit-lab.jp/profile/" target="_blank" rel="noopener noreferrer">Created by Dit-Lab,(Daiki ITO)</a>
                 <div class="footer-links">
                     <a href="https://github.com/itou-daiki/easy_data_science_edu" target="_blank" rel="noopener noreferrer">
                         <i class="fab fa-github"></i> GitHub
@@ -501,21 +500,22 @@
     <!-- Custom JavaScript -->
     <script type="importmap">
         {"imports": {
-            "./js/i18n.js": "./js/i18n.js?v=20261230-design",
-            "./js/analysis_intro.js": "./js/analysis_intro.js?v=20261226-lab",
-            "./js/utils.js": "./js/utils.js?v=20261230-design",
+            "./js/i18n.js": "./js/i18n.js?v=20261231-theme",
+            "./js/method_diagrams.js": "./js/method_diagrams.js?v=20261231-theme",
+            "./js/analysis_intro.js": "./js/analysis_intro.js?v=20261231-theme",
+            "./js/utils.js": "./js/utils.js?v=20261231-theme",
             "./js/ai_panel.js": "./js/ai_panel.js?v=20261226",
             "./js/ai_assistant.js": "./js/ai_assistant.js?v=20261230-design",
             "./js/ai_assistant.js?v=20261230-depth": "./js/ai_assistant.js?v=20261230-design",
-            "./js/analyses/prediction_mode.js": "./js/analyses/prediction_mode.js?v=20261230-forms",
-            "./js/analyses/eda.js": "./js/analyses/eda.js?v=20261226-analysis",
-            "./js/analyses/audio_classification.js": "./js/analyses/audio_classification.js?v=20261226-audio",
-            "./js/analyses/model_workflow.js": "./js/analyses/model_workflow.js?v=20261230-forms",
-            "./js/analyses/regression.js": "./js/analyses/regression.js?v=20261230-forms",
-            "./js/analyses/classification.js": "./js/analyses/classification.js?v=20261230-forms"
+            "./js/analyses/prediction_mode.js": "./js/analyses/prediction_mode.js?v=20261231-theme",
+            "./js/analyses/eda.js": "./js/analyses/eda.js?v=20261231-theme",
+            "./js/analyses/audio_classification.js": "./js/analyses/audio_classification.js?v=20261231-theme",
+            "./js/analyses/model_workflow.js": "./js/analyses/model_workflow.js?v=20261231-theme",
+            "./js/analyses/regression.js": "./js/analyses/regression.js?v=20261231-theme",
+            "./js/analyses/classification.js": "./js/analyses/classification.js?v=20261231-theme"
         }}
     </script>
-    <script type="module" src="js/main.js?v=20261230-forms"></script>
+    <script type="module" src="js/main.js?v=20261231-theme"></script>
 </body>
 
 </html>

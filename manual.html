@@ -3,6 +3,7 @@
 
 <head>
     <meta charset="UTF-8">
+    <script src="js/dit-theme.js"></script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>easyDataScience - 使い方マニュアル</title>
 
@@ -13,30 +14,38 @@
         integrity="sha384-iw3OoTErCYJJB9mCa8LNS2hbsQ7M3C0EpIsO/H5+EGAkPGc6rk+V8i04oW/K5xq0" crossorigin="anonymous">
     <link href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&amp;display=swap" rel="stylesheet">
     <link rel="stylesheet" href="css/dit-foundation.css">
-    <link rel="stylesheet" href="css/easy-suite.css?v=20261230-forms">
-    <link rel="stylesheet" href="css/manual-guide.css?v=20261226-visual">
-    <link rel="stylesheet" href="css/manual-figures.css?v=20261226-ml1">
+    <link rel="stylesheet" href="css/easy-suite.css?v=20261231-theme">
+    <link rel="stylesheet" href="css/manual-guide.css?v=20261231-theme">
+    <link rel="stylesheet" href="css/manual-figures.css?v=20261231-theme">
+    <link rel="stylesheet" href="css/dit-chrome.css">
+    <link rel="stylesheet" href="css/appearance.css">
     <script src="js/manual_guide.js?v=20261226-ml1" defer></script>
 </head>
 <body data-suite="ml">
-    <header class="guide-bar">
-        <h1 class="app-brand">
-            <span class="hero-title">easyDataScience</span>
-            <small>使い方マニュアル</small>
-        </h1>
-        <a href="#overview" class="reference-jump"><i class="fas fa-chart-column" aria-hidden="true"></i><span data-i18n-en="Visual index">図から分析を選ぶ</span></a>
-        <a href="index.html" class="open-app" target="_blank" rel="noopener">
-            <i class="fas fa-arrow-up-right-from-square" aria-hidden="true"></i>
-            <span data-i18n-en="Open app in a new tab">アプリを別タブで開く</span>
-        </a>
-        <div class="language-switch" role="radiogroup"
-            data-language-switch data-i18n-ignore aria-label="表示言語">
-            <button type="button" class="language-option active" data-language-option="ja" lang="ja" role="radio" aria-label="日本語"
-                aria-checked="true">JP</button>
-            <button type="button" class="language-option" data-language-option="en" lang="en" role="radio"
-                aria-checked="false" tabindex="-1">English</button>
+    <header class="hero-section">
+        <div class="app-bar">
+            <a data-dit-logo href="https://dit-lab.jp/" target="_blank" rel="noopener noreferrer"><img src="image/dit-lab.svg" alt="Dit-Lab." width="38" height="38"></a>
+            <div class="app-brand">
+                <h1 class="hero-title">easyDataScience</h1>
+                <a data-dit-credit="header" href="https://dit-lab.jp/profile/" target="_blank" rel="noopener noreferrer">Created by Dit-Lab,(Daiki ITO)</a>
+            </div>
+            <div class="hero-actions">
+                <div class="language-switch" role="radiogroup" data-language-switch data-i18n-ignore aria-label="表示言語">
+                    <button type="button" class="language-option active" data-language-option="ja" lang="ja" role="radio" aria-label="日本語" aria-checked="true">JP</button>
+                    <button type="button" class="language-option" data-language-option="en" lang="en" role="radio" aria-checked="false" tabindex="-1">English</button>
+                </div>
+                <a href="index.html" class="app-bar-link open-app" target="_blank" rel="noopener">
+                    <i class="fas fa-arrow-up-right-from-square" aria-hidden="true"></i>
+                    <span data-i18n-en="Open app">アプリを開く</span>
+                </a>
+            </div>
+            <button type="button" data-dit-theme-toggle data-i18n-ignore aria-label="ダークモード" aria-pressed="false"></button>
         </div>
     </header>
+    <div class="guide-links">
+        <strong data-i18n-en="User guide">使い方マニュアル</strong>
+        <a href="#overview" class="reference-jump"><i class="fas fa-chart-column" aria-hidden="true"></i><span data-i18n-en="Visual index">図から分析を選ぶ</span></a>
+    </div>
     <div class="guide-layout">
         <details class="contents" open>
             <summary data-i18n-en="Contents">目次</summary>
@@ -640,11 +649,16 @@
                 </ul>
                 <p data-i18n-en="Sources checked: August 30, 2026.">確認日: 2026年8月30日。</p>
             </section>
-        <footer style="padding:12px 6px;text-align:center;font-size:12px;line-height:1.5">Created by Dit-Lab,(Daiki ITO)</footer>
         </main>
     </div>
 
-    <script type="importmap">{"imports":{"./js/i18n.js":"./js/i18n.js?v=20261230-design"}}</script>
+    <footer class="footer"><a data-dit-credit="footer" href="https://dit-lab.jp/profile/" target="_blank" rel="noopener noreferrer">Created by Dit-Lab,(Daiki ITO)</a></footer>
+
+    <script type="importmap">{"imports":{
+        "./js/i18n.js":"./js/i18n.js?v=20261231-theme",
+        "./js/manual_examples.js?v=20261230-design":"./js/manual_examples.js?v=20261231-theme",
+        "./js/method_diagrams.js":"./js/method_diagrams.js?v=20261231-theme"
+    }}</script>
     <script type="module">
         import { initializeI18n } from './js/i18n.js';
         import { initializeFigures } from './js/manual_figures.js?v=20261230-design';

@@ -309,13 +309,13 @@ export function dispose() {
 
 function buildInitialHTML() {
     return `
-        <h2><i class="fas fa-microphone" style="color: ${ACCENT};"></i> 音声分類</h2>
+        <h2><i class="fas fa-microphone" style="color: var(--ds-violet);"></i> 音声分類</h2>
         <p style="color: var(--text-secondary); margin-bottom: 1.5rem;">
             マイクまたはファイルから音声サンプルを収集し、TensorFlow.js で分類モデルを学習します。
         </p>
         ${createStepIndicator(STEPS, 0)}
         <div id="ac-step1" class="model-config" style="margin-top: 1.5rem;">
-            <h3><i class="fas fa-database" style="color: ${ACCENT};"></i> Step 1: データ準備</h3>
+            <h3><i class="fas fa-database" style="color: var(--ds-violet);"></i> Step 1: データ準備</h3>
             <p style="color: var(--text-secondary); margin: 0.5rem 0 1rem;">
                 各クラスごとに2つ以上の音声サンプルを録音またはアップロードしてください（3秒クリップ）。
             </p>
@@ -405,9 +405,9 @@ function renderClasses(container, state) {
     classesContainer.innerHTML = state.classes.map((cls, ci) => `
         <div class="ac-class-block" data-class-index="${ci}"
              style="border: 1px solid ${ACCENT_BORDER}; border-radius: 12px;
-                    padding: 1rem; margin-bottom: 1rem; background: white;">
+                    padding: 1rem; margin-bottom: 1rem; background: var(--dit-paper);">
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.75rem;">
-                <h4 style="margin: 0; color: ${ACCENT};">
+                <h4 style="margin: 0; color: var(--ds-violet);">
                     <i class="fas fa-tag"></i> <span data-i18n-ignore>${escapeHtml(cls.name)}</span>
                     <span style="font-size: 0.85rem; color: var(--text-secondary); font-weight: 400;">
                         (${cls.samples.length} サンプル)
@@ -415,11 +415,11 @@ function renderClasses(container, state) {
                 </h4>
                 <div style="display: flex; gap: 0.5rem;">
                     <button class="ac-record-btn" data-ci="${ci}"
-                        style="padding: 0.4rem 0.75rem; background: #ef4444; color: white;
+                        style="padding: 0.4rem 0.75rem; background: #b91c1c; color: white;
                                border: none; border-radius: 6px; cursor: pointer; font-size: 0.85rem;">
                         <i class="fas fa-microphone"></i> 録音
                     </button>
-                    <label style="padding: 0.4rem 0.75rem; background: #3b82f6; color: white;
+                    <label style="padding: 0.4rem 0.75rem; background: var(--ds-action); color: white;
                                   border: none; border-radius: 6px; cursor: pointer; font-size: 0.85rem;
                                   display: inline-flex; align-items: center; gap: 0.3rem;">
                         <i class="fas fa-upload"></i> アップロード
@@ -427,7 +427,7 @@ function renderClasses(container, state) {
                                style="display: none;" multiple>
                     </label>
                     <button class="ac-remove-class" data-ci="${ci}" aria-label="${escapeHtml(cls.name)}を削除"
-                        style="padding: 0.4rem 0.5rem; background: #f1f5f9; color: #64748b;
+                        style="padding: 0.4rem 0.5rem; background: var(--dit-ground); color: var(--dit-muted);
                                border: none; border-radius: 6px; cursor: pointer; font-size: 0.85rem;">
                         <i class="fas fa-trash"></i>
                     </button>
@@ -435,9 +435,9 @@ function renderClasses(container, state) {
             </div>
             <div class="ac-recording-indicator" data-ci="${ci}"
                  style="display: none; text-align: center; padding: 0.5rem;
-                        background: #fef2f2; border-radius: 8px; margin-bottom: 0.5rem;">
-                <i class="fas fa-circle" style="color: #ef4444; animation: blink 1s infinite;"></i>
-                <span style="margin-left: 0.5rem; color: #dc2626; font-weight: 600;">録音中... (3秒)</span>
+                        background: var(--ds-danger-bg); border-radius: 8px; margin-bottom: 0.5rem;">
+                <i class="fas fa-circle" style="color: var(--ds-danger); animation: blink 1s infinite;"></i>
+                <span style="margin-left: 0.5rem; color: var(--ds-danger); font-weight: 600;">録音中... (3秒)</span>
             </div>
             <div class="ac-samples-list" data-ci="${ci}"
                  style="display: flex; flex-wrap: wrap; gap: 0.5rem;">
@@ -557,16 +557,16 @@ function renderClasses(container, state) {
 function sampleCard(ci, si, _sample) {
     return `
         <div style="display: flex; align-items: center; gap: 0.4rem; padding: 0.3rem 0.5rem;
-                    background: ${ACCENT_LIGHT}; border-radius: 8px; font-size: 0.8rem;">
+                    background: var(--dit-ground); border-radius: 8px; font-size: 0.8rem;">
             <canvas class="ac-waveform-canvas" data-ci="${ci}" data-si="${si}"
                     width="80" height="30"
                     style="border-radius: 4px; cursor: pointer;"></canvas>
             <button class="ac-play-btn" data-ci="${ci}" data-si="${si}" aria-label="音声サンプルを再生"
-                    style="background: none; border: none; color: ${ACCENT}; cursor: pointer; font-size: 1rem;">
+                    style="background: none; border: none; color: var(--ds-violet); cursor: pointer; font-size: 1rem;">
                 <i class="fas fa-play-circle"></i>
             </button>
             <button class="ac-remove-sample" data-ci="${ci}" data-si="${si}" aria-label="音声サンプルを削除"
-                    style="background: none; border: none; color: #94a3b8; cursor: pointer; font-size: 0.85rem;">
+                    style="background: none; border: none; color: var(--dit-muted); cursor: pointer; font-size: 0.85rem;">
                 <i class="fas fa-times"></i>
             </button>
         </div>
@@ -600,9 +600,9 @@ async function runTraining(container, state) {
 
     step2.innerHTML = `
         <div class="model-config">
-            <h3><i class="fas fa-brain" style="color: ${ACCENT};"></i> Step 2: 特徴抽出と学習</h3>
+            <h3><i class="fas fa-brain" style="color: var(--ds-violet);"></i> Step 2: 特徴抽出と学習</h3>
             <div id="ac-train-progress" style="text-align: center; padding: 2rem;">
-                <i class="fas fa-spinner fa-spin fa-2x" style="color: ${ACCENT};"></i>
+                <i class="fas fa-spinner fa-spin fa-2x" style="color: var(--ds-violet);"></i>
                 <p style="margin-top: 1rem; font-weight: 600;">TensorFlow.js を読み込み中...</p>
             </div>
         </div>
@@ -612,7 +612,7 @@ async function runTraining(container, state) {
         await ensureTensorFlow();
     } catch (err) {
         step2.querySelector('#ac-train-progress').innerHTML = `
-            <p style="color: #ef4444; font-weight: 600;">
+            <p style="color: var(--ds-danger); font-weight: 600;">
                 <i class="fas fa-exclamation-triangle"></i> ${escapeHtml(err.message)}
             </p>
             <p style="color: var(--text-secondary); margin-top: 0.5rem;">
@@ -625,7 +625,7 @@ async function runTraining(container, state) {
 
     const progressEl = step2.querySelector('#ac-train-progress');
     progressEl.innerHTML = `
-        <i class="fas fa-cogs fa-2x" style="color: ${ACCENT};"></i>
+        <i class="fas fa-cogs fa-2x" style="color: var(--ds-violet);"></i>
         <p style="margin-top: 1rem; font-weight: 600;">特徴量を抽出しています...</p>
     `;
 
@@ -662,10 +662,10 @@ async function runTraining(container, state) {
     const validationFeatures = validationFeaturesRaw.map(features => normalizeFeatures(features, normStats));
 
     progressEl.innerHTML = `
-        <i class="fas fa-brain fa-2x" style="color: ${ACCENT};"></i>
+        <i class="fas fa-brain fa-2x" style="color: var(--ds-violet);"></i>
         <p style="margin-top: 1rem; font-weight: 600;">モデルを学習中...</p>
         <div id="ac-epoch-info" style="margin-top: 0.75rem; color: var(--text-secondary);"></div>
-        <div style="width: 80%; margin: 1rem auto; background: #f1f5f9; border-radius: 8px; height: 8px;">
+        <div style="width: 80%; margin: 1rem auto; background: var(--dit-ground); border-radius: 8px; height: 8px;">
             <div id="ac-progress-bar" style="width: 0%; height: 100%; background: ${ACCENT};
                  border-radius: 8px; transition: width 0.3s;"></div>
         </div>
@@ -794,21 +794,21 @@ function showStep3(container, state) {
 
     step3.innerHTML = `
         <div class="model-config">
-            <h3><i class="fas fa-chart-bar" style="color: ${ACCENT};"></i> Step 3: 評価</h3>
+            <h3><i class="fas fa-chart-bar" style="color: var(--ds-violet);"></i> Step 3: 評価</h3>
 
             <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
                         gap: 1rem; margin: 1.5rem 0;">
                 <div class="metric-card">
                     <div class="metric-label">検証正解率</div>
-                    <div class="metric-value" style="color: ${ACCENT};">${(overallAcc * 100).toFixed(1)}%</div>
+                    <div class="metric-value" style="color: var(--ds-violet);">${(overallAcc * 100).toFixed(1)}%</div>
                 </div>
                 <div class="metric-card">
                     <div class="metric-label">クラス数</div>
-                    <div class="metric-value" style="color: ${ACCENT};">${numClasses}</div>
+                    <div class="metric-value" style="color: var(--ds-violet);">${numClasses}</div>
                 </div>
                 <div class="metric-card">
                     <div class="metric-label">検証サンプル数</div>
-                    <div class="metric-value" style="color: ${ACCENT};">${state.validationCount}</div>
+                    <div class="metric-value" style="color: var(--ds-violet);">${state.validationCount}</div>
                 </div>
             </div>
 
@@ -823,9 +823,9 @@ function showStep3(container, state) {
             <h4 style="margin: 1.5rem 0 0.75rem;"><i class="fas fa-bullseye"></i> クラス別再現率</h4>
             <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 0.75rem;">
                 ${perClass.map(pc => `
-                    <div style="background: ${ACCENT_LIGHT}; border-radius: 10px; padding: 0.75rem 1rem;
+                    <div style="background: var(--dit-ground); border-radius: 10px; padding: 0.75rem 1rem;
                                 border-left: 4px solid ${ACCENT};">
-                        <div style="font-weight: 600; color: ${ACCENT};">${escapeHtml(pc.name)}</div>
+                        <div style="font-weight: 600; color: var(--ds-violet);">${escapeHtml(pc.name)}</div>
                         <div style="font-size: 1.25rem; font-weight: 700; margin-top: 0.25rem;">
                             ${pc.recall == null ? 'N/A' : `${(pc.recall * 100).toFixed(1)}%`}
                         </div>
@@ -927,17 +927,17 @@ function showStep4(container, state) {
 
     step4.innerHTML = `
         <div class="model-config">
-            <h3><i class="fas fa-magic" style="color: ${ACCENT};"></i> Step 4: 予測</h3>
+            <h3><i class="fas fa-magic" style="color: var(--ds-violet);"></i> Step 4: 予測</h3>
             <p style="color: var(--text-secondary); margin: 0.5rem 0 1.5rem;">
                 新しい音声を録音またはアップロードして分類結果を確認しましょう。
             </p>
             <div style="display: flex; gap: 1rem; flex-wrap: wrap; margin-bottom: 1.5rem;">
-                <button id="ac-pred-record" style="padding: 0.75rem 1.5rem; background: #ef4444;
+                <button id="ac-pred-record" style="padding: 0.75rem 1.5rem; background: #b91c1c;
                     color: white; border: none; border-radius: 8px; cursor: pointer;
                     font-weight: 600; font-size: 1rem; display: flex; align-items: center; gap: 0.5rem;">
                     <i class="fas fa-microphone"></i> 録音して予測
                 </button>
-                <label style="padding: 0.75rem 1.5rem; background: #3b82f6; color: white;
+                <label style="padding: 0.75rem 1.5rem; background: var(--ds-action); color: white;
                               border: none; border-radius: 8px; cursor: pointer;
                               font-weight: 600; font-size: 1rem; display: inline-flex;
                               align-items: center; gap: 0.5rem;">
@@ -947,9 +947,9 @@ function showStep4(container, state) {
             </div>
             <div id="ac-pred-recording-indicator"
                  style="display: none; text-align: center; padding: 0.75rem;
-                        background: #fef2f2; border-radius: 8px; margin-bottom: 1rem;">
-                <i class="fas fa-circle" style="color: #ef4444; animation: blink 1s infinite;"></i>
-                <span style="margin-left: 0.5rem; color: #dc2626; font-weight: 600;">録音中... (3秒)</span>
+                        background: var(--ds-danger-bg); border-radius: 8px; margin-bottom: 1rem;">
+                <i class="fas fa-circle" style="color: var(--ds-danger); animation: blink 1s infinite;"></i>
+                <span style="margin-left: 0.5rem; color: var(--ds-danger); font-weight: 600;">録音中... (3秒)</span>
             </div>
             <div id="ac-pred-result"></div>
         </div>
@@ -1007,7 +1007,7 @@ async function showPrediction(container, state, audioBuffer, blob) {
         <div style="border: 2px solid ${ACCENT}; border-radius: 12px; padding: 1.5rem; margin-top: 1rem;">
             <div style="text-align: center; margin-bottom: 1.5rem;">
                 <div style="font-size: 0.9rem; color: var(--text-secondary); margin-bottom: 0.5rem;">予測結果</div>
-                <div style="font-size: 2rem; font-weight: 700; color: ${ACCENT};">
+                <div style="font-size: 2rem; font-weight: 700; color: var(--ds-violet);">
                     ${escapeHtml(predictedClass)}
                 </div>
                 <div style="font-size: 1rem; color: var(--text-secondary); margin-top: 0.25rem;">

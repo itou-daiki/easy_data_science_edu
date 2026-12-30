@@ -16,10 +16,7 @@ const THEME = Object.freeze({
     success: '#10b981',
     warning: '#f59e0b',
     danger: '#ef4444',
-    textPrimary: '#1e293b',
     textSecondary: '#64748b',
-    border: '#e2e8f0',
-    cardBg: '#ffffff',
 });
 
 const TABS = Object.freeze([
@@ -37,21 +34,21 @@ const TABS = Object.freeze([
 
 function buildStyles() {
     return `<style>
-.lg-container { font-family: 'Inter', sans-serif; color: ${THEME.textPrimary}; }
+.lg-container { font-family: 'Inter', sans-serif; color: var(--dit-ink); }
 
 .lg-tabs {
     display: flex; gap: 0.25rem; flex-wrap: wrap;
-    border-bottom: 2px solid ${THEME.border}; margin-bottom: 1.5rem; padding-bottom: 0;
+    border-bottom: 2px solid var(--dit-line); margin-bottom: 1.5rem; padding-bottom: 0;
 }
 .lg-tab {
     padding: 0.6rem 1rem; border: none; background: none; cursor: pointer;
-    font-size: 0.85rem; font-weight: 500; color: ${THEME.textSecondary};
+    font-size: 0.85rem; font-weight: 500; color: var(--dit-muted);
     border-bottom: 2px solid transparent; margin-bottom: -2px;
     transition: all 0.2s ease; border-radius: 6px 6px 0 0;
 }
-.lg-tab:hover { color: ${THEME.primary}; background: ${THEME.primaryBg}; }
+.lg-tab:hover { color: var(--dit-blue); background: ${THEME.primaryBg}; }
 .lg-tab.active {
-    color: ${THEME.primary}; border-bottom-color: ${THEME.primary};
+    color: var(--dit-blue); border-bottom-color: var(--dit-blue);
     background: ${THEME.primaryBg}; font-weight: 600;
 }
 .lg-tab i { margin-right: 0.4rem; }
@@ -62,13 +59,13 @@ function buildStyles() {
 
 .lg-section { margin-bottom: 2rem; }
 .lg-section h3 {
-    font-size: 1.15rem; font-weight: 700; color: ${THEME.primary};
+    font-size: 1.15rem; font-weight: 700; color: var(--dit-blue);
     margin-bottom: 0.75rem; display: flex; align-items: center; gap: 0.5rem;
 }
-.lg-section p { line-height: 1.8; color: ${THEME.textSecondary}; margin-bottom: 0.75rem; }
+.lg-section p { line-height: 1.8; color: var(--dit-muted); margin-bottom: 0.75rem; }
 
 .lg-card {
-    background: ${THEME.cardBg}; border: 1px solid ${THEME.border};
+    background: var(--dit-paper); border: 1px solid var(--dit-line);
     border-radius: 12px; padding: 1.25rem; margin-bottom: 1rem;
     box-shadow: 0 1px 3px rgba(0,0,0,0.04);
 }
@@ -79,11 +76,11 @@ function buildStyles() {
 
 .lg-takeaway {
     background: linear-gradient(135deg, ${THEME.primaryBg}, rgba(6,182,212,0.06));
-    border-left: 4px solid ${THEME.primary}; border-radius: 0 10px 10px 0;
+    border-left: 4px solid var(--dit-blue); border-radius: 0 10px 10px 0;
     padding: 1rem 1.25rem; margin-top: 1.25rem;
 }
 .lg-takeaway-title {
-    font-weight: 700; font-size: 0.9rem; color: ${THEME.primary};
+    font-weight: 700; font-size: 0.9rem; color: var(--dit-blue);
     margin-bottom: 0.4rem; display: flex; align-items: center; gap: 0.4rem;
 }
 .lg-takeaway p { margin: 0; font-size: 0.9rem; line-height: 1.7; }
@@ -98,11 +95,11 @@ function buildStyles() {
     display: inline-block; padding: 0.2rem 0.6rem; border-radius: 20px;
     font-size: 0.75rem; font-weight: 600; color: white;
 }
-.lg-badge-blue { background: ${THEME.primary}; }
-.lg-badge-green { background: ${THEME.success}; }
-.lg-badge-orange { background: ${THEME.warning}; }
-.lg-badge-red { background: ${THEME.danger}; }
-.lg-badge-cyan { background: ${THEME.accent}; }
+.lg-badge-blue { background: var(--ds-action); }
+.lg-badge-green { background: #11623c; }
+.lg-badge-orange { background: #874000; }
+.lg-badge-red { background: #aa271e; }
+.lg-badge-cyan { background: #066e6a; }
 
 .lg-plot { min-height: 350px; margin: 1rem 0; border-radius: 8px; }
 
@@ -111,11 +108,11 @@ function buildStyles() {
     font-size: 0.85rem; font-weight: 600; transition: all 0.2s ease;
     display: inline-flex; align-items: center; gap: 0.4rem;
 }
-.lg-btn-primary { background: ${THEME.primary}; color: white; }
+.lg-btn-primary { background: var(--ds-action); color: white; }
 .lg-btn-primary:hover { background: ${THEME.primaryLight}; transform: translateY(-1px); }
 .lg-btn-outline {
-    background: transparent; color: ${THEME.primary};
-    border: 1.5px solid ${THEME.primary};
+    background: transparent; color: var(--dit-blue);
+    border: 1.5px solid var(--dit-blue);
 }
 .lg-btn-outline:hover { background: ${THEME.primaryBg}; }
 .lg-btn-group { display: flex; gap: 0.5rem; flex-wrap: wrap; margin: 0.75rem 0; }
@@ -124,17 +121,17 @@ function buildStyles() {
     display: flex; align-items: center; gap: 1rem; margin: 0.75rem 0;
 }
 .lg-slider-row label { font-size: 0.85rem; font-weight: 500; min-width: 120px; }
-.lg-slider-row input[type="range"] { flex: 1; accent-color: ${THEME.primary}; }
+.lg-slider-row input[type="range"] { flex: 1; accent-color: var(--dit-blue); }
 .lg-slider-row .lg-slider-val {
     min-width: 50px; text-align: right; font-weight: 600;
-    font-size: 0.85rem; color: ${THEME.primary};
+    font-size: 0.85rem; color: var(--dit-blue);
 }
 
 .lg-diagram {
     display: flex; align-items: center; justify-content: center;
     gap: 1rem; flex-wrap: wrap; padding: 1.5rem; margin: 1rem 0;
-    background: linear-gradient(135deg, #f8fafc, #f1f5f9);
-    border-radius: 12px; border: 1px solid ${THEME.border};
+    background: var(--dit-ground);
+    border-radius: 12px; border: 1px solid var(--dit-line);
 }
 .lg-diagram-box {
     padding: 0.75rem 1.25rem; border-radius: 10px; text-align: center;
@@ -142,37 +139,37 @@ function buildStyles() {
     box-shadow: 0 2px 6px rgba(0,0,0,0.06);
 }
 .lg-diagram-arrow {
-    font-size: 1.5rem; color: ${THEME.primary}; font-weight: bold;
+    font-size: 1.5rem; color: var(--dit-blue); font-weight: bold;
 }
 
 .lg-step-list { counter-reset: lg-step; list-style: none; padding: 0; }
 .lg-step-list li {
     counter-increment: lg-step; position: relative;
-    padding: 0.75rem 0 0.75rem 3rem; border-bottom: 1px solid ${THEME.border};
+    padding: 0.75rem 0 0.75rem 3rem; border-bottom: 1px solid var(--dit-line);
 }
 .lg-step-list li:last-child { border-bottom: none; }
 .lg-step-list li::before {
     content: counter(lg-step); position: absolute; left: 0; top: 0.65rem;
-    width: 2rem; height: 2rem; background: ${THEME.primary}; color: white;
+    width: 2rem; height: 2rem; background: var(--ds-action); color: white;
     border-radius: 50%; display: flex; align-items: center; justify-content: center;
     font-size: 0.8rem; font-weight: 700;
 }
-.lg-step-list li strong { color: ${THEME.primary}; }
+.lg-step-list li strong { color: var(--dit-blue); }
 
 .lg-cm-grid {
     display: grid; grid-template-columns: auto 1fr 1fr; gap: 0;
     max-width: 300px; margin: 1rem auto; text-align: center;
-    border: 1px solid ${THEME.border}; border-radius: 8px; overflow: hidden;
+    border: 1px solid var(--dit-line); border-radius: 8px; overflow: hidden;
 }
 .lg-cm-cell {
     padding: 0.6rem; font-size: 0.85rem; font-weight: 600;
-    border: 1px solid ${THEME.border};
+    border: 1px solid var(--dit-line);
 }
-.lg-cm-header { background: #f1f5f9; font-weight: 700; font-size: 0.75rem; }
-.lg-cm-tp { background: rgba(16,185,129,0.15); color: #065f46; }
-.lg-cm-tn { background: rgba(59,130,246,0.12); color: #1e40af; }
-.lg-cm-fp { background: rgba(239,68,68,0.12); color: #991b1b; }
-.lg-cm-fn { background: rgba(245,158,11,0.12); color: #92400e; }
+.lg-cm-header { background: var(--dit-ground); font-weight: 700; font-size: 0.75rem; }
+.lg-cm-tp { background: rgba(16,185,129,0.15); color: var(--ds-good); }
+.lg-cm-tn { background: rgba(59,130,246,0.12); color: var(--dit-blue); }
+.lg-cm-fp { background: rgba(239,68,68,0.12); color: var(--ds-danger); }
+.lg-cm-fn { background: rgba(245,158,11,0.12); color: var(--ds-warn); }
 </style>`;
 }
 
@@ -254,19 +251,19 @@ function renderTabMLIntro(panel) {
                人間がルールを一つ一つプログラムするのではなく、コンピュータがデータの中にある規則性を見つけ出します。</p>
 
             <div class="lg-diagram">
-                <div class="lg-diagram-box" style="background: rgba(79,70,229,0.12); color: ${THEME.primary};">
+                <div class="lg-diagram-box" style="background: rgba(79,70,229,0.12); color: var(--dit-blue);">
                     <i class="fas fa-database"></i><br>データ
                 </div>
                 <div class="lg-diagram-arrow"><i class="fas fa-arrow-right"></i></div>
-                <div class="lg-diagram-box" style="background: rgba(6,182,212,0.12); color: ${THEME.accent};">
+                <div class="lg-diagram-box" style="background: rgba(6,182,212,0.12); color: var(--ds-teal);">
                     <i class="fas fa-cog"></i><br>学習アルゴリズム
                 </div>
                 <div class="lg-diagram-arrow"><i class="fas fa-arrow-right"></i></div>
-                <div class="lg-diagram-box" style="background: rgba(16,185,129,0.12); color: ${THEME.success};">
+                <div class="lg-diagram-box" style="background: rgba(16,185,129,0.12); color: var(--ds-good);">
                     <i class="fas fa-magic"></i><br>モデル
                 </div>
                 <div class="lg-diagram-arrow"><i class="fas fa-arrow-right"></i></div>
-                <div class="lg-diagram-box" style="background: rgba(245,158,11,0.12); color: ${THEME.warning};">
+                <div class="lg-diagram-box" style="background: rgba(245,158,11,0.12); color: var(--ds-warn);">
                     <i class="fas fa-bullseye"></i><br>予測
                 </div>
             </div>
@@ -384,7 +381,7 @@ function renderTabRegCls(panel) {
             <div class="lg-grid-2">
                 <div class="lg-card">
                     <div class="lg-card-header">
-                        <i class="fas fa-chart-area" style="color:${THEME.primary};"></i> 回帰 (Regression)
+                        <i class="fas fa-chart-area" style="color:var(--dit-blue);"></i> 回帰 (Regression)
                     </div>
                     <p>連続的な数値を予測します。</p>
                     <p><strong>例</strong>: 住宅価格、気温、売上高<br>
@@ -392,7 +389,7 @@ function renderTabRegCls(panel) {
                 </div>
                 <div class="lg-card">
                     <div class="lg-card-header">
-                        <i class="fas fa-tags" style="color:${THEME.success};"></i> 分類 (Classification)
+                        <i class="fas fa-tags" style="color: var(--ds-good);"></i> 分類 (Classification)
                     </div>
                     <p>離散的なカテゴリを予測します。</p>
                     <p><strong>例</strong>: スパム/非スパム、犬/猫、病気の有無<br>
@@ -638,19 +635,19 @@ function renderTabEvaluation(panel) {
 
         panel.querySelector('#lg-eval-metrics').innerHTML = `
             <div class="lg-card" style="text-align:center;">
-                <div style="font-size:0.8rem;color:${THEME.textSecondary};">R&sup2; (決定係数)</div>
-                <div style="font-size:1.5rem;font-weight:700;color:${THEME.primary};">${Math.max(0, r2 - noise * 0.02).toFixed(3)}</div>
-                <div style="font-size:0.75rem;color:${THEME.textSecondary};">1に近いほど良い</div>
+                <div style="font-size:0.8rem;color:var(--dit-muted);">R&sup2; (決定係数)</div>
+                <div style="font-size:1.5rem;font-weight:700;color:var(--dit-blue);">${Math.max(0, r2 - noise * 0.02).toFixed(3)}</div>
+                <div style="font-size:0.75rem;color:var(--dit-muted);">1に近いほど良い</div>
             </div>
             <div class="lg-card" style="text-align:center;">
-                <div style="font-size:0.8rem;color:${THEME.textSecondary};">MAE (平均絶対誤差)</div>
-                <div style="font-size:1.5rem;font-weight:700;color:${THEME.warning};">${mae.toFixed(3)}</div>
-                <div style="font-size:0.75rem;color:${THEME.textSecondary};">0に近いほど良い</div>
+                <div style="font-size:0.8rem;color:var(--dit-muted);">MAE (平均絶対誤差)</div>
+                <div style="font-size:1.5rem;font-weight:700;color: var(--ds-warn);">${mae.toFixed(3)}</div>
+                <div style="font-size:0.75rem;color:var(--dit-muted);">0に近いほど良い</div>
             </div>
             <div class="lg-card" style="text-align:center;">
-                <div style="font-size:0.8rem;color:${THEME.textSecondary};">RMSE (二乗平均平方根誤差)</div>
-                <div style="font-size:1.5rem;font-weight:700;color:${THEME.danger};">${rmse.toFixed(3)}</div>
-                <div style="font-size:0.75rem;color:${THEME.textSecondary};">0に近いほど良い</div>
+                <div style="font-size:0.8rem;color:var(--dit-muted);">RMSE (二乗平均平方根誤差)</div>
+                <div style="font-size:1.5rem;font-weight:700;color: var(--ds-danger);">${rmse.toFixed(3)}</div>
+                <div style="font-size:0.75rem;color:var(--dit-muted);">0に近いほど良い</div>
             </div>
         `;
     };
@@ -689,18 +686,18 @@ function renderTabEvaluation(panel) {
         `;
         panel.querySelector('#lg-cls-metrics').innerHTML = `
             <div class="lg-card" style="text-align:center;">
-                <div style="font-size:0.8rem;color:${THEME.textSecondary};">Accuracy (正解率)</div>
-                <div style="font-size:1.4rem;font-weight:700;color:${THEME.primary};">${(acc * 100).toFixed(1)}%</div>
+                <div style="font-size:0.8rem;color:var(--dit-muted);">Accuracy (正解率)</div>
+                <div style="font-size:1.4rem;font-weight:700;color:var(--dit-blue);">${(acc * 100).toFixed(1)}%</div>
             </div>
             <div class="lg-card" style="text-align:center;">
-                <div style="font-size:0.8rem;color:${THEME.textSecondary};">Precision (適合率)</div>
-                <div style="font-size:1.4rem;font-weight:700;color:${THEME.success};">${(precision * 100).toFixed(1)}%</div>
-                <div style="font-size:0.7rem;color:${THEME.textSecondary};">陽性と予測した中の正解率</div>
+                <div style="font-size:0.8rem;color:var(--dit-muted);">Precision (適合率)</div>
+                <div style="font-size:1.4rem;font-weight:700;color: var(--ds-good);">${(precision * 100).toFixed(1)}%</div>
+                <div style="font-size:0.7rem;color:var(--dit-muted);">陽性と予測した中の正解率</div>
             </div>
             <div class="lg-card" style="text-align:center;">
-                <div style="font-size:0.8rem;color:${THEME.textSecondary};">Recall (再現率)</div>
-                <div style="font-size:1.4rem;font-weight:700;color:${THEME.warning};">${(recall * 100).toFixed(1)}%</div>
-                <div style="font-size:0.7rem;color:${THEME.textSecondary};">実際の陽性を正しく検出した率</div>
+                <div style="font-size:0.8rem;color:var(--dit-muted);">Recall (再現率)</div>
+                <div style="font-size:1.4rem;font-weight:700;color: var(--ds-warn);">${(recall * 100).toFixed(1)}%</div>
+                <div style="font-size:0.7rem;color:var(--dit-muted);">実際の陽性を正しく検出した率</div>
             </div>
         `;
     };
@@ -771,17 +768,17 @@ function renderTabFeatures(panel) {
             <p><strong>特徴量 (Feature)</strong> とは、モデルが予測に使用するデータの各属性のことです。
                例えば住宅価格予測なら「面積」「築年数」「駅からの距離」などが特徴量です。</p>
             <div class="lg-diagram">
-                <div class="lg-diagram-box" style="background:rgba(79,70,229,0.1);color:${THEME.primary};">
+                <div class="lg-diagram-box" style="background:rgba(79,70,229,0.1);color:var(--dit-blue);">
                     <i class="fas fa-home"></i><br>面積
                 </div>
-                <div class="lg-diagram-box" style="background:rgba(6,182,212,0.1);color:${THEME.accent};">
+                <div class="lg-diagram-box" style="background:rgba(6,182,212,0.1);color: var(--ds-teal);">
                     <i class="fas fa-calendar"></i><br>築年数
                 </div>
-                <div class="lg-diagram-box" style="background:rgba(16,185,129,0.1);color:${THEME.success};">
+                <div class="lg-diagram-box" style="background:rgba(16,185,129,0.1);color: var(--ds-good);">
                     <i class="fas fa-train"></i><br>駅距離
                 </div>
                 <div class="lg-diagram-arrow"><i class="fas fa-arrow-right"></i></div>
-                <div class="lg-diagram-box" style="background:rgba(245,158,11,0.1);color:${THEME.warning};">
+                <div class="lg-diagram-box" style="background:rgba(245,158,11,0.1);color: var(--ds-warn);">
                     <i class="fas fa-yen-sign"></i><br>価格予測
                 </div>
             </div>
@@ -792,7 +789,7 @@ function renderTabFeatures(panel) {
             <div class="lg-grid-3">
                 <div class="lg-card">
                     <div class="lg-card-header">
-                        <i class="fas fa-question-circle" style="color:${THEME.danger};"></i> 欠損値処理
+                        <i class="fas fa-question-circle" style="color: var(--ds-danger);"></i> 欠損値処理
                     </div>
                     <p>データに穴がある場合の対処法:</p>
                     <p><span class="lg-badge lg-badge-blue">平均値で埋める</span>
@@ -801,7 +798,7 @@ function renderTabFeatures(panel) {
                 </div>
                 <div class="lg-card">
                     <div class="lg-card-header">
-                        <i class="fas fa-balance-scale" style="color:${THEME.primary};"></i> スケーリング
+                        <i class="fas fa-balance-scale" style="color:var(--dit-blue);"></i> スケーリング
                     </div>
                     <p>特徴量の値の範囲を揃えます:</p>
                     <p><strong>標準化</strong>: 平均0、分散1に変換<br>
@@ -809,7 +806,7 @@ function renderTabFeatures(panel) {
                 </div>
                 <div class="lg-card">
                     <div class="lg-card-header">
-                        <i class="fas fa-code" style="color:${THEME.success};"></i> エンコーディング
+                        <i class="fas fa-code" style="color: var(--ds-good);"></i> エンコーディング
                     </div>
                     <p>カテゴリを数値に変換:</p>
                     <p><strong>ラベル</strong>: A=0, B=1, C=2<br>
@@ -916,12 +913,12 @@ function renderTabEnsemble(panel) {
                     <p>データをランダムに抽出して複数のモデルを<strong>並列</strong>に学習し、結果を平均（回帰）または多数決（分類）で統合します。</p>
                     <div class="lg-diagram" style="padding:1rem;">
                         <div style="display:flex;flex-direction:column;gap:0.3rem;align-items:center;">
-                            <div class="lg-diagram-box" style="background:rgba(79,70,229,0.1);color:${THEME.primary};font-size:0.75rem;">モデル1</div>
-                            <div class="lg-diagram-box" style="background:rgba(79,70,229,0.1);color:${THEME.primary};font-size:0.75rem;">モデル2</div>
-                            <div class="lg-diagram-box" style="background:rgba(79,70,229,0.1);color:${THEME.primary};font-size:0.75rem;">モデル3</div>
+                            <div class="lg-diagram-box" style="background:rgba(79,70,229,0.1);color:var(--dit-blue);font-size:0.75rem;">モデル1</div>
+                            <div class="lg-diagram-box" style="background:rgba(79,70,229,0.1);color:var(--dit-blue);font-size:0.75rem;">モデル2</div>
+                            <div class="lg-diagram-box" style="background:rgba(79,70,229,0.1);color:var(--dit-blue);font-size:0.75rem;">モデル3</div>
                         </div>
                         <div class="lg-diagram-arrow"><i class="fas fa-arrow-right"></i></div>
-                        <div class="lg-diagram-box" style="background:rgba(16,185,129,0.15);color:${THEME.success};">
+                        <div class="lg-diagram-box" style="background:rgba(16,185,129,0.15);color: var(--ds-good);">
                             多数決 / 平均
                         </div>
                     </div>
@@ -933,11 +930,11 @@ function renderTabEnsemble(panel) {
                     </div>
                     <p>前のモデルの<strong>誤差を修正する</strong>ように次のモデルを<strong>逐次的</strong>に学習します。</p>
                     <div class="lg-diagram" style="padding:1rem;">
-                        <div class="lg-diagram-box" style="background:rgba(79,70,229,0.1);color:${THEME.primary};font-size:0.75rem;">モデル1</div>
+                        <div class="lg-diagram-box" style="background:rgba(79,70,229,0.1);color:var(--dit-blue);font-size:0.75rem;">モデル1</div>
                         <div class="lg-diagram-arrow"><i class="fas fa-arrow-right"></i></div>
-                        <div class="lg-diagram-box" style="background:rgba(6,182,212,0.1);color:${THEME.accent};font-size:0.75rem;">誤差修正</div>
+                        <div class="lg-diagram-box" style="background:rgba(6,182,212,0.1);color: var(--ds-teal);font-size:0.75rem;">誤差修正</div>
                         <div class="lg-diagram-arrow"><i class="fas fa-arrow-right"></i></div>
-                        <div class="lg-diagram-box" style="background:rgba(16,185,129,0.15);color:${THEME.success};font-size:0.75rem;">モデル2</div>
+                        <div class="lg-diagram-box" style="background:rgba(16,185,129,0.15);color: var(--ds-good);font-size:0.75rem;">モデル2</div>
                     </div>
                     <p><strong>特徴</strong>: バイアスを減らし、高精度を実現</p>
                 </div>
@@ -1024,12 +1021,12 @@ function renderTabEnsemble(panel) {
         panel.querySelector('#lg-ensemble-info').innerHTML = `
             <div class="lg-grid-2">
                 <div class="lg-card" style="text-align:center;">
-                    <div style="font-size:0.8rem;color:${THEME.textSecondary};">個別モデルの平均誤差</div>
-                    <div style="font-size:1.3rem;font-weight:700;color:${THEME.warning};">${avgIndividualError.toFixed(2)}</div>
+                    <div style="font-size:0.8rem;color:var(--dit-muted);">個別モデルの平均誤差</div>
+                    <div style="font-size:1.3rem;font-weight:700;color: var(--ds-warn);">${avgIndividualError.toFixed(2)}</div>
                 </div>
                 <div class="lg-card" style="text-align:center;">
-                    <div style="font-size:0.8rem;color:${THEME.textSecondary};">アンサンブルの誤差</div>
-                    <div style="font-size:1.3rem;font-weight:700;color:${THEME.success};">${ensembleError.toFixed(2)}</div>
+                    <div style="font-size:0.8rem;color:var(--dit-muted);">アンサンブルの誤差</div>
+                    <div style="font-size:1.3rem;font-weight:700;color: var(--ds-good);">${ensembleError.toFixed(2)}</div>
                 </div>
             </div>
         `;
@@ -1092,28 +1089,28 @@ function renderTabAppGuide(panel) {
             <div class="lg-grid-2">
                 <div class="lg-card">
                     <div class="lg-card-header">
-                        <i class="fas fa-search" style="color:${THEME.primary};"></i> 探索的データ分析 (EDA)
+                        <i class="fas fa-search" style="color:var(--dit-blue);"></i> 探索的データ分析 (EDA)
                     </div>
                     <p><strong>いつ使う？</strong> まずはこれから始めましょう。データの全体像を把握するために必ず最初に行います。</p>
                     <p><strong>わかること:</strong> 分布、相関、欠損値の状況</p>
                 </div>
                 <div class="lg-card">
                     <div class="lg-card-header">
-                        <i class="fas fa-wrench" style="color:${THEME.accent};"></i> データ前処理
+                        <i class="fas fa-wrench" style="color: var(--ds-teal);"></i> データ前処理
                     </div>
                     <p><strong>いつ使う？</strong> EDAで問題が見つかった場合（欠損値、外れ値、スケールの違いなど）。</p>
                     <p><strong>できること:</strong> 欠損値処理、スケーリング、エンコーディング</p>
                 </div>
                 <div class="lg-card">
                     <div class="lg-card-header">
-                        <i class="fas fa-chart-line" style="color:${THEME.success};"></i> 回帰分析
+                        <i class="fas fa-chart-line" style="color: var(--ds-good);"></i> 回帰分析
                     </div>
                     <p><strong>いつ使う？</strong> 目的変数が<strong>連続値</strong>（価格、温度、売上など）の場合。</p>
                     <p><strong>アルゴリズム:</strong> 線形回帰、Ridge、Lasso、決定木、ランダムフォレスト、勾配ブースティングなど</p>
                 </div>
                 <div class="lg-card">
                     <div class="lg-card-header">
-                        <i class="fas fa-tags" style="color:${THEME.warning};"></i> 分類分析
+                        <i class="fas fa-tags" style="color: var(--ds-warn);"></i> 分類分析
                     </div>
                     <p><strong>いつ使う？</strong> 目的変数が<strong>カテゴリ</strong>（Yes/No、A/B/C など）の場合。</p>
                     <p><strong>アルゴリズム:</strong> ロジスティック回帰、SVM、決定木、ランダムフォレスト、勾配ブースティングなど</p>
@@ -1217,10 +1214,10 @@ export function render(container, _data, _characteristics) {
         ${buildStyles()}
         <div class="lg-container" data-i18n-scope="learning">
             <h2 style="display:flex;align-items:center;gap:0.6rem;margin-bottom:0.25rem;">
-                <i class="fas fa-graduation-cap" style="color:${THEME.primary};"></i>
+                <i class="fas fa-graduation-cap" style="color:var(--dit-blue);"></i>
                 機械学習 学習ガイド
             </h2>
-            <p style="color:${THEME.textSecondary};margin-bottom:1.5rem;">
+            <p style="color:var(--dit-muted);margin-bottom:1.5rem;">
                 インタラクティブに機械学習の基礎を学びましょう。各タブをクリックして進めてください。
             </p>
             <div class="lg-tabs">${tabsHtml}</div>

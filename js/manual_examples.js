@@ -134,7 +134,7 @@ function media(t, id, i) {
                 84,
                 seq(2, (j) => {
                     const x = 42 + j * 86;
-                    const bg = i ? (j ? '#ffdca9' : '#d8eeff') : round ? '#ffdca9' : '#d8eeff';
+                    const bg = i ? (j ? 'var(--ds-warn-bg)' : 'var(--dit-selected)') : round ? 'var(--ds-warn-bg)' : 'var(--dit-selected)';
                     return (
                         rect(x - 39, 3, 78, 78, bg) + (round ? dot(x, 42, 24, ink) : rect(x - 22, 20, 44, 44, ink))
                     );
@@ -207,7 +207,7 @@ function media(t, id, i) {
         seq(
             3,
             (j) =>
-                rect(6 + j * 98, 4, 92, 96, '#dceaf5') +
+                rect(6 + j * 98, 4, 92, 96, 'var(--dit-selected)') +
                 dot(52 + j * 98, [80, 26, 53][j], 10, j === i ? rust : blue) +
                 label(52 + j * 98, 121, ['0.0 s', '0.2 s', '0.4 s'][j], j === i ? rust : ink)
         ) + `<rect x="${8 + i * 98}" y="6" width="88" height="92" fill="none" stroke="${rust}" stroke-width="3"/>`

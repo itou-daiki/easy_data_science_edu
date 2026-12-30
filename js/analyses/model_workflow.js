@@ -187,7 +187,7 @@ export function requireSuccessfulModel(results) {
 /** Explain a failed row in the comparison table. */
 export function renderModelError(result) {
     return result.error
-        ? `<div style="color: #b91c1c; font-size: 0.85rem; white-space: normal;">評価できません: ${escapeHtml(result.error)}</div>`
+        ? `<div style="color: var(--ds-danger); font-size: 0.85rem; white-space: normal;">評価できません: ${escapeHtml(result.error)}</div>`
         : '';
 }
 

@@ -2,7 +2,7 @@
 // 動画分析 (Video Analysis) - Splyzaライク
 // ローカル動画の再生・コマ送り・描画・タグ記録・2動画比較・ポーズ推定
 // ==========================================
-import { bindAccessibleTabs, createStepIndicator, toCSV } from '../utils.js';
+import { bindAccessibleTabs, createStepIndicator, plotLayout, toCSV } from '../utils.js';
 import { tr } from '../i18n.js';
 import {
     createAnnotationState,
@@ -1433,7 +1433,7 @@ function _refreshPoseChart() {
     if (typeof Plotly === 'undefined') return;
     if (samples.length === 0) {
         Plotly.purge(div);
-        div.innerHTML = '<div style="padding:1rem;color:#64748b;">まだサンプルがありません。「現在フレームを推定」または「連続推定」を実行してください。</div>';
+        div.innerHTML = '<div style="padding:1rem;color:var(--dit-muted);">まだサンプルがありません。「現在フレームを推定」または「連続推定」を実行してください。</div>';
         return;
     }
     const x = samples.map(s => s.time);
@@ -1445,12 +1445,12 @@ function _refreshPoseChart() {
         name: def.label,
         connectgaps: false
     }));
-    Plotly.react(div, traces, {
+    Plotly.react(div, traces, plotLayout({
         margin: { t: 10, r: 10, b: 40, l: 40 },
         xaxis: { title: '時刻 (秒)' },
         yaxis: { title: '角度 (°)', range: [0, 200] },
         legend: { orientation: 'h' }
-    }, { displayModeBar: false, responsive: true });
+    }), { displayModeBar: false, responsive: true });
 }
 
 function _refreshActiveDependentUI() {
